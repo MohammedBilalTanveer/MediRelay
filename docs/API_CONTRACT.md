@@ -358,3 +358,8 @@ type AuditLogEntry = { id: UUID; actor_type: ActorType; actor_label: ActorLabel;
   reason: string | null; created_at: ISODateTime };
 ```
 Audit actions: `TRANSFER_PROPOSED`, `TRANSFER_APPROVED`, `TRANSFER_REJECTED`, `TRANSFER_CANCELLED`, `TRANSFER_DISPATCHED_SIMULATED`, `TRANSFER_RECEIVED_SIMULATED`, `RESERVATION_CREATED`, `RESERVATION_RELEASED`, `RESERVATION_CONSUMED`, `PROCUREMENT_PROPOSED`, `PROCUREMENT_APPROVED`, `PROCUREMENT_REJECTED`, `PROCUREMENT_CANCELLED`, `PROCUREMENT_ORDERED_SIMULATED`, `PROCUREMENT_RECEIVED_SIMULATED`, `BATCH_STATUS_CHANGED`, `SCENARIO_RUN_CREATED`, `DEMO_DATA_SEEDED`, `DEMO_DATA_RESET`. No write/delete endpoints exist.
+
+### 3.17 Demo data reset `[M7]` (D-049)
+
+`POST /api/v1/demo/reset` body `{ confirm: "RESET_DEMO_DATA" }` → `{ reset_at: ISODateTime; business_date: ISODate; message: string }`.
+Requires `APP_MODE=demo` (403 `DEMO_ACTIONS_DISABLED` otherwise) and `APP_ENV != production`; any other `confirm` value → 422 `VALIDATION_ERROR`. Deletes all demo rows and re-runs the deterministic seed for the configured business date in one transaction, then writes `DEMO_DATA_RESET` (actor_type `system`). Scenario runs are removed with the rest of the demo data.
