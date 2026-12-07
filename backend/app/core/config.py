@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+DEFAULT_LLM_MODEL = "claude-opus-5-5"
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -62,7 +63,11 @@ class Settings(BaseSettings):
 
     @property
     def ai_provider_configured(self) -> bool:
-        return bool(self.llm_provider and self.llm_api_key)
+        return self.llm_provider.strip().lower() == "anthropic" and bool(self.llm_api_key)
+
+    @property
+    def llm_model_name(self) -> str:
+        return self.llm_model.strip() or DEFAULT_LLM_MODEL
 
     @property
     def demo_actions_enabled(self) -> bool:

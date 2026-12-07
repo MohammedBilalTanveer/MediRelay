@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import uuid
 from collections import Counter
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -43,7 +44,7 @@ from app.models import (
 )
 from app.repositories.analytics_inputs import load_pair_inputs
 from app.schemas import simulations as sch
-from app.schemas.refs import FacilityRef, Page, RiskCounts
+from app.schemas.refs import FacilityRef, MedicineRef, Page, RiskCounts
 from app.schemas.workflow import TransferCreate, TransferDetail, TransferItemIn
 from app.services import transfers as transfer_svc
 from app.services.audit import write_audit
@@ -184,9 +185,21 @@ def _results_doc(
 # --- run (SC2-SC5) -----------------------------------------------------------------------
 
 
-def run_scenario(
+@dataclass(frozen=True, slots=True)
+class ComputedRun:
+    """Result of evaluating a scenario in memory; nothing has been persisted."""
+
+    as_of: date
+    events: list[sc.ScenarioEvent]
+    horizon_days: int
+    baseline_snapshot: sc.NetworkSnapshot
+    results: dict[str, Any]
+
+
+def compute_run(
     session: Session, clock: Clock, policy: Policy, body: sch.ScenarioRunCreate
-) -> uuid.UUID:
+) -> ComputedRun:
+    """SC1-SC5 without any write: used by `run_scenario` and the read-only assistant tool."""
     as_of = clock.today()
     _require_exist(session, body.events)
     events = [_to_engine(e) for e in body.events]
@@ -203,6 +216,19 @@ def run_scenario(
     scenario = sc.evaluate_snapshot(scenario_snap, policy, body.horizon_days)
     results = _results_doc(baseline, scenario, body.horizon_days)
     results["results_sha256"] = sc.sha256_hex(results)
+    return ComputedRun(as_of, events, body.horizon_days, baseline_snap, results)
+
+
+def run_scenario(
+    session: Session, clock: Clock, policy: Policy, body: sch.ScenarioRunCreate
+) -> uuid.UUID:
+    computed = compute_run(session, clock, policy, body)
+    as_of, events, baseline_snap, results = (
+        computed.as_of,
+        computed.events,
+        computed.baseline_snapshot,
+        computed.results,
+    )
     snapshot_doc = sc.snapshot_document(baseline_snap)
 
     run_id = uuid.uuid4()
@@ -305,9 +331,19 @@ def _action_out(
 def comparison(session: Session, policy: Policy, scenario_id: uuid.UUID) -> sch.ScenarioComparison:
     row = get_run(session, scenario_id)
     facilities, medicines = load_refs(session)
-    res = row.simulation_results
-    pairs: list[dict[str, Any]] = res["pairs"]
     as_of = date.fromisoformat(row.input_parameters["as_of"])
+    return comparison_from_results(facilities, medicines, policy, row.simulation_results, as_of)
+
+
+def comparison_from_results(
+    facilities: dict[uuid.UUID, FacilityRef],
+    medicines: dict[uuid.UUID, MedicineRef],
+    policy: Policy,
+    res: dict[str, Any],
+    as_of: date,
+) -> sch.ScenarioComparison:
+    """Comparison document from a results doc (persisted run or in-memory evaluation)."""
+    pairs: list[dict[str, Any]] = res["pairs"]
 
     per_med: dict[uuid.UUID, list[int]] = {}
     per_fac: dict[uuid.UUID, tuple[list[str], list[str]]] = {}

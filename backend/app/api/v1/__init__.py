@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     anomalies,
+    assistant,
     audit,
     dashboard,
     demo,
@@ -36,3 +37,4 @@ api_router.include_router(transfers.router)
 api_router.include_router(audit.router)
 api_router.include_router(demo.router)
 api_router.include_router(simulations.router)
+api_router.include_router(assistant.router)

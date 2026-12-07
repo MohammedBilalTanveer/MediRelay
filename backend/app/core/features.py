@@ -19,6 +19,7 @@ IMPLEMENTED_ALGORITHMS: dict[str, AlgorithmVersion] = {
     "equity": AlgorithmVersion.EQUITY,  # wave 6 (D-052)
     "strategy": AlgorithmVersion.STRATEGY,  # wave 6 (D-053)
     "scenario": AlgorithmVersion.SCENARIO,  # M9 (D-054)
+    "assistant": AlgorithmVersion.ASSISTANT,  # M10 (D-056)
 }
 
 # Scenario types are advertised only once the simulator (M9) is live.

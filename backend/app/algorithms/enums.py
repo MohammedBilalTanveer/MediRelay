@@ -22,6 +22,7 @@ class AlgorithmVersion(StrEnum):
     ANOMALY = "anomaly-mad-1.0.0"
     BACKTEST = "backtest-rolling-1.0.0"
     EQUITY = "equity-diagnostic-1.0.0"
+    ASSISTANT = "assistant-1.0.0"
 
 
 class ActorType(StrEnum):
