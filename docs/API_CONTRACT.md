@@ -200,7 +200,27 @@ type ExpiryRiskRow = { batch_id: UUID; batch_number: string; facility: FacilityR
 
 ### 3.9 Anomalies `[P1, M6+]`
 
-`GET /api/v1/anomalies?facility_id=&medicine_id=&page=` → `AnalyticsPage<{ facility; medicine; date: ISODate; observed_quantity: number; baseline_median: number; mad: number; robust_z: number; deviation_abs: number; deviation_pct: number; window_days: number; reason_codes: string[] }>`
+`GET /api/v1/anomalies?facility_id=&medicine_id=&page=&page_size=` (DOMAIN_RULES §20) → `AnalyticsPage<{ facility; medicine; date: ISODate; observed_quantity: number; baseline_median: number; mad: number; robust_z: number; deviation_abs: number; deviation_pct: number | null; window_days: number; projected_stockout_date: ISODate | null; projected_stockout_date_without_anomalies: ISODate | null; reason_codes: string[] }>`
+
+### 3.9a Forecast backtest `[P1, D-052]`
+
+`GET /api/v1/forecasts/backtest?facility_id=&medicine_id=&page=&page_size=` (DOMAIN_RULES §21) →
+```ts
+{ meta: AnalyticsMeta; origins: ISODate[]; horizon_days: 7; excluded_pairs: number;
+  methods: { method: "weighted_30_7" | "adc_30_only" | "adc_7_only"; mae: number | null; wape: number | null; evaluated_points: number }[];
+  pairs: { facility: FacilityRef; medicine: MedicineRef; mae: number; wape: number | null; evaluated_points: number }[];  // weighted_30_7, WAPE desc (nulls last)
+  total: number; page: number; page_size: number }
+```
+
+### 3.9b Resource equity `[P1, D-052]`
+
+`GET /api/v1/network/equity?lookback_days=30` (DOMAIN_RULES §22) →
+```ts
+{ meta: AnalyticsMeta; lookback_days: number;
+  facilities: { facility: FacilityRef; region: string; priority_tier: number; critical_pairs: number; high_pairs: number;
+                share_of_network_critical_high_pct: number; transfers_received: number; transfers_sent: number;
+                inbound_pending: number; underserved: boolean; reason_codes: string[] }[] }  // facility code order
+```
 
 ### 3.10 Redistribution `[M6]`
 

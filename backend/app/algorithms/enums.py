@@ -19,6 +19,9 @@ class AlgorithmVersion(StrEnum):
     STRATEGY = "strategy-baseline-1.0.0"
     PROCUREMENT = "procurement-1.0.0"
     SCENARIO = "scenario-1.0.0"
+    ANOMALY = "anomaly-mad-1.0.0"
+    BACKTEST = "backtest-rolling-1.0.0"
+    EQUITY = "equity-diagnostic-1.0.0"
 
 
 class ActorType(StrEnum):
@@ -256,3 +259,9 @@ class ReasonCode(StrEnum):
     PACK_ROUNDING_APPLIED = "PACK_ROUNDING_APPLIED"
     MOQ_APPLIED = "MOQ_APPLIED"
     QUANTITY_DIFFERS_FROM_RECOMMENDATION = "QUANTITY_DIFFERS_FROM_RECOMMENDATION"
+    # Anomaly / backtest / equity (A, BT, EQ rules)
+    DEMAND_SPIKE = "DEMAND_SPIKE"
+    DEMAND_DROP = "DEMAND_DROP"
+    ANOMALY_BASELINE_INSUFFICIENT = "ANOMALY_BASELINE_INSUFFICIENT"
+    BACKTEST_INSUFFICIENT_HISTORY = "BACKTEST_INSUFFICIENT_HISTORY"
+    UNDERSERVED_FACILITY = "UNDERSERVED_FACILITY"

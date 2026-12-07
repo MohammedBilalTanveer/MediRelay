@@ -247,6 +247,8 @@ Every analytics result includes: `as_of`, `algorithm_version`, `inputs` (values 
 | Redistribution | `MEDICINE_PRESENTATION_MISMATCH`, `DONOR_PROTECTED_STOCK_BREACH`, `NO_ELIGIBLE_BATCH`, `BATCH_EXPIRES_BEFORE_ARRIVAL`, `RECIPIENT_CANNOT_CONSUME_BEFORE_EXPIRY`, `TRANSPORT_EXCEEDS_SHORTAGE_WINDOW`, `STORAGE_REQUIREMENT_UNSUPPORTED`, `DONOR_CLOSED_OR_INACTIVE`, `INSUFFICIENT_TRANSFERABLE_QUANTITY`, `STOCK_ALREADY_RESERVED`, `DATA_INSUFFICIENT`, `NO_TRANSPORT_ROUTE`, `TRANSPORT_ROUTE_UNAVAILABLE`, `NO_RECIPIENT_GAP`, `PARTIAL_COVERAGE` |
 | Procurement | `SUPPLIER_PACK_DATA_UNAVAILABLE`, `PROCUREMENT_CANNOT_ARRIVE_BEFORE_STOCKOUT`, `PACK_ROUNDING_APPLIED`, `MOQ_APPLIED`, `QUANTITY_DIFFERS_FROM_RECOMMENDATION` |
 
+| Anomaly / backtest / equity | `DEMAND_SPIKE`, `DEMAND_DROP`, `ANOMALY_BASELINE_INSUFFICIENT`, `BACKTEST_INSUFFICIENT_HISTORY`, `UNDERSERVED_FACILITY` |
+
 API error codes (not reason codes) are listed in `docs/API_CONTRACT.md` §1.
 
 ## 19. Policy defaults (`app/core/policy.py`; returned in `policy` of every analytics response)
@@ -269,3 +271,30 @@ API error codes (not reason codes) are listed in `docs/API_CONTRACT.md` §1.
 | `redistribution_horizon_days` | 30 (7–90) | R1 |
 | `lock_timeout_ms` | 5000 | T3 |
 | `max_scenario_events` | 5 | SC2 |
+
+## 20. Demand anomalies (`anomaly-mad-1.0.0`, D-052)
+
+| ID | Rule |
+|---|---|
+| A1 | Evaluated days: each day `d` in `[D-30, D-1]` whose record is `observed` (never `imputed`/`missing` — data gaps are not spikes). Baseline for `d` = observed quantities in `[d-28, d-1]`; at least 14 baseline days are required, otherwise `d` is skipped. A pair with no evaluable day contributes a warning `ANOMALY_BASELINE_INSUFFICIENT` and no rows. |
+| A2 | `baseline_median` = median of the baseline; `mad` = median of `|x - baseline_median|`; scale = `max(mad, 1)` base unit (avoids division by zero on flat series); `robust_z = 0.6745 × (observed - baseline_median) / scale`. |
+| A3 | Flag when `|robust_z| >= 3.5` (Iglewicz–Hoaglin). Positive → `DEMAND_SPIKE`, negative → `DEMAND_DROP`. `deviation_abs = observed - baseline_median`; `deviation_pct = deviation_abs / baseline_median × 100` (null when median = 0). Rounded to 2 dp for display only. |
+| A4 | Impact: per flagged pair, `projected_stockout_date` (live forecast) and `projected_stockout_date_without_anomalies` (same engine with the flagged days treated as `missing`). Anomalies never modify stored data or the live forecast. |
+| A5 | Order: date descending, then `|robust_z|` descending, then facility/medicine code. No clinical, outbreak or causal inference is made or implied. |
+
+## 21. Forecast backtest (`backtest-rolling-1.0.0`, D-052)
+
+| ID | Rule |
+|---|---|
+| BT1 | Rolling origins `o ∈ {D-56, D-49, …, D-7}` (8 weekly origins), horizon 7 days. For each origin the demand baseline is recomputed with `as_of = o` from records before `o` only (no look-ahead). Forecast for each day in `[o, o+7)` = the method's ADC. |
+| BT2 | Methods compared: `weighted_30_7` (policy weights, F6), `adc_30_only`, `adc_7_only`. Actuals = `observed` days only; imputed/missing days are skipped. Origins where the method's ADC is undefined are skipped. |
+| BT3 | Per method and per pair: `MAE = mean(|actual - forecast|)`; `WAPE = Σ|actual - forecast| / Σ actual × 100` (null when Σ actual = 0); `evaluated_points`. Network aggregates pool points per method (units are never summed across medicines for any other purpose; WAPE is a ratio per point pool). |
+| BT4 | Pairs with fewer than 7 evaluated points are excluded and counted under `BACKTEST_INSUFFICIENT_HISTORY`. Results describe the synthetic dataset only; no real-world accuracy claim. |
+
+## 22. Resource equity diagnostic (`equity-diagnostic-1.0.0`, D-052)
+
+| ID | Rule |
+|---|---|
+| EQ1 | Per facility: `critical_pairs`, `high_pairs` (live forecast), `share_of_network_critical_high_pct` (its critical+high pairs ÷ network critical+high pairs × 100), `priority_tier` (seeded), `transfers_received` / `transfers_sent` = proposals with status `approved`, `dispatched_simulated` or `received_simulated` created in the last `lookback_days` (default 30, 7–90), `inbound_pending` = proposals `proposed` with this facility as recipient. Counts only; units are never summed across medicines. |
+| EQ2 | `underserved = true` with `UNDERSERVED_FACILITY` when the facility has ≥ 1 critical pair, `transfers_received = 0`, and at least one other facility with fewer critical pairs has `transfers_received ≥ 1`. |
+| EQ3 | Diagnostic only: equity never changes R4 feasibility, R7 ranking, ST3 plan choice or any quantity. No demographic or clinical priority data exists or is inferred. |
