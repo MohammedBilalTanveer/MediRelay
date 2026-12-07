@@ -1,63 +1,127 @@
+import type { ComponentType } from 'react';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 
+import { LoadingState } from '../components/common/QueryState';
 import { AppShell } from '../components/layout/AppShell';
-import { AnomaliesPage } from '../features/anomalies/AnomaliesPage';
-import { BacktestPage } from '../features/backtest/BacktestPage';
-import { EquityPage } from '../features/equity/EquityPage';
-import { ActivityPage } from '../features/activity/ActivityPage';
-import { ExpiryPage } from '../features/expiry/ExpiryPage';
-import { FacilitiesPage } from '../features/facilities/FacilitiesPage';
-import { FacilityDetailPage } from '../features/facilities/FacilityDetailPage';
-import { StockoutDetailPage } from '../features/forecasts/StockoutDetailPage';
-import { StockoutForecastsPage } from '../features/forecasts/StockoutForecastsPage';
-import { BatchDetailPage } from '../features/inventory/BatchDetailPage';
-import { InventoryPage } from '../features/inventory/InventoryPage';
-import { DigitalTwinPage } from '../features/digital-twin/DigitalTwinPage';
 import { OverviewPage } from '../features/overview/OverviewPage';
-import { ProcurementPage } from '../features/procurement/ProcurementPage';
-import { ProposalDetailPage } from '../features/procurement/ProposalDetailPage';
-import { ProposalsPage } from '../features/procurement/ProposalsPage';
-import { RecipientOptionsPage } from '../features/redistribution/RecipientOptionsPage';
-import { RedistributionPage } from '../features/redistribution/RedistributionPage';
-import { CopilotPage } from '../features/assistant/CopilotPage';
-import { CrisisLabPage } from '../features/simulations/CrisisLabPage';
-import { ScenarioDetailPage } from '../features/simulations/ScenarioDetailPage';
-import { TransferDetailPage } from '../features/transfers/TransferDetailPage';
-import { TransfersPage } from '../features/transfers/TransfersPage';
-import { SystemStatusPage } from '../features/system-status/SystemStatusPage';
 import { NotFoundPage } from './NotFoundPage';
+
+/**
+ * Route-level code splitting: every page except the landing Overview is loaded on demand,
+ * so the first paint does not download charts, tables and the 3D twin for every screen.
+ * The router resolves `lazy` before rendering, so pages never flash an empty shell.
+ */
+type PageModule = Record<string, unknown>;
+
+function page<M extends PageModule>(load: () => Promise<M>, name: keyof M & string) {
+  return async () => {
+    const module = await load();
+    return { Component: module[name] as ComponentType };
+  };
+}
 
 /** Routes inside the app shell (no login: demo mode, synthetic data). */
 export const appRoutes: RouteObject[] = [
   { index: true, element: <Navigate to="/overview" replace /> },
   { path: 'overview', element: <OverviewPage /> },
-  { path: 'digital-twin', element: <DigitalTwinPage /> },
-  { path: 'facilities', element: <FacilitiesPage /> },
-  { path: 'facilities/:facilityId', element: <FacilityDetailPage /> },
-  { path: 'inventory', element: <InventoryPage /> },
-  { path: 'inventory/batches/:batchId', element: <BatchDetailPage /> },
-  { path: 'forecasts', element: <StockoutForecastsPage /> },
-  { path: 'forecasts/accuracy', element: <BacktestPage /> },
-  { path: 'anomalies', element: <AnomaliesPage /> },
-  { path: 'equity', element: <EquityPage /> },
-  { path: 'forecasts/:facilityId/:medicineId', element: <StockoutDetailPage /> },
-  { path: 'expiry', element: <ExpiryPage /> },
-  { path: 'redistribution', element: <RedistributionPage /> },
-  { path: 'redistribution/batch/:batchId', element: <RecipientOptionsPage /> },
-  { path: 'procurement', element: <ProcurementPage /> },
-  { path: 'procurement/proposals', element: <ProposalsPage /> },
-  { path: 'procurement/proposals/:proposalId', element: <ProposalDetailPage /> },
-  { path: 'simulations', element: <CrisisLabPage /> },
-  { path: 'simulations/:scenarioId', element: <ScenarioDetailPage /> },
-  { path: 'copilot', element: <CopilotPage /> },
-  { path: 'transfers', element: <TransfersPage /> },
-  { path: 'transfers/:transferId', element: <TransferDetailPage /> },
-  { path: 'activity', element: <ActivityPage /> },
-  { path: 'system', element: <SystemStatusPage /> },
+  {
+    path: 'digital-twin',
+    lazy: page(() => import('../features/digital-twin/DigitalTwinPage'), 'DigitalTwinPage'),
+  },
+  {
+    path: 'facilities',
+    lazy: page(() => import('../features/facilities/FacilitiesPage'), 'FacilitiesPage'),
+  },
+  {
+    path: 'facilities/:facilityId',
+    lazy: page(() => import('../features/facilities/FacilityDetailPage'), 'FacilityDetailPage'),
+  },
+  {
+    path: 'inventory',
+    lazy: page(() => import('../features/inventory/InventoryPage'), 'InventoryPage'),
+  },
+  {
+    path: 'inventory/batches/:batchId',
+    lazy: page(() => import('../features/inventory/BatchDetailPage'), 'BatchDetailPage'),
+  },
+  {
+    path: 'forecasts',
+    lazy: page(
+      () => import('../features/forecasts/StockoutForecastsPage'),
+      'StockoutForecastsPage',
+    ),
+  },
+  {
+    path: 'forecasts/accuracy',
+    lazy: page(() => import('../features/backtest/BacktestPage'), 'BacktestPage'),
+  },
+  {
+    path: 'anomalies',
+    lazy: page(() => import('../features/anomalies/AnomaliesPage'), 'AnomaliesPage'),
+  },
+  { path: 'equity', lazy: page(() => import('../features/equity/EquityPage'), 'EquityPage') },
+  {
+    path: 'forecasts/:facilityId/:medicineId',
+    lazy: page(() => import('../features/forecasts/StockoutDetailPage'), 'StockoutDetailPage'),
+  },
+  { path: 'expiry', lazy: page(() => import('../features/expiry/ExpiryPage'), 'ExpiryPage') },
+  {
+    path: 'redistribution',
+    lazy: page(() => import('../features/redistribution/RedistributionPage'), 'RedistributionPage'),
+  },
+  {
+    path: 'redistribution/batch/:batchId',
+    lazy: page(
+      () => import('../features/redistribution/RecipientOptionsPage'),
+      'RecipientOptionsPage',
+    ),
+  },
+  {
+    path: 'procurement',
+    lazy: page(() => import('../features/procurement/ProcurementPage'), 'ProcurementPage'),
+  },
+  {
+    path: 'procurement/proposals',
+    lazy: page(() => import('../features/procurement/ProposalsPage'), 'ProposalsPage'),
+  },
+  {
+    path: 'procurement/proposals/:proposalId',
+    lazy: page(() => import('../features/procurement/ProposalDetailPage'), 'ProposalDetailPage'),
+  },
+  {
+    path: 'simulations',
+    lazy: page(() => import('../features/simulations/CrisisLabPage'), 'CrisisLabPage'),
+  },
+  {
+    path: 'simulations/:scenarioId',
+    lazy: page(() => import('../features/simulations/ScenarioDetailPage'), 'ScenarioDetailPage'),
+  },
+  { path: 'copilot', lazy: page(() => import('../features/assistant/CopilotPage'), 'CopilotPage') },
+  {
+    path: 'transfers',
+    lazy: page(() => import('../features/transfers/TransfersPage'), 'TransfersPage'),
+  },
+  {
+    path: 'transfers/:transferId',
+    lazy: page(() => import('../features/transfers/TransferDetailPage'), 'TransferDetailPage'),
+  },
+  {
+    path: 'activity',
+    lazy: page(() => import('../features/activity/ActivityPage'), 'ActivityPage'),
+  },
+  {
+    path: 'system',
+    lazy: page(() => import('../features/system-status/SystemStatusPage'), 'SystemStatusPage'),
+  },
 ];
 
 export const routes: RouteObject[] = [
-  { path: '/', element: <AppShell />, children: appRoutes },
+  {
+    path: '/',
+    element: <AppShell />,
+    hydrateFallbackElement: <LoadingState label="Loading MediRelay Sentinel…" />,
+    children: appRoutes,
+  },
   { path: '*', element: <NotFoundPage /> },
 ];
 

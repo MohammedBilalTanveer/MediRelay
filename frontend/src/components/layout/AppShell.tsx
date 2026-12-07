@@ -1,6 +1,6 @@
 import { Info, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigation } from 'react-router';
 
 import { useMeta } from '../../lib/api/system';
 import { formatDate } from '../../lib/format';
@@ -78,6 +78,7 @@ export function AppShell() {
   const meta = useMeta();
   const summary = useDashboardSummary();
   const location = useLocation();
+  const pageLoading = useNavigation().state === 'loading';
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -259,7 +260,20 @@ export function AppShell() {
           <Info aria-hidden="true" className="size-3.5 shrink-0" />
           <p>Synthetic demo environment — no real hospital data or shipments</p>
         </div>
-        <main id="main" className="flex-1 px-4 py-5 md:px-6">
+        <main
+          id="main"
+          className="relative flex-1 px-4 py-5 md:px-6"
+          aria-busy={pageLoading || undefined}
+        >
+          {pageLoading && (
+            <div
+              role="progressbar"
+              aria-label="Loading page"
+              className="route-progress absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-accent/15"
+            >
+              <span className="block h-full w-1/3 bg-accent" />
+            </div>
+          )}
           <Outlet />
         </main>
         <footer className="border-t border-line px-4 py-3 text-xs text-ink-muted md:px-6">
