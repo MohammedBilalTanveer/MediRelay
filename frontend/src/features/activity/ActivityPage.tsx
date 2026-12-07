@@ -102,7 +102,7 @@ export function ActivityPage() {
           onSubmit={(event) => event.preventDefault()}
           className="flex flex-wrap items-end gap-3 border-b border-line p-4"
         >
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Entity type
             <input
               type="text"
@@ -118,7 +118,7 @@ export function ActivityPage() {
               ))}
             </datalist>
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Action
             <select
               value={action}
@@ -133,7 +133,7 @@ export function ActivityPage() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Actor type
             <select
               value={actorType}
@@ -148,7 +148,7 @@ export function ActivityPage() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             From
             <input
               type="date"
@@ -157,7 +157,7 @@ export function ActivityPage() {
               className={fieldClass}
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             To
             <input
               type="date"

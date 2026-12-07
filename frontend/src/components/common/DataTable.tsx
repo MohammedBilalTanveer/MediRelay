@@ -11,7 +11,9 @@ interface DataTableProps {
 /** Scrollable <table> wrapper. Children supply <thead>/<tbody>. */
 export function DataTable({ caption, children, tall = false }: DataTableProps) {
   return (
-    <div className={tall ? 'max-h-[32rem] overflow-auto' : 'overflow-x-auto'}>
+    <div
+      className={`relative overscroll-x-contain ${tall ? 'max-h-[32rem] overflow-auto overscroll-y-contain' : 'overflow-x-auto'}`}
+    >
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         {children}
@@ -27,7 +29,7 @@ export const tdClass = 'border-b border-line px-3 py-2 align-middle';
 export const tdNumClass = `${tdClass} tabular text-right`;
 export const linkClass = 'font-medium text-primary-ink underline-offset-2 hover:underline';
 export const fieldClass =
-  'rounded-md border border-line bg-white px-2.5 py-1.5 text-sm text-ink focus-visible:outline-2';
+  'max-w-full rounded-md border border-line bg-white px-2.5 py-1.5 text-sm text-ink focus-visible:outline-2';
 
 export function Card({ children, label }: { children: ReactNode; label?: string }) {
   return (

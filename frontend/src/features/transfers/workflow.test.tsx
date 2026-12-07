@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { NAV_ITEMS } from '../../components/layout/navItems';
 import { ResetDemoControl } from '../../components/layout/ResetDemoControl';
 import { allowedBatchStatuses } from '../../lib/workflow';
 import { jsonResponse } from '../../test/render';
@@ -191,29 +190,6 @@ const transferRoute: RouteObject = {
 function postCalls(mock: ReturnType<typeof stubFetch>) {
   return mock.mock.calls.filter((c) => (c[1] as RequestInit | undefined)?.method === 'POST');
 }
-
-describe('navigation', () => {
-  it('lists the required items in order', () => {
-    expect(NAV_ITEMS.map((i) => i.label)).toEqual([
-      'Overview',
-      'Digital Twin',
-      'Facilities',
-      'Inventory',
-      'Stockout Forecasts',
-      'Forecast accuracy',
-      'Anomalies',
-      'Expiry',
-      'Redistribution',
-      'Procurement',
-      'Resource equity',
-      'Crisis Lab',
-      'AI Copilot',
-      'Approvals',
-      'Activity & Audit',
-      'System status',
-    ]);
-  });
-});
 
 describe('create transfer proposal from a candidate', () => {
   it('posts donor, recipient, medicine, horizon and allocations with quantity > 0, then opens detail', async () => {

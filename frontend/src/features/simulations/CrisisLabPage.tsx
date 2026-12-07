@@ -90,7 +90,7 @@ function ScenarioBuilder() {
           </span>
         </div>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Scenario name
             <input
               value={name}
@@ -106,7 +106,7 @@ function ScenarioBuilder() {
               </span>
             ) : null}
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Horizon (days)
             <input
               type="number"

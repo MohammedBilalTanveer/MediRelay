@@ -4,8 +4,10 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 
 import { useMeta } from '../../lib/api/system';
 import { formatDate } from '../../lib/format';
+import type { DashboardKpis } from '../../types/api';
 import { ResetDemoControl } from './ResetDemoControl';
-import { activeNavItem, NAV_ITEMS, type NavItem } from './navItems';
+import { useDashboardSummary } from '../../lib/api/analytics';
+import { activeNavItem, NAV_GROUPS, NAV_ITEMS, UTILITY_NAV_ITEM, type NavItem } from './navItems';
 
 export const SIDEBAR_STORAGE_KEY = 'medirelay.sidebar.collapsed';
 
@@ -17,8 +19,64 @@ function readCollapsed(): boolean {
   }
 }
 
-export function AppShell({ navItems = NAV_ITEMS }: { navItems?: NavItem[] }) {
+function SidebarLink({
+  item,
+  active,
+  collapsed,
+  count,
+  onNavigate,
+}: {
+  item: NavItem;
+  active: boolean;
+  collapsed: boolean;
+  count?: number;
+  onNavigate: () => void;
+}) {
+  const Icon = item.icon;
+  const showCount = count !== undefined && count > 0;
+  return (
+    <NavLink
+      to={item.to}
+      title={collapsed ? (showCount ? `${item.label} (${count} pending)` : item.label) : undefined}
+      aria-current={active ? 'page' : undefined}
+      aria-label={showCount ? `${item.label}, ${count} pending` : undefined}
+      onClick={onNavigate}
+      className={`focus-on-dark relative flex items-center gap-3 rounded-md px-3 py-1.5 text-sm transition-colors ${
+        collapsed ? 'md:justify-center md:px-0' : ''
+      } ${
+        active
+          ? 'bg-sidebar-active font-semibold text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[#8cc3d6]'
+          : 'text-white/80 hover:bg-sidebar-hover hover:text-white'
+      }`}
+    >
+      <span className="relative shrink-0">
+        <Icon aria-hidden="true" className="size-4.5" />
+        {showCount && collapsed ? (
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 -right-1.5 hidden size-2 rounded-full bg-warning md:block"
+          />
+        ) : null}
+      </span>
+      <span className={`min-w-0 flex-1 truncate ${collapsed ? 'md:sr-only' : ''}`}>
+        {item.label}
+      </span>
+      {showCount ? (
+        <span
+          className={`tabular rounded-full bg-white/15 px-1.5 py-px text-[0.7rem] font-semibold text-white ${
+            collapsed ? 'md:sr-only' : ''
+          }`}
+        >
+          {count}
+        </span>
+      ) : null}
+    </NavLink>
+  );
+}
+
+export function AppShell() {
   const meta = useMeta();
+  const summary = useDashboardSummary();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -41,7 +99,11 @@ export function AppShell({ navItems = NAV_ITEMS }: { navItems?: NavItem[] }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
 
-  const active = activeNavItem(navItems, location.pathname);
+  const active = activeNavItem(NAV_ITEMS, location.pathname);
+  const kpis = summary.data?.kpis as DashboardKpis | undefined;
+  const pendingApprovals = kpis
+    ? kpis.pending_transfer_approvals + kpis.pending_procurement_approvals
+    : undefined;
   const pageTitle = active?.label ?? 'MediRelay Sentinel';
   const labelHidden = collapsed ? 'md:sr-only' : '';
 
@@ -84,36 +146,54 @@ export function AppShell({ navItems = NAV_ITEMS }: { navItems?: NavItem[] }) {
           </button>
         </div>
 
-        <nav id="primary-nav" aria-label="Primary" className="flex-1 overflow-y-auto px-2 pb-4">
-          <ul className="space-y-0.5">
-            {navItems.map((item) => {
-              const isActive = active?.to === item.to;
-              const Icon = item.icon;
-              return (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    title={collapsed ? item.label : undefined}
-                    aria-current={isActive ? 'page' : undefined}
-                    onClick={() => setDrawerOpen(false)}
-                    className={`focus-on-dark flex items-center gap-3 rounded-md px-3 py-2 text-sm ${
-                      collapsed ? 'md:justify-center md:px-0' : ''
-                    } ${
-                      isActive
-                        ? 'bg-sidebar-active font-semibold'
-                        : 'text-white/85 hover:bg-white/10'
-                    }`}
-                  >
-                    <Icon aria-hidden="true" className="size-4.5 shrink-0" />
-                    <span className={labelHidden}>{item.label}</span>
-                  </NavLink>
-                </li>
-              );
-            })}
-          </ul>
+        <nav
+          id="primary-nav"
+          aria-label="Primary"
+          className="sidebar-scroll flex-1 overflow-y-auto overscroll-contain px-2 pb-3"
+        >
+          {NAV_GROUPS.map((group, index) => (
+            <div key={group.label} className={index === 0 ? '' : 'mt-3'}>
+              {collapsed ? (
+                index === 0 ? null : (
+                  <div
+                    aria-hidden="true"
+                    className="mx-3 mb-2 hidden border-t border-white/10 md:block"
+                  />
+                )
+              ) : null}
+              <h2
+                id={`nav-group-${group.label}`}
+                className={`mb-1 px-3 text-[0.68rem] font-semibold tracking-[0.08em] text-sidebar-heading uppercase ${labelHidden}`}
+              >
+                {group.label}
+              </h2>
+              <ul aria-labelledby={`nav-group-${group.label}`} className="space-y-0.5">
+                {group.items.map((item) => (
+                  <li key={item.to}>
+                    <SidebarLink
+                      item={item}
+                      active={active?.to === item.to}
+                      collapsed={collapsed}
+                      count={item.badge === 'pendingApprovals' ? pendingApprovals : undefined}
+                      onNavigate={() => setDrawerOpen(false)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </nav>
 
-        <div className="hidden border-t border-white/10 p-2 md:block">
+        <div className="border-t border-white/10 px-2 pt-2">
+          <SidebarLink
+            item={UTILITY_NAV_ITEM}
+            active={active?.to === UTILITY_NAV_ITEM.to}
+            collapsed={collapsed}
+            onNavigate={() => setDrawerOpen(false)}
+          />
+        </div>
+
+        <div className="hidden p-2 md:block">
           <button
             type="button"
             className={`focus-on-dark flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-white/85 hover:bg-white/10 ${

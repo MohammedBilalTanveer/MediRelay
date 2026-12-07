@@ -151,7 +151,7 @@ export function ProposalDetailPage() {
                   node: (
                     <fieldset className="space-y-3">
                       <legend className="sr-only">Received batch details</legend>
-                      <label className="flex flex-col gap-1 text-sm font-medium">
+                      <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
                         Batch number
                         <input
                           value={batchNumber}
@@ -160,7 +160,7 @@ export function ProposalDetailPage() {
                           className={fieldClass}
                         />
                       </label>
-                      <label className="flex flex-col gap-1 text-sm font-medium">
+                      <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
                         Expires on
                         <input
                           type="date"
@@ -174,7 +174,7 @@ export function ProposalDetailPage() {
                         Must be after the business date
                         {businessDate ? ` (${formatDate(businessDate)})` : ''}.
                       </p>
-                      <label className="flex flex-col gap-1 text-sm font-medium">
+                      <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
                         Manufactured on (optional)
                         <input
                           type="date"

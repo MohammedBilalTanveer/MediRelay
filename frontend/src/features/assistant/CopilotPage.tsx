@@ -88,7 +88,7 @@ function AnswerCard({ response }: { response: AssistantChatResponse }) {
       ) : null}
 
       {response.evidence.length > 0 ? (
-        <div className="overflow-x-auto overscroll-x-contain rounded-md border border-line">
+        <div className="relative overflow-x-auto overscroll-x-contain rounded-md border border-line">
           <table className="w-full min-w-[420px] text-sm">
             <caption className="sr-only">Supporting values returned by backend tools</caption>
             <thead className="bg-canvas text-left text-xs uppercase tracking-wide text-ink-muted">
@@ -247,7 +247,7 @@ function ContextPanel({
           Optional. Questions such as “why is this facility at risk?” use these selections.
         </p>
       </div>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
         Facility
         <select
           value={facilityId}
@@ -262,7 +262,7 @@ function ContextPanel({
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
         Medicine
         <select
           value={medicineId}

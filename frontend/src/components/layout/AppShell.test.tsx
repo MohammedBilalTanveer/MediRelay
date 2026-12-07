@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { jsonResponse } from '../../test/render';
 import { AppShell, SIDEBAR_STORAGE_KEY } from './AppShell';
-import { activeNavItem, NAV_ITEMS } from './navItems';
+import { activeNavItem, NAV_GROUPS, NAV_ITEMS } from './navItems';
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -42,7 +42,7 @@ describe('AppShell', () => {
     expect(screen.getByText('DEMO MODE · SYNTHETIC DATA')).toBeInTheDocument();
     expect(await screen.findByText('7 Dec 2026')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    expect(within(nav).getByRole('link', { name: 'Anomalies' })).toHaveAttribute(
+    expect(within(nav).getByRole('link', { name: 'Demand Anomalies' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -71,6 +71,32 @@ describe('AppShell', () => {
     );
   });
 
+  it('labels navigation groups and shows the pending approvals count', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) =>
+        Promise.resolve(
+          String(input).startsWith('/api/v1/dashboard')
+            ? jsonResponse({
+                kpis: { pending_transfer_approvals: 2, pending_procurement_approvals: 1 },
+              })
+            : jsonResponse({ business_date: '2026-12-07', business_date_fixed: true }),
+        ),
+      ),
+    );
+    renderShell('/system');
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    expect(within(nav).getByRole('list', { name: 'Actions' })).toBeInTheDocument();
+    expect(await within(nav).findByRole('link', { name: 'Approvals, 3 pending' })).toHaveAttribute(
+      'href',
+      '/transfers',
+    );
+    expect(screen.getByRole('link', { name: 'System Status' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
   it('opens and closes the off-canvas drawer on small screens', async () => {
     const user = userEvent.setup();
     renderShell();
@@ -86,17 +112,52 @@ describe('AppShell', () => {
 });
 
 describe('navItems', () => {
-  it('lists the Digital Twin right after Overview', () => {
-    expect(NAV_ITEMS[1]).toMatchObject({ to: '/digital-twin', label: 'Digital Twin' });
+  it('groups the sidebar exactly as the upgrade plan specifies', () => {
+    expect(NAV_GROUPS.map((g) => [g.label, g.items.map((i) => i.label)])).toEqual([
+      ['Monitor', ['Overview', 'Facilities', 'Inventory']],
+      [
+        'Intelligence',
+        [
+          'Stockout Forecasts',
+          'Forecast Accuracy',
+          'Demand Anomalies',
+          'Expiry Intelligence',
+          'Resource Equity',
+        ],
+      ],
+      ['Actions', ['Redistribution', 'Procurement', 'Approvals']],
+      ['Simulation', ['Digital Twin', 'Crisis Lab']],
+      ['Assist', ['AI Copilot']],
+      ['Governance', ['Audit Trail']],
+    ]);
+    expect(NAV_ITEMS.at(-1)).toMatchObject({ to: '/system', label: 'System Status' });
   });
 
-  it('includes the new analytics pages', () => {
-    const paths = NAV_ITEMS.map((i) => i.to);
-    expect(paths).toEqual(expect.arrayContaining(['/anomalies', '/forecasts/accuracy', '/equity']));
+  it('keeps every existing route path', () => {
+    expect(NAV_ITEMS.map((i) => i.to).sort()).toEqual(
+      [
+        '/overview',
+        '/facilities',
+        '/inventory',
+        '/forecasts',
+        '/forecasts/accuracy',
+        '/anomalies',
+        '/expiry',
+        '/equity',
+        '/redistribution',
+        '/procurement',
+        '/transfers',
+        '/digital-twin',
+        '/simulations',
+        '/copilot',
+        '/activity',
+        '/system',
+      ].sort(),
+    );
   });
 
   it('does not highlight Stockout Forecasts for /forecasts/accuracy', () => {
-    expect(activeNavItem(NAV_ITEMS, '/forecasts/accuracy')?.label).toBe('Forecast accuracy');
+    expect(activeNavItem(NAV_ITEMS, '/forecasts/accuracy')?.label).toBe('Forecast Accuracy');
     expect(activeNavItem(NAV_ITEMS, '/forecasts/f1/m1')?.label).toBe('Stockout Forecasts');
     expect(activeNavItem(NAV_ITEMS, '/forecasts')?.label).toBe('Stockout Forecasts');
   });

@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { NAV_ITEMS } from '../../components/layout/navItems';
+import { NAV_GROUPS } from '../../components/layout/navItems';
 import { jsonResponse } from '../../test/render';
 import type {
   AnalyticsMeta,
@@ -113,10 +113,13 @@ function stubApi(handlers: Record<string, unknown>) {
 }
 
 describe('navigation', () => {
-  it('lists Redistribution and Procurement after Expiry', () => {
-    const labels = NAV_ITEMS.map((item) => item.label);
-    expect(labels.indexOf('Redistribution')).toBe(labels.indexOf('Expiry') + 1);
-    expect(labels.indexOf('Procurement')).toBe(labels.indexOf('Expiry') + 2);
+  it('lists Redistribution, Procurement and Approvals under Actions', () => {
+    const actions = NAV_GROUPS.find((g) => g.label === 'Actions');
+    expect(actions?.items.map((item) => item.label)).toEqual([
+      'Redistribution',
+      'Procurement',
+      'Approvals',
+    ]);
   });
 });
 

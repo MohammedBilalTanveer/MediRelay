@@ -455,6 +455,11 @@ export interface DashboardKpis {
   pending_transfer_approvals: number;
   pending_procurement_approvals: number;
   transfers_in_transit: number;
+  /** D-058 additive fields (window from the `window_days` query param). */
+  window_days: number;
+  approved_transfers_in_window: number;
+  demand_anomalies_in_window: number;
+  procurement_actions: number;
 }
 
 export interface DashboardSummary {
@@ -921,4 +926,30 @@ export interface AssistantChatResponse {
   links: AssistantLink[];
   suggested_prompts: string[];
   warnings: ApiWarning[];
+}
+
+// --- Consumption trend (API_CONTRACT §3.3a, D-058) ----------------------------------------
+
+export type TrendWindowDays = 7 | 30 | 90;
+export const TREND_WINDOWS: readonly TrendWindowDays[] = [7, 30, 90];
+
+export interface ConsumptionTrendPoint {
+  date: ISODate;
+  /** null = no facility in scope reported that day (missing, not zero). */
+  quantity: number | null;
+  facilities_reported: number;
+  facilities_missing: number;
+}
+
+export interface ConsumptionTrend {
+  meta: AnalyticsMeta;
+  medicine: MedicineRef;
+  unit: string;
+  window_days: number;
+  start_date: ISODate;
+  end_date: ISODate;
+  facilities_in_scope: number;
+  points: ConsumptionTrendPoint[];
+  total_reported_quantity: number;
+  average_daily_quantity: number | null;
 }

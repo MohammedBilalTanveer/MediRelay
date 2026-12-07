@@ -107,6 +107,45 @@ There are no auth endpoints. `/api/v1/auth/*` returns 404.
 ```
 No unit totals across medicines (C8).
 
+**D-058 additive (upgrade U2):** optional `window_days` query param (`7 | 30 | 90`, default `30`;
+anything else → 422) and four extra `kpis` fields. Existing fields are unchanged.
+```ts
+kpis: { /* …existing… */
+  window_days: number;                       // echo of the applied window
+  approved_transfers_in_window: number;      // transfers touching the scope (donor or recipient)
+                                             // with status approved|dispatched|received and
+                                             // reviewed_at date >= as_of - (window_days - 1)
+                                             // (no upper bound: demo actions happen after the
+                                             // fixed business date)
+  demand_anomalies_in_window: number;        // anomaly rows (default detector settings) in scope
+                                             // with date in [as_of - (window_days - 1), as_of]
+  procurement_actions: number }              // current recommendations in scope with
+                                             // recommendation_status = order_recommended
+```
+
+### 3.3a Consumption trend `[D-058, upgrade U2]`
+
+`GET /api/v1/consumption/trend?medicine_id=&facility_id=&region=&window_days=`
+`medicine_id` is required (one medicine only, so quantities are never summed across medicines, C8).
+`window_days` ∈ `7 | 30 | 90` (default `30`, else 422). Unknown medicine/facility → 404.
+The window ends on the last day the forecast uses as history (the day before the business date)
+and covers `window_days` consecutive days; every day appears once, oldest first.
+```ts
+{ meta: AnalyticsMeta;
+  medicine: MedicineRef;
+  unit: string;                       // medicine.base_unit
+  window_days: number;
+  start_date: ISODate; end_date: ISODate;
+  facilities_in_scope: number;        // active + inactive facilities matching facility_id/region
+  points: { date: ISODate;
+            quantity: number | null;  // sum of reported quantities for that day; null when no
+                                      // facility in scope reported (missing ≠ zero)
+            facilities_reported: number;   // records with data_status <> 'missing'
+            facilities_missing: number }[]; // in-scope facilities with no row or 'missing'
+  total_reported_quantity: number;
+  average_daily_quantity: number | null } // mean over days with quantity !== null, 2 dp
+```
+
 ### 3.4 Facilities `[M3]`
 
 `GET /api/v1/facilities?search=&facility_type=&status=&region=&page=&page_size=` → `Page<FacilitySummary>`

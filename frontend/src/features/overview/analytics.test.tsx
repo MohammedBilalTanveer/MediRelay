@@ -89,6 +89,10 @@ const SUMMARY: DashboardSummary = {
     pending_transfer_approvals: 1,
     pending_procurement_approvals: 2,
     transfers_in_transit: 5,
+    window_days: 30,
+    approved_transfers_in_window: 2,
+    demand_anomalies_in_window: 3,
+    procurement_actions: 6,
   },
   critical_items: [ROW],
   facility_health: [

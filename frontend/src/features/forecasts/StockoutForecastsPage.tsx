@@ -58,7 +58,7 @@ export function StockoutForecastsPage() {
           onSubmit={(event) => event.preventDefault()}
           className="flex flex-wrap items-end gap-3 border-b border-line p-4"
         >
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Risk level
             <select
               value={riskLevel}
@@ -73,7 +73,7 @@ export function StockoutForecastsPage() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Horizon (days, 7–180)
             <input
               type="number"

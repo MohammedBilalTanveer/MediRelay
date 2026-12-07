@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import type {
   AnalyticsPage,
+  ConsumptionTrend,
   DashboardSummary,
   ExpiryAssessmentStatus,
   ExpiryRiskLevel,
@@ -9,6 +10,7 @@ import type {
   StockoutForecastDetail,
   StockoutRiskLevel,
   StockoutRiskRow,
+  TrendWindowDays,
 } from '../../types/api';
 import { apiRequest } from './client';
 import { buildQuery } from './inventory';
@@ -16,6 +18,15 @@ import { buildQuery } from './inventory';
 export interface DashboardParams {
   facility_id?: string;
   region?: string;
+  /** D-058: 7 | 30 | 90 (backend default 30). */
+  window_days?: TrendWindowDays;
+}
+
+export interface ConsumptionTrendParams {
+  medicine_id: string;
+  facility_id?: string;
+  region?: string;
+  window_days?: TrendWindowDays;
 }
 
 export interface StockoutListParams {
@@ -43,7 +54,22 @@ export const analyticsKeys = {
   stockoutDetail: (facilityId: string, medicineId: string, horizon: number | '') =>
     ['forecasts', 'stockout', 'detail', facilityId, medicineId, horizon] as const,
   expiry: (params: ExpiryListParams) => ['expiry', 'risks', params] as const,
+  trend: (params: ConsumptionTrendParams) => ['consumption', 'trend', params] as const,
 };
+
+export function fetchConsumptionTrend(params: ConsumptionTrendParams): Promise<ConsumptionTrend> {
+  return apiRequest(`/api/v1/consumption/trend${buildQuery({ ...params })}`);
+}
+
+/** Disabled until a medicine is chosen: trends never sum units across medicines (C8). */
+export function useConsumptionTrend(params: ConsumptionTrendParams) {
+  return useQuery({
+    queryKey: analyticsKeys.trend(params),
+    queryFn: () => fetchConsumptionTrend(params),
+    enabled: params.medicine_id !== '',
+    placeholderData: keepPreviousData,
+  });
+}
 
 export function fetchDashboardSummary(params: DashboardParams = {}): Promise<DashboardSummary> {
   return apiRequest(`/api/v1/dashboard/summary${buildQuery({ ...params })}`);

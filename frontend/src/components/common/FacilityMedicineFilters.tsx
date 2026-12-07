@@ -16,7 +16,7 @@ export function FacilityMedicineFilters({
   const medicines = useMedicines({ page_size: 100 });
   return (
     <>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
         Facility
         <select
           value={facilityId}
@@ -31,7 +31,7 @@ export function FacilityMedicineFilters({
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
         Medicine
         <select
           value={medicineId}

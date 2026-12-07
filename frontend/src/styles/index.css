@@ -10,7 +10,9 @@
   --color-surface-raised: #ffffff;
   --color-surface-muted: #ebf0f3;
   --color-sidebar: #172c3b;
-  --color-sidebar-active: #24465a;
+  --color-sidebar-active: #294b60;
+  --color-sidebar-hover: #223e50;
+  --color-sidebar-heading: #9eb2be;
   --color-primary: #397b96;
   --color-primary-ink: #2f6f8a;
   --color-secondary: #548c88;
@@ -46,6 +48,33 @@
     outline-offset: 2px;
   }
 
+  /* Thin, always-discoverable scrollbars (Upgrade plan §5.2). Never hidden. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #9aaab4 transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: #9aaab4;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: #718591;
+    background-clip: padding-box;
+  }
+
   .tabular {
     font-variant-numeric: tabular-nums;
   }
@@ -66,4 +95,19 @@
 .focus-on-dark:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
+}
+
+/* Scrollbar on the dark sidebar: muted light thumb, transparent track. */
+.sidebar-scroll {
+  scrollbar-color: rgb(255 255 255 / 0.28) transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.28);
+  background-clip: padding-box;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgb(255 255 255 / 0.45);
+  background-clip: padding-box;
 }

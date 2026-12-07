@@ -191,7 +191,7 @@ function DialogBody({
           {children}
           {reason ? (
             <div>
-              <label className="flex flex-col gap-1 text-sm font-medium">
+              <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
                 {reasonLabel}
                 {reason === 'optional' ? ' (optional)' : ''}
                 <textarea
@@ -215,7 +215,7 @@ function DialogBody({
             </div>
           ) : null}
           {typedConfirmation !== undefined ? (
-            <label className="flex flex-col gap-1 text-sm font-medium">
+            <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
               Type {typedConfirmation} to confirm
               <input
                 value={typed}

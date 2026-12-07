@@ -294,7 +294,7 @@ export function DigitalTwinPage() {
             >
               Facilities in the network
             </h2>
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto overscroll-x-contain">
               <table className="w-full text-sm">
                 <thead className="bg-surface-muted text-xs text-ink-muted">
                   <tr>
