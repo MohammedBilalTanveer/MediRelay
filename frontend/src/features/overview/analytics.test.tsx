@@ -8,9 +8,12 @@ import { routes } from '../../app/router';
 import { jsonResponse, renderWithProviders } from '../../test/render';
 import type {
   AnalyticsMeta,
+  ConsumptionTrend,
   DashboardSummary,
   ExpiryRiskRow,
   FacilityRef,
+  FacilitySummary,
+  Medicine,
   MedicineRef,
   StockoutForecastDetail,
   StockoutRiskRow,
@@ -188,6 +191,54 @@ const DETAIL: StockoutForecastDetail = {
   explanation: 'Stock is projected to run out in 12 days, before replenishment can arrive.',
 };
 
+const NO_RISK = { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 };
+const FAC_A: FacilitySummary = {
+  ...FACILITY,
+  region: 'North',
+  priority_tier: 1,
+  has_cold_chain_storage: false,
+  latitude: 0,
+  longitude: 0,
+  location_is_synthetic: true,
+  risk_counts: NO_RISK,
+};
+const FAC_B: FacilitySummary = {
+  ...FAC_A,
+  id: 'f2',
+  code: 'FAC-002',
+  name: 'Southport Clinic',
+  region: 'South',
+};
+const MED_1: Medicine = {
+  ...MEDICINE,
+  active_ingredient: 'amoxicillin',
+  units_per_pack: null,
+  is_active: true,
+};
+const MED_2: Medicine = {
+  ...MED_1,
+  id: 'm2',
+  code: 'MED-2',
+  name: 'Paracetamol',
+  strength: '500 mg',
+};
+const TREND: ConsumptionTrend = {
+  meta: META,
+  medicine: MEDICINE,
+  unit: 'capsule',
+  window_days: 30,
+  start_date: '2026-11-07',
+  end_date: '2026-12-06',
+  facilities_in_scope: 2,
+  points: [
+    { date: '2026-12-04', quantity: 20, facilities_reported: 2, facilities_missing: 0 },
+    { date: '2026-12-05', quantity: null, facilities_reported: 0, facilities_missing: 2 },
+    { date: '2026-12-06', quantity: 15, facilities_reported: 1, facilities_missing: 1 },
+  ],
+  total_reported_quantity: 35,
+  average_daily_quantity: 17.5,
+};
+
 function page<T>(items: T[]) {
   return { meta: META, items, total: items.length, page: 1, page_size: 25 };
 }
@@ -196,6 +247,13 @@ function stubApi() {
   const fetchMock = vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
     if (url.startsWith('/api/v1/dashboard/summary')) return Promise.resolve(jsonResponse(SUMMARY));
+    if (url.startsWith('/api/v1/consumption/trend')) return Promise.resolve(jsonResponse(TREND));
+    if (url.startsWith('/api/v1/facilities'))
+      return Promise.resolve(jsonResponse(page([FAC_A, FAC_B])));
+    if (url.startsWith('/api/v1/medicines'))
+      return Promise.resolve(jsonResponse(page([MED_1, MED_2])));
+    if (url.startsWith('/api/v1/transfers') || url.startsWith('/api/v1/procurement/proposals'))
+      return Promise.resolve(jsonResponse(page([])));
     if (url.startsWith('/api/v1/forecasts/stockout/f1/m1'))
       return Promise.resolve(jsonResponse(DETAIL));
     if (url.startsWith('/api/v1/forecasts/stockout'))
@@ -238,22 +296,205 @@ describe('app shell without login', () => {
 });
 
 describe('OverviewPage', () => {
-  it('renders KPIs, links and critical rows from the API', async () => {
+  it('renders KPI cards as links, widgets with descriptions and rows from the API', async () => {
     stubApi();
     renderWithProviders(<OverviewPage />);
-    const critical = await screen.findByRole('link', { name: /Stockout risk: Critical/ });
+    const critical = await screen.findByRole('link', { name: /Critical Pairs/ });
     expect(critical).toHaveAttribute('href', '/forecasts?risk_level=critical');
     expect(within(critical).getByText('3')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Expiry at-risk batches/ })).toHaveAttribute(
-      'href',
-      '/expiry?risk_level=high',
+    const href = (name: RegExp) => screen.getByRole('link', { name }).getAttribute('href');
+    expect(href(/High-Risk Pairs/)).toBe('/forecasts?risk_level=high');
+    expect(href(/Expiry Batches at Risk/)).toBe('/expiry');
+    expect(screen.getByText('Batches, not units')).toBeInTheDocument();
+    expect(href(/^Pending Approvals/)).toBe('/transfers?status=proposed');
+    expect(href(/Approved Transfers/)).toBe('/transfers');
+    expect(href(/In Transit/)).toBe('/transfers?status=dispatched_simulated');
+    expect(href(/Demand Anomalies/)).toBe('/anomalies');
+    expect(href(/Procurement Actions/)).toBe(
+      '/procurement?recommendation_status=order_recommended',
     );
-    const table = screen.getByRole('table', { name: 'Critical stockout items' });
-    expect(within(table).getByRole('link', { name: /Amoxicillin/ })).toHaveAttribute(
+
+    expect(
+      screen.getByText('Facility–medicine pairs with the shortest projected stock cover.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Batches nearing expiry with projected residual stock exposure.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Latest simulated transfers, proposals, resets and inventory events.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Review approvals' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View audit trail' })).toHaveAttribute(
+      'href',
+      '/activity',
+    );
+    expect(screen.getByRole('link', { name: 'View all critical items' })).toHaveAttribute(
+      'href',
+      '/forecasts?risk_level=critical',
+    );
+
+    const risks = screen.getByRole('table', { name: 'Critical stockout risks' });
+    expect(within(risks).getByRole('link', { name: /Details/ })).toHaveAttribute(
       'href',
       '/forecasts/f1/m1',
     );
+    expect(within(risks).getByText('12 days')).toBeInTheDocument();
+    const expiry = screen.getByRole('table', { name: 'Upcoming expiry risks' });
+    expect(within(expiry).getByRole('link', { name: /Details/ })).toHaveAttribute(
+      'href',
+      '/inventory/batches/b1',
+    );
+    const health = screen.getByRole('table', { name: 'Stockout risk per facility' });
+    expect(within(health).getByRole('link', { name: /View Northgate/ })).toHaveAttribute(
+      'href',
+      '/facilities/f1',
+    );
     expect(screen.getByText('Demo operator')).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Critical stockout items' })).toBeInTheDocument();
+  });
+
+  it('shows unknown cover as text, never as 0 days', async () => {
+    const unknownRow: StockoutRiskRow = {
+      ...ROW,
+      days_of_cover: null,
+      days_until_stockout: null,
+      projected_stockout_date: null,
+      data_quality_status: 'insufficient',
+      risk_level: 'unknown',
+    };
+    const fetchMock = stubApi();
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((input: RequestInfo | URL) =>
+      String(input).startsWith('/api/v1/dashboard/summary')
+        ? Promise.resolve(jsonResponse({ ...SUMMARY, critical_items: [unknownRow] }))
+        : base(input),
+    );
+    renderWithProviders(<OverviewPage />);
+    const risks = await screen.findByRole('table', { name: 'Critical stockout risks' });
+    expect(within(risks).getByText('Insufficient data')).toBeInTheDocument();
+    expect(within(risks).getByText('Not projected')).toBeInTheDocument();
+    expect(within(risks).queryByText(/^0 days/)).toBeNull();
+  });
+
+  it('sends filters to the dashboard and trend requests', async () => {
+    const user = userEvent.setup();
+    const fetchMock = stubApi();
+    renderWithProviders(<OverviewPage />);
+    await screen.findByRole('link', { name: /Critical Pairs/ });
+    await waitFor(() =>
+      expect(
+        urls(fetchMock).some(
+          (u) =>
+            u.startsWith('/api/v1/consumption/trend') &&
+            u.includes('medicine_id=m1') &&
+            u.includes('window_days=30'),
+        ),
+      ).toBe(true),
+    );
+    expect(screen.getByLabelText('Trend medicine')).toHaveValue('m1');
+
+    await user.selectOptions(screen.getByLabelText('Region'), 'South');
+    await user.selectOptions(screen.getByLabelText('Time period'), '90');
+    await user.selectOptions(screen.getByLabelText('Trend medicine'), 'm2');
+    await waitFor(() =>
+      expect(
+        urls(fetchMock).some(
+          (u) =>
+            u.startsWith('/api/v1/dashboard/summary') &&
+            u.includes('region=South') &&
+            u.includes('window_days=90'),
+        ),
+      ).toBe(true),
+    );
+    await waitFor(() =>
+      expect(
+        urls(fetchMock).some(
+          (u) =>
+            u.startsWith('/api/v1/consumption/trend') &&
+            u.includes('medicine_id=m2') &&
+            u.includes('region=South') &&
+            u.includes('window_days=90'),
+        ),
+      ).toBe(true),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('scope-summary')).toHaveTextContent(
+        /South .* last 90 days · as of 7 Dec 2026/,
+      ),
+    );
+  });
+
+  it('filters facility options by region, carries the facility and resets', async () => {
+    const user = userEvent.setup();
+    const fetchMock = stubApi();
+    const router = createMemoryRouter([{ path: '/', element: <OverviewPage /> }], {
+      initialEntries: ['/?facility_id=f1&region=North'],
+    });
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('link', { name: /Critical Pairs/ });
+    expect(screen.getByLabelText('Facility')).toHaveValue('f1');
+    expect(
+      urls(fetchMock).some(
+        (u) => u.startsWith('/api/v1/dashboard/summary') && u.includes('facility_id=f1'),
+      ),
+    ).toBe(true);
+    expect(screen.getByRole('link', { name: /In Transit/ })).toHaveAttribute(
+      'href',
+      '/transfers?status=dispatched_simulated&facility_id=f1',
+    );
+    expect(screen.getByRole('link', { name: /Demand Anomalies/ })).toHaveAttribute(
+      'href',
+      '/anomalies?facility_id=f1',
+    );
+
+    await user.selectOptions(screen.getByLabelText('Region'), 'South');
+    expect(router.state.location.search).toBe('?region=South');
+    expect(screen.getByLabelText('Facility')).toHaveValue('');
+    const options = within(screen.getByLabelText('Facility'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+    expect(options).toEqual(['All facilities', 'Southport Clinic']);
+
+    await user.click(screen.getByRole('button', { name: 'Reset filters' }));
+    expect(screen.getByLabelText('Region')).toHaveValue('');
+    expect(screen.getByLabelText('Time period')).toHaveValue('30');
+    expect(within(screen.getByLabelText('Facility')).getAllByRole('option')).toHaveLength(3);
+  });
+
+  it('shows trend gaps as missing data with a coverage note and a table alternative', async () => {
+    const user = userEvent.setup();
+    stubApi();
+    renderWithProviders(<OverviewPage />);
+    const chart = await screen.findByRole('img', { name: 'Consumption trend chart' });
+    expect(chart).toHaveAccessibleDescription(
+      /1 of 3 days have no reported data and appear as gaps/,
+    );
+    expect(screen.getByText(/Reporting coverage: on 2 of 3 days/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show as table' }));
+    const table = screen.getByRole('table', { name: 'Daily consumption trend' });
+    expect(within(table).getByText('No data')).toBeInTheDocument();
+    expect(within(table).getByText('20 capsule')).toBeInTheDocument();
+    expect(within(table).queryByText(/^0 capsule/)).toBeNull();
+  });
+
+  it('switches the risk widgets to their charts', async () => {
+    const user = userEvent.setup();
+    stubApi();
+    renderWithProviders(<OverviewPage />);
+    await screen.findByRole('table', { name: 'Critical stockout risks' });
+    const toggles = screen.getAllByRole('button', { name: 'Chart' });
+    await user.click(toggles[0]!);
+    expect(
+      screen.getByRole('img', { name: 'Stockout risk distribution chart' }),
+    ).toBeInTheDocument();
+    await user.click(toggles[1]!);
+    expect(screen.getByRole('img', { name: 'Expiry at risk chart' })).toBeInTheDocument();
   });
 
   it('shows an error with retry', async () => {
@@ -328,20 +569,6 @@ describe('StockoutDetailPage', () => {
     expect(screen.getByRole('table', { name: 'Daily consumption history' })).toBeInTheDocument();
     await user.click(toggles[1]!);
     expect(screen.getByRole('table', { name: 'Daily stock projection' })).toBeInTheDocument();
-  });
-});
-
-describe('Overview charts', () => {
-  it('shows risk distribution and expiry summaries with table alternatives', async () => {
-    const user = userEvent.setup();
-    stubApi();
-    renderWithProviders(<OverviewPage />);
-    const chart = await screen.findByRole('img', { name: 'Stockout risk distribution chart' });
-    expect(chart).toHaveAccessibleDescription(/Critical 3/);
-    expect(screen.getByRole('img', { name: 'Expiry at risk chart' })).toBeInTheDocument();
-    await user.click(screen.getAllByRole('button', { name: 'Show as table' })[0]!);
-    const table = screen.getByRole('table', { name: 'Stockout risk distribution' });
-    expect(within(table).getAllByRole('row')).toHaveLength(6);
   });
 });
 
