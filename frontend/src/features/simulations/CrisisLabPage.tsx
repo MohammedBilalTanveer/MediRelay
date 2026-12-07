@@ -284,7 +284,7 @@ export function CrisisLabPage() {
         Scenarios run on an isolated snapshot of the synthetic network. They never change live
         stock, transfers or procurement. Any follow-up proposal is revalidated against live data.
       </Callout>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:items-start">
         <ScenarioBuilder />
         <ScenarioHistory />
       </div>

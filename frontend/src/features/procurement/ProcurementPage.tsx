@@ -9,7 +9,6 @@ import {
   tdClass,
   tdNumClass,
   thClass,
-  thNumClass,
 } from '../../components/common/DataTable';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -145,6 +144,13 @@ function Breakdown({ row }: { row: ProcurementRecommendation }) {
     </div>
   );
 }
+
+/** Two-line headers for short numeric columns keep the table within a 1366 px desktop. */
+const thWrapClass = thClass.replace('whitespace-nowrap', 'whitespace-normal');
+const thWrapNumClass = `${thWrapClass} text-right`;
+
+/** Actions stay reachable when a narrow viewport scrolls the table inside its container. */
+const stickyActionEdge = 'md:right-0 md:shadow-[-6px_0_8px_-6px_rgb(15_23_42/0.18)]';
 
 const compactButton =
   'whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50';
@@ -387,22 +393,19 @@ export function ProcurementPage() {
                   <th scope="col" className={thClass}>
                     Supplier
                   </th>
-                  <th scope="col" className={thNumClass}>
+                  <th scope="col" className={thWrapNumClass}>
                     Raw requirement
                   </th>
-                  <th scope="col" className={thNumClass}>
+                  <th scope="col" className={thWrapNumClass}>
                     Suggested order
                   </th>
-                  <th scope="col" className={thClass}>
-                    Lead time
+                  <th scope="col" className={thWrapClass}>
+                    Lead time / arrival
                   </th>
-                  <th scope="col" className={thClass}>
-                    Expected arrival
-                  </th>
-                  <th scope="col" className={thClass}>
+                  <th scope="col" className={thWrapClass}>
                     Stockout / arrival risk
                   </th>
-                  <th scope="col" className={thClass}>
+                  <th scope="col" className={`${thClass} z-20 ${stickyActionEdge}`}>
                     Actions
                   </th>
                 </tr>
@@ -421,29 +424,31 @@ export function ProcurementPage() {
                       <td className={`${tdClass} min-w-28`}>
                         {row.supplier?.name ?? 'None recommended'}
                       </td>
-                      <td className={tdNumClass}>
+                      <td className={`${tdNumClass} whitespace-nowrap`}>
                         {row.net_requirement === null
                           ? 'Not available'
                           : `${formatQuantity(row.net_requirement)} ${unit}`}
                       </td>
-                      <td className={tdNumClass}>
+                      <td className={`${tdNumClass} whitespace-nowrap`}>
                         {row.suggested_order_quantity === null
                           ? '—'
                           : `${formatQuantity(row.suggested_order_quantity)} ${unit}`}
                         {note ? <div className="text-xs text-ink-muted">{note}</div> : null}
                       </td>
                       <td className={`${tdClass} whitespace-nowrap`}>
-                        {row.lead_time_known && row.lead_time_days !== null
-                          ? `${row.lead_time_days} days`
-                          : 'Unknown'}
-                      </td>
-                      <td className={`${tdClass} whitespace-nowrap`}>
-                        {row.estimated_arrival_date
-                          ? formatDate(row.estimated_arrival_date)
-                          : 'Not available'}
+                        <div>
+                          {row.lead_time_known && row.lead_time_days !== null
+                            ? `${row.lead_time_days} days`
+                            : 'Unknown'}
+                        </div>
+                        <div className="text-xs text-ink-muted">
+                          {row.estimated_arrival_date
+                            ? formatDate(row.estimated_arrival_date)
+                            : 'Not available'}
+                        </div>
                       </td>
                       <td className={tdClass}>{riskCell(row)}</td>
-                      <td className={tdClass}>
+                      <td className={`${tdClass} bg-surface md:sticky ${stickyActionEdge}`}>
                         <div className="flex flex-nowrap items-center gap-2">
                           <button
                             type="button"
