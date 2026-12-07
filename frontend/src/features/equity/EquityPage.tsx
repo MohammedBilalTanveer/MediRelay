@@ -136,7 +136,7 @@ export function EquityPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Resource equity"
+        title="Resource Equity"
         description={
           query.data
             ? `How critical supply risk and transfers are distributed across facilities, as of ${formatDate(query.data.meta.as_of)}.`

@@ -89,8 +89,8 @@ export function BacktestPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Forecast accuracy"
-        description="Backtest of the demand methods against past consumption. Lower MAE and WAPE mean smaller forecast errors."
+        title="Forecast Accuracy"
+        description="Historical forecast error across completed prediction windows. MAE is in medicine units; WAPE is the total absolute error as a percentage of actual consumption. Lower is better."
       />
       <Callout tone="warning" title="Synthetic data only">
         Accuracy is measured on synthetic consumption history. It illustrates how the method is

@@ -51,7 +51,7 @@ describe('SystemStatusPage', () => {
     expect(within(environment).getByText('Demo')).toBeInTheDocument();
     expect(within(environment).getByText('Not configured (fallback mode)')).toBeInTheDocument();
     expect(screen.getByText(/are synthetic/)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'System status' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'System Status' })).toBeInTheDocument();
   });
 
   it('shows the database as unavailable when /health returns 503', async () => {

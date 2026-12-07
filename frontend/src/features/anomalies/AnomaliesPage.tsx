@@ -56,11 +56,11 @@ export function AnomaliesPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Consumption anomalies"
+        title="Demand Anomalies"
         description={
           query.data
-            ? `Unusual daily consumption as of ${formatDate(query.data.meta.as_of)}, in the order returned by the API.`
-            : 'Unusual daily consumption, in the order returned by the API.'
+            ? `Unusual consumption changes against recent baselines, as of ${formatDate(query.data.meta.as_of)}. Supply signals only, never a clinical diagnosis.`
+            : 'Unusual consumption changes against recent baselines. Supply signals only, never a clinical diagnosis.'
         }
       />
       <Callout title="Statistical signal only">

@@ -124,7 +124,7 @@ describe('DigitalTwinPage', () => {
     expect(isWebGLAvailable()).toBe(false);
     renderPage();
     expect(await screen.findByText(/3D view unavailable/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '3D twin' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: '3D twin' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '2D map' })).toHaveAttribute('aria-pressed', 'true');
     expect(await screen.findByRole('group', { name: /schematic 2d map/i })).toBeInTheDocument();
   });

@@ -64,6 +64,14 @@ function ScenarioBuilder() {
 
   const update = (key: number, changes: Partial<EventDraft>) =>
     setDrafts((list) => list.map((d) => (d.key === key ? { ...d, ...changes } : d)));
+  const resetScenario = () => {
+    setName('');
+    setHorizon('30');
+    setDrafts([newDraft(nextKey)]);
+    setNextKey((k) => k + 1);
+    setSubmitted(false);
+    run.reset();
+  };
   const addEvent = () => {
     setDrafts((list) => [...list, newDraft(nextKey)]);
     setNextKey((k) => k + 1);
@@ -157,8 +165,16 @@ function ScenarioBuilder() {
             <Plus aria-hidden="true" className="size-4" />
             Add event
           </button>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {demo.reason ? <span className="text-sm text-ink-muted">{demo.reason}</span> : null}
+            <button
+              type="button"
+              onClick={resetScenario}
+              disabled={run.isPending}
+              className="rounded-md border border-line bg-surface px-3 py-2 text-sm font-medium hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Reset scenario
+            </button>
             <button
               type="submit"
               disabled={!demo.enabled || run.isPending}
@@ -197,7 +213,7 @@ function ScenarioHistory() {
       ) : query.data.items.length === 0 ? (
         <EmptyState
           title="No scenarios yet"
-          hint="Build a scenario above to compare it with the live baseline."
+          hint="Build a scenario to compare it with the live baseline."
         />
       ) : (
         <>
@@ -261,15 +277,17 @@ export function CrisisLabPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Crisis Lab"
-        description="Stress-test the network with hypothetical disruptions and compare the outcome with today's baseline."
+        title="Crisis Simulation Lab"
+        description="Test how supply disruptions affect medicine availability and compare response strategies."
       />
       <Callout tone="warning" title={SIMULATION_LABEL}>
         Scenarios run on an isolated snapshot of the synthetic network. They never change live
         stock, transfers or procurement. Any follow-up proposal is revalidated against live data.
       </Callout>
-      <ScenarioBuilder />
-      <ScenarioHistory />
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:items-start">
+        <ScenarioBuilder />
+        <ScenarioHistory />
+      </div>
     </div>
   );
 }

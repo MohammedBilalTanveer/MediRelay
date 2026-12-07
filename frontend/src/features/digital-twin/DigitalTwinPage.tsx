@@ -191,8 +191,7 @@ export function DigitalTwinPage() {
     <div className="space-y-4">
       <PageHeader
         title="Digital Twin"
-        description="Regional network of facilities, transport routes and active transfers, drawn from live demo data."
-        actions={<Segmented value={mode} onChange={setMode} disabled3d={!webgl} />}
+        description="Explore facility health and simulated medicine transfer routes across the regional network."
       />
       {!webgl ? (
         <p
@@ -210,11 +209,14 @@ export function DigitalTwinPage() {
 
       {data ? (
         <>
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="grid gap-4 lg:grid-cols-[21rem_minmax(0,1fr)] xl:grid-cols-[23rem_minmax(0,1fr)]">
             <section
               aria-label={mode === '3d' ? '3D network view' : '2D network map'}
-              className="relative h-[min(72vh,720px)] min-h-[420px] overflow-hidden rounded-[var(--radius-card)] border border-line bg-[#dfe6ea] shadow-sm"
+              className="relative h-[min(74vh,760px)] min-h-[420px] min-w-0 overflow-hidden rounded-[var(--radius-card)] border border-line bg-[#dfe6ea] shadow-sm lg:col-start-2 lg:row-start-1"
             >
+              <div className="absolute right-3 top-3 z-10">
+                <Segmented value={mode} onChange={setMode} disabled3d={!webgl} />
+              </div>
               {mode === '3d' && webgl ? (
                 <Suspense fallback={<LoadingState label="Loading 3D scene…" />}>
                   <TwinScene
@@ -264,7 +266,8 @@ export function DigitalTwinPage() {
             </section>
 
             <aside
-              className="min-h-[420px] rounded-[var(--radius-card)] border border-line bg-surface shadow-sm"
+              aria-label="Selected facility"
+              className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface shadow-sm lg:col-start-1 lg:row-start-1 lg:h-[min(74vh,760px)] lg:min-h-[420px] lg:overflow-y-auto lg:overscroll-contain"
               aria-live="polite"
             >
               {selected ? (

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { ApiError } from '../../lib/api/client';
 import { useHealth, useMeta } from '../../lib/api/system';
@@ -156,12 +157,10 @@ export function SystemStatusPage() {
   return (
     <>
       <div className="mx-auto max-w-4xl space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">System status</h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-            Foundation check: confirms the web app can reach the API and its database.
-          </p>
-        </div>
+        <PageHeader
+          title="System Status"
+          description="API and database connectivity, demo business date, data mode, AI provider status and version. No secrets are shown."
+        />
         <div className="grid gap-6 md:grid-cols-2">
           <ServicesCard />
           <EnvironmentCard />

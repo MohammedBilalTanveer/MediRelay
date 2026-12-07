@@ -227,6 +227,23 @@ describe('CrisisLabPage', () => {
     expect(await screen.findByRole('heading', { name: 'ORS surge' })).toBeInTheDocument();
   });
 
+  it('resets the scenario form without sending anything', async () => {
+    const fetchMock = stubApi({
+      ...lists(),
+      'GET /api/v1/simulations': { items: [], total: 0, page: 1, page_size: 20 },
+    });
+    renderAt('/simulations');
+    expect(screen.getByRole('heading', { name: 'Crisis Simulation Lab' })).toBeInTheDocument();
+    const name = screen.getByRole('textbox', { name: 'Scenario name' });
+    await userEvent.type(name, 'Draft');
+    await userEvent.click(screen.getByRole('button', { name: 'Add event' }));
+    expect(screen.getAllByRole('combobox', { name: 'Event type' })).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Reset scenario' }));
+    expect(name).toHaveValue('');
+    expect(screen.getAllByRole('combobox', { name: 'Event type' })).toHaveLength(1);
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+  });
+
   it('disables running in read-only mode and says why', async () => {
     stubApi({
       ...lists(),
