@@ -186,7 +186,10 @@ def build_provider(settings: Settings, client_factory: ClientFactory | None) -> 
     if not settings.ai_provider_configured or settings.llm_api_key is None:
         return None
     return AnthropicProvider(
-        settings.llm_api_key.get_secret_value(), settings.llm_model_name, client_factory
+        settings.llm_api_key.get_secret_value(),
+        settings.llm_model_name,
+        client_factory,
+        timeout_seconds=settings.llm_timeout_seconds,
     )
 
 

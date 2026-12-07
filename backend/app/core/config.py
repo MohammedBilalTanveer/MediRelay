@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     llm_provider: str = ""
     llm_api_key: SecretStr | None = None
     llm_model: str = ""
+    llm_timeout_seconds: float = Field(default=30.0, ge=5, le=120)
 
     @field_validator("cors_origins", mode="before")
     @classmethod

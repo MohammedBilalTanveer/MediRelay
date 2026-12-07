@@ -65,19 +65,29 @@ class LlmProvider(Protocol):
     ) -> LlmOutcome: ...
 
 
-def _default_client_factory(api_key: str) -> Any:
-    import anthropic
+DEFAULT_TIMEOUT_SECONDS = 30.0
 
-    return anthropic.Anthropic(api_key=api_key, timeout=30.0, max_retries=1)
+
+def _client_factory_with_timeout(timeout_seconds: float) -> ClientFactory:
+    def factory(api_key: str) -> Any:
+        import anthropic
+
+        return anthropic.Anthropic(api_key=api_key, timeout=timeout_seconds, max_retries=1)
+
+    return factory
 
 
 class AnthropicProvider:
     def __init__(
-        self, api_key: str, model: str, client_factory: ClientFactory | None = None
+        self,
+        api_key: str,
+        model: str,
+        client_factory: ClientFactory | None = None,
+        timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     ) -> None:
         self._api_key = api_key
         self._model = model
-        self._client_factory = client_factory or _default_client_factory
+        self._client_factory = client_factory or _client_factory_with_timeout(timeout_seconds)
 
     def chat(
         self, user_message: str, tools: list[dict[str, Any]], execute: ToolExecutor

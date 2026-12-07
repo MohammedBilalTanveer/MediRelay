@@ -252,3 +252,11 @@ def test_medicine_label_does_not_repeat_strength(name: str, strength: str, expec
 
 def test_list_answers_use_one_bullet_per_item() -> None:
     assert fallback._bullets(["a.", "b."]) == "• a.\n• b."
+
+
+def test_provider_client_uses_configured_timeout() -> None:
+    from app.services.assistant.llm import _client_factory_with_timeout
+
+    client = _client_factory_with_timeout(12.0)("placeholder-key-not-used")
+    assert client.timeout == 12.0
+    assert client.max_retries == 1
