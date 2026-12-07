@@ -97,6 +97,21 @@ export function StockoutDetailPage() {
         }
       />
 
+      <nav aria-label="Next steps" className="flex flex-wrap gap-4 text-sm">
+        <Link
+          to={`/redistribution?facility_id=${encodeURIComponent(d.facility.id)}&medicine_id=${encodeURIComponent(d.medicine.id)}`}
+          className={linkClass}
+        >
+          Find redistribution options
+        </Link>
+        <Link
+          to={`/procurement?facility_id=${encodeURIComponent(d.facility.id)}&medicine_id=${encodeURIComponent(d.medicine.id)}`}
+          className={linkClass}
+        >
+          View procurement recommendation
+        </Link>
+      </nav>
+
       <Card label="Explanation">
         <p className="p-4 text-sm">{d.explanation}</p>
         <dl className="grid grid-cols-2 gap-4 border-t border-line p-4 md:grid-cols-4">

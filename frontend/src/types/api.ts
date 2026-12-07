@@ -465,3 +465,100 @@ export interface DashboardSummary {
   upcoming_expiry: ExpiryRiskRow[];
   recent_activity: AuditLogEntry[];
 }
+
+// --- Redistribution and procurement recommendations (API_CONTRACT §3.10, §3.12) ---
+
+export interface RedistributionRecipient {
+  facility: FacilityRef;
+  medicine: MedicineRef;
+  usable_available_quantity: number;
+  adjusted_adc: number | null;
+  projected_stockout_date: ISODate | null;
+  recipient_gap: number;
+  horizon_days: number;
+}
+
+export interface CandidateBatch {
+  batch_id: UUID;
+  batch_number: string;
+  expires_on: ISODate;
+  available_quantity: number;
+  absorbable_units: number;
+  quantity: number;
+}
+
+export interface DonorCandidate {
+  donor: FacilityRef;
+  status: CandidateStatus;
+  is_preventive: boolean;
+  transfer_quantity: number;
+  route_id: UUID | null;
+  estimated_transport_days: number | null;
+  estimated_arrival_date: ISODate | null;
+  batches: CandidateBatch[];
+  donor_usable_available_before: number;
+  donor_protected_quantity: number | null;
+  donor_surplus: number;
+  donor_usable_available_after: number;
+  units_rescued_from_expiry: number;
+  reason_codes: string[];
+  warnings: ApiWarning[];
+}
+
+export interface RedistributionOptions {
+  meta: AnalyticsMeta;
+  recipient: RedistributionRecipient;
+  candidates: DonorCandidate[];
+}
+
+export interface RecipientCandidate {
+  recipient: FacilityRef;
+  status: CandidateStatus;
+  is_preventive: boolean;
+  transfer_quantity: number;
+  estimated_arrival_date: ISODate | null;
+  absorbable_units: number;
+  recipient_gap: number;
+  reason_codes: string[];
+}
+
+export interface RecipientOptions {
+  meta: AnalyticsMeta;
+  batch: BatchRow;
+  candidates: RecipientCandidate[];
+}
+
+export interface SupplierRef {
+  id: UUID;
+  code: string;
+  name: string;
+}
+
+export interface ProcurementRecommendation {
+  facility: FacilityRef;
+  medicine: MedicineRef;
+  recommendation_status: ProcurementRecommendationStatus;
+  lead_time_days: number | null;
+  lead_time_known: boolean;
+  review_period_days: number;
+  planning_horizon_days: number;
+  adjusted_adc: number | null;
+  forecast_demand: number | null;
+  safety_stock: number | null;
+  target_stock: number | null;
+  usable_available_quantity: number;
+  qualifying_inbound_quantity: number;
+  projected_expiry_loss: number | null;
+  net_requirement: number | null;
+  conditional_inbound_quantity: number;
+  net_requirement_if_conditional_received: number | null;
+  supplier: SupplierRef | null;
+  pack_size: number | null;
+  minimum_order_quantity: number | null;
+  suggested_order_quantity: number | null;
+  estimated_arrival_date: ISODate | null;
+  projected_stockout_date: ISODate | null;
+  stockout_before_supplier_arrival: boolean;
+  reason_codes: string[];
+  warnings: ApiWarning[];
+}

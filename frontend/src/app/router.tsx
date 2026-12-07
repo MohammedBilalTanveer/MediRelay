@@ -9,6 +9,9 @@ import { StockoutForecastsPage } from '../features/forecasts/StockoutForecastsPa
 import { BatchDetailPage } from '../features/inventory/BatchDetailPage';
 import { InventoryPage } from '../features/inventory/InventoryPage';
 import { OverviewPage } from '../features/overview/OverviewPage';
+import { ProcurementPage } from '../features/procurement/ProcurementPage';
+import { RecipientOptionsPage } from '../features/redistribution/RecipientOptionsPage';
+import { RedistributionPage } from '../features/redistribution/RedistributionPage';
 import { SystemStatusPage } from '../features/system-status/SystemStatusPage';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -23,6 +26,9 @@ export const appRoutes: RouteObject[] = [
   { path: 'forecasts', element: <StockoutForecastsPage /> },
   { path: 'forecasts/:facilityId/:medicineId', element: <StockoutDetailPage /> },
   { path: 'expiry', element: <ExpiryPage /> },
+  { path: 'redistribution', element: <RedistributionPage /> },
+  { path: 'redistribution/batch/:batchId', element: <RecipientOptionsPage /> },
+  { path: 'procurement', element: <ProcurementPage /> },
   { path: 'system', element: <SystemStatusPage /> },
 ];
 

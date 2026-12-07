@@ -162,6 +162,12 @@ export function ExpiryPage() {
                   <th scope="col" className={thClass}>
                     Risk / status
                   </th>
+                  <th scope="col" className={thClass}>
+                    Redistribution
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Redistribution
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -191,6 +197,24 @@ export function ExpiryPage() {
                     </td>
                     <td className={tdClass}>
                       <ExpiryRiskBadge level={row.risk_level} status={row.assessment_status} />
+                    </td>
+                    <td className={tdClass}>
+                      <Link
+                        to={`/redistribution/batch/${encodeURIComponent(row.batch_id)}`}
+                        className={linkClass}
+                        aria-label={`Who can use batch ${row.batch_number}?`}
+                      >
+                        Who can use this batch?
+                      </Link>
+                    </td>
+                    <td className={tdClass}>
+                      <Link
+                        to={`/redistribution/batch/${encodeURIComponent(row.batch_id)}`}
+                        className={linkClass}
+                        aria-label={`Who can use batch ${row.batch_number}?`}
+                      >
+                        Who can use this batch?
+                      </Link>
                     </td>
                   </tr>
                 ))}

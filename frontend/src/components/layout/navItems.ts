@@ -10,5 +10,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/inventory', label: 'Inventory' },
   { to: '/forecasts', label: 'Stockout Forecasts' },
   { to: '/expiry', label: 'Expiry' },
+  { to: '/redistribution', label: 'Redistribution' },
+  { to: '/procurement', label: 'Procurement' },
   { to: '/system', label: 'System status' },
 ];
