@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import {
@@ -22,7 +22,8 @@ import {
 } from '../../components/common/QueryState';
 import { StatusBadge, type StatusTone } from '../../components/common/StatusBadge';
 import { labelize, medicineLabel } from '../../components/common/labels';
-import { ActionButton } from '../../components/common/workflowUi';
+import { SlideOverDrawer } from '../../components/common/SlideOverDrawer';
+import { WidgetHeader } from '../../components/common/WidgetPanel';
 import { useDemoActions } from '../../lib/workflow';
 import { useProcurementRecommendations } from '../../lib/api/decisions';
 import { useFacilities, useMedicines } from '../../lib/api/inventory';
@@ -43,8 +44,6 @@ const STATUS_TONE: Record<ProcurementRecommendationStatus, StatusTone> = {
   not_computable: 'neutral',
 };
 
-const dash = (value: number | null) => (value === null ? '—' : formatQuantity(value));
-
 function packNote(row: ProcurementRecommendation): string {
   const parts: string[] = [];
   if (row.pack_size !== null) parts.push(`pack ${formatQuantity(row.pack_size)}`);
@@ -53,38 +52,119 @@ function packNote(row: ProcurementRecommendation): string {
   return parts.join(' · ');
 }
 
-function Trail({ row }: { row: ProcurementRecommendation }) {
-  const items: [string, string][] = [
-    ['Adjusted ADC', row.adjusted_adc === null ? '—' : row.adjusted_adc.toFixed(2)],
-    ['Forecast demand', dash(row.forecast_demand)],
-    ['Safety stock', dash(row.safety_stock)],
-    ['Target stock', dash(row.target_stock)],
-    ['Usable available', formatQuantity(row.usable_available_quantity)],
-    ['Qualifying inbound', formatQuantity(row.qualifying_inbound_quantity)],
-    ['Projected expiry loss', dash(row.projected_expiry_loss)],
-    ['Net requirement', dash(row.net_requirement)],
-    ['Conditional inbound', formatQuantity(row.conditional_inbound_quantity)],
-    ['Net if conditional received', dash(row.net_requirement_if_conditional_received)],
-    [
-      'Lead time',
-      row.lead_time_known && row.lead_time_days !== null ? `${row.lead_time_days} days` : 'Unknown',
-    ],
-    ['Review period', `${row.review_period_days} days`],
-    ['Planning horizon', `${row.planning_horizon_days} days`],
+const NA = 'Not available';
+
+function arrivalVsStockout(row: ProcurementRecommendation): string {
+  if (!row.estimated_arrival_date || !row.projected_stockout_date) return NA;
+  return row.stockout_before_supplier_arrival
+    ? 'Arrives after the projected stockout'
+    : 'Arrives before the projected stockout';
+}
+
+/** Arithmetic and assumptions exactly as returned by the API (no client-side calculation). */
+function Breakdown({ row }: { row: ProcurementRecommendation }) {
+  const unit = row.medicine.base_unit;
+  const withUnit = (value: number | null) =>
+    value === null ? NA : `${formatQuantity(value)} ${unit}`;
+  const sections: { title: string; items: [string, string][] }[] = [
+    {
+      title: 'Demand and targets',
+      items: [
+        ['Adjusted ADC', row.adjusted_adc === null ? NA : row.adjusted_adc.toFixed(2)],
+        ['Forecast demand', withUnit(row.forecast_demand)],
+        ['Safety stock', withUnit(row.safety_stock)],
+        ['Target stock', withUnit(row.target_stock)],
+        ['Review period', `${row.review_period_days} days`],
+        ['Planning horizon', `${row.planning_horizon_days} days`],
+      ],
+    },
+    {
+      title: 'Supply already counted',
+      items: [
+        ['Usable available', withUnit(row.usable_available_quantity)],
+        ['Qualifying inbound', withUnit(row.qualifying_inbound_quantity)],
+        ['Projected expiry loss', withUnit(row.projected_expiry_loss)],
+        ['Conditional inbound (not counted)', withUnit(row.conditional_inbound_quantity)],
+      ],
+    },
+    {
+      title: 'Requirement and order',
+      items: [
+        ['Raw net requirement', withUnit(row.net_requirement)],
+        ['Net if conditional received', withUnit(row.net_requirement_if_conditional_received)],
+        ['Pack size', row.pack_size === null ? NA : formatQuantity(row.pack_size)],
+        [
+          'Minimum order quantity',
+          row.minimum_order_quantity === null ? NA : formatQuantity(row.minimum_order_quantity),
+        ],
+        ['Suggested order (rounded)', withUnit(row.suggested_order_quantity)],
+      ],
+    },
+    {
+      title: 'Timing',
+      items: [
+        ['Supplier', row.supplier?.name ?? NA],
+        [
+          'Lead time',
+          row.lead_time_known && row.lead_time_days !== null ? `${row.lead_time_days} days` : NA,
+        ],
+        [
+          'Expected arrival',
+          row.estimated_arrival_date ? formatDate(row.estimated_arrival_date) : NA,
+        ],
+        [
+          'Projected stockout',
+          row.projected_stockout_date ? formatDate(row.projected_stockout_date) : NA,
+        ],
+        ['Arrival vs stockout', arrivalVsStockout(row)],
+      ],
+    },
   ];
   return (
-    <div className="space-y-3">
-      <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        {items.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-              {label}
-            </dt>
-            <dd className="tabular mt-0.5 text-sm">{value}</dd>
-          </div>
-        ))}
-      </dl>
+    <div className="space-y-5">
+      {sections.map((section) => (
+        <section key={section.title} aria-label={section.title}>
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+            {section.title}
+          </h3>
+          <dl className="space-y-1.5">
+            {section.items.map(([label, value]) => (
+              <div key={label} className="flex items-baseline justify-between gap-3 text-sm">
+                <dt className="min-w-0 text-ink-muted">{label}</dt>
+                <dd className="tabular min-w-0 text-right font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
       <ReasonList codes={row.reason_codes} warnings={row.warnings} />
+      <p className="text-xs text-ink-muted">
+        All figures are calculated by the API from synthetic demo data. Pending transfers are not
+        counted as supply.
+      </p>
+    </div>
+  );
+}
+
+const compactButton =
+  'whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50';
+const secondaryButton = `${compactButton} border border-line bg-surface text-ink hover:bg-surface-muted`;
+const primaryButton = `${compactButton} bg-primary text-white hover:bg-sidebar-active`;
+
+function riskCell(row: ProcurementRecommendation) {
+  return (
+    <div className="space-y-1">
+      <StatusBadge
+        tone={STATUS_TONE[row.recommendation_status]}
+        label={labelize(row.recommendation_status)}
+      />
+      <div className="text-xs text-ink-muted">
+        Stockout:{' '}
+        {row.projected_stockout_date ? formatDate(row.projected_stockout_date) : 'None projected'}
+      </div>
+      {row.stockout_before_supplier_arrival ? (
+        <StatusBadge tone="critical" label="Arrives after stockout" />
+      ) : null}
     </div>
   );
 }
@@ -99,20 +179,22 @@ function CreateProposalControl({ row }: { row: ProcurementRecommendation }) {
   const valid = Number.isInteger(parsed) && parsed >= 1;
   return (
     <>
-      <ActionButton
-        variant="primary"
-        disabledReason={demo.reason}
+      <button
+        type="button"
+        disabled={Boolean(demo.reason)}
+        title={demo.reason ?? undefined}
+        className={primaryButton}
         onClick={() => {
           setQuantity(String(row.suggested_order_quantity ?? ''));
           setOpen(true);
         }}
       >
-        Create procurement proposal
+        Create proposal
         <span className="sr-only">
           {' '}
           for {row.facility.name}, {row.medicine.name}
         </span>
-      </ActionButton>
+      </button>
       <ConfirmDialog
         open={open}
         title="Create procurement proposal"
@@ -169,6 +251,7 @@ export function ProcurementPage() {
   const facilityId = params.get('facility_id') ?? '';
   const medicineId = params.get('medicine_id') ?? '';
   const status = params.get('recommendation_status') ?? '';
+  const [selected, setSelected] = useState<ProcurementRecommendation | null>(null);
   const page = Math.max(1, Number(params.get('page')) || 1);
 
   function update(changes: Record<string, string>) {
@@ -191,29 +274,38 @@ export function ProcurementPage() {
     page_size: PAGE_SIZE,
   });
 
+  const filtersActive = Boolean(facilityId || medicineId || status);
+  const fieldWrap = 'flex min-w-0 flex-col gap-1 text-sm font-medium';
+
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader
-        title="Procurement recommendations"
+        title="Procurement"
         actions={
           <Link to="/procurement/proposals" className={linkClass}>
             View procurement proposals
           </Link>
         }
-        description={
-          query.data
-            ? `Order recommendations calculated by the API as of ${formatDate(query.data.meta.as_of)}.`
-            : 'Order recommendations calculated by the API.'
-        }
+        description="Review medicine order requirements after considering stock, inbound supply and supplier lead times."
       />
       <Card label="Procurement recommendations">
+        <div className="border-b border-line px-4 py-3">
+          <WidgetHeader
+            title="Order recommendations"
+            description={
+              query.data
+                ? `Calculated by the API as of ${formatDate(query.data.meta.as_of)}. Orders are simulated proposals only.`
+                : 'Calculated by the API. Orders are simulated proposals only.'
+            }
+          />
+        </div>
         <form
           role="search"
           aria-label="Filter recommendations"
           onSubmit={(event) => event.preventDefault()}
-          className="flex flex-wrap items-end gap-3 border-b border-line p-4"
+          className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-end gap-3 border-b border-line p-4"
         >
-          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
+          <label className={fieldWrap}>
             Facility
             <select
               value={facilityId}
@@ -228,7 +320,7 @@ export function ProcurementPage() {
               ))}
             </select>
           </label>
-          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
+          <label className={fieldWrap}>
             Medicine
             <select
               value={medicineId}
@@ -243,7 +335,7 @@ export function ProcurementPage() {
               ))}
             </select>
           </label>
-          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
+          <label className={fieldWrap}>
             Recommendation status
             <select
               value={status}
@@ -258,7 +350,19 @@ export function ProcurementPage() {
               ))}
             </select>
           </label>
-          <UpdatingIndicator active={query.isFetching && !query.isPending} />
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              disabled={!filtersActive}
+              onClick={() =>
+                update({ facility_id: '', medicine_id: '', recommendation_status: '' })
+              }
+              className={secondaryButton}
+            >
+              Reset filters
+            </button>
+            <UpdatingIndicator active={query.isFetching && !query.isPending} />
+          </div>
         </form>
 
         {query.isPending ? (
@@ -278,34 +382,28 @@ export function ProcurementPage() {
               <thead>
                 <tr>
                   <th scope="col" className={thClass}>
-                    Facility
+                    Facility / Medicine
                   </th>
                   <th scope="col" className={thClass}>
-                    Medicine
+                    Supplier
                   </th>
-                  <th scope="col" className={thClass}>
-                    Status
+                  <th scope="col" className={thNumClass}>
+                    Raw requirement
                   </th>
                   <th scope="col" className={thNumClass}>
                     Suggested order
                   </th>
                   <th scope="col" className={thClass}>
-                    Supplier
+                    Lead time
                   </th>
                   <th scope="col" className={thClass}>
-                    ETA
+                    Expected arrival
                   </th>
                   <th scope="col" className={thClass}>
-                    Projected stockout
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Net requirement
+                    Stockout / arrival risk
                   </th>
                   <th scope="col" className={thClass}>
-                    Calculation
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Action
+                    Actions
                   </th>
                 </tr>
               </thead>
@@ -313,62 +411,70 @@ export function ProcurementPage() {
                 {query.data.items.map((row) => {
                   const key = `${row.facility.id}:${row.medicine.id}`;
                   const note = packNote(row);
+                  const unit = row.medicine.base_unit;
                   return (
-                    <Fragment key={key}>
-                      <tr>
-                        <td className={tdClass}>{row.facility.name}</td>
-                        <td className={tdClass}>{medicineLabel(row.medicine)}</td>
-                        <td className={tdClass}>
-                          <StatusBadge
-                            tone={STATUS_TONE[row.recommendation_status]}
-                            label={labelize(row.recommendation_status)}
-                          />
-                        </td>
-                        <td className={tdNumClass}>
-                          {row.suggested_order_quantity === null
-                            ? '—'
-                            : `${formatQuantity(row.suggested_order_quantity)} ${row.medicine.base_unit}`}
-                          {note ? <div className="text-xs text-ink-muted">{note}</div> : null}
-                        </td>
-                        <td className={tdClass}>{row.supplier?.name ?? '—'}</td>
-                        <td className={tdClass}>
-                          {row.estimated_arrival_date
-                            ? formatDate(row.estimated_arrival_date)
-                            : '—'}
-                        </td>
-                        <td className={tdClass}>
-                          {row.projected_stockout_date
-                            ? formatDate(row.projected_stockout_date)
-                            : '—'}
-                          {row.stockout_before_supplier_arrival ? (
-                            <div className="mt-1">
-                              <StatusBadge tone="critical" label="Arrives after stockout" />
-                            </div>
-                          ) : null}
-                        </td>
-                        <td className={tdNumClass}>{dash(row.net_requirement)}</td>
-                        <td className={tdClass}>
-                          <details>
-                            <summary
-                              aria-label={`Calculation trail for ${row.facility.name}, ${row.medicine.name}`}
-                              className="cursor-pointer text-sm font-medium text-primary-ink"
-                            >
-                              Show trail
-                            </summary>
-                            <div className="mt-2 min-w-[28rem] rounded-md border border-line bg-surface-muted p-3">
-                              <Trail row={row} />
-                            </div>
-                          </details>
-                        </td>
-                        <td className={tdClass}>
+                    <tr key={key}>
+                      <td className={`${tdClass} min-w-48`}>
+                        <div className="font-medium">{row.facility.name}</div>
+                        <div className="text-xs text-ink-muted">{medicineLabel(row.medicine)}</div>
+                      </td>
+                      <td className={`${tdClass} min-w-28`}>
+                        {row.supplier?.name ?? 'None recommended'}
+                      </td>
+                      <td className={tdNumClass}>
+                        {row.net_requirement === null
+                          ? 'Not available'
+                          : `${formatQuantity(row.net_requirement)} ${unit}`}
+                      </td>
+                      <td className={tdNumClass}>
+                        {row.suggested_order_quantity === null
+                          ? '—'
+                          : `${formatQuantity(row.suggested_order_quantity)} ${unit}`}
+                        {note ? <div className="text-xs text-ink-muted">{note}</div> : null}
+                      </td>
+                      <td className={`${tdClass} whitespace-nowrap`}>
+                        {row.lead_time_known && row.lead_time_days !== null
+                          ? `${row.lead_time_days} days`
+                          : 'Unknown'}
+                      </td>
+                      <td className={`${tdClass} whitespace-nowrap`}>
+                        {row.estimated_arrival_date
+                          ? formatDate(row.estimated_arrival_date)
+                          : 'Not available'}
+                      </td>
+                      <td className={tdClass}>{riskCell(row)}</td>
+                      <td className={tdClass}>
+                        <div className="flex flex-nowrap items-center gap-2">
+                          <button
+                            type="button"
+                            className={secondaryButton}
+                            onClick={() => setSelected(row)}
+                          >
+                            Breakdown
+                            <span className="sr-only">
+                              {' '}
+                              for {row.facility.name}, {row.medicine.name}
+                            </span>
+                          </button>
                           {row.recommendation_status === 'order_recommended' ? (
                             <CreateProposalControl row={row} />
                           ) : (
-                            '—'
+                            <button
+                              type="button"
+                              disabled
+                              title="No order is recommended for this row"
+                              className={primaryButton}
+                            >
+                              Create proposal
+                              <span className="sr-only">
+                                {' '}
+                                for {row.facility.name}, {row.medicine.name} (not available)
+                              </span>
+                            </button>
                           )}
-                        </td>
-                      </tr>
-                    </Fragment>
+                        </div>
+                      </td>
+                    </tr>
                   );
                 })}
               </tbody>
@@ -382,6 +488,16 @@ export function ProcurementPage() {
           </>
         )}
       </Card>
+      {selected ? (
+        <SlideOverDrawer
+          side="right"
+          title="Order breakdown"
+          description={`${selected.facility.name} · ${medicineLabel(selected.medicine)}`}
+          onClose={() => setSelected(null)}
+        >
+          <Breakdown row={selected} />
+        </SlideOverDrawer>
+      ) : null}
     </div>
   );
 }

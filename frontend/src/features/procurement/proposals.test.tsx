@@ -170,8 +170,10 @@ describe('procurement proposals', () => {
       '/procurement',
     );
 
-    const buttons = await screen.findAllByRole('button', { name: /Create procurement proposal/ });
-    expect(buttons).toHaveLength(1);
+    const buttons = await screen.findAllByRole('button', { name: /Create proposal/ });
+    expect(buttons).toHaveLength(2);
+    expect(buttons[1]).toBeDisabled();
+    expect(screen.getAllByRole('button', { name: /Breakdown/ })).toHaveLength(2);
     await waitFor(() => expect(buttons[0]).toBeEnabled());
     await user.click(buttons[0]!);
     const dialog = screen.getByRole('dialog');
@@ -193,6 +195,38 @@ describe('procurement proposals', () => {
       quantity: 400,
       supplier_id: 's1',
     });
+  });
+
+  it('Breakdown opens a right drawer with that row values and closes on Escape', async () => {
+    const user = userEvent.setup();
+    stubFetch({
+      'GET /api/v1/meta': META,
+      'GET /api/v1/facilities': { items: [FACILITY], total: 1, page: 1, page_size: 100 },
+      'GET /api/v1/medicines': { items: [MEDICINE], total: 1, page: 1, page_size: 100 },
+      'GET /api/v1/procurement/recommendations': {
+        items: [{ ...RECOMMENDATION, pack_size: null }],
+        total: 1,
+        page: 1,
+        page_size: 25,
+        meta: {
+          as_of: '2026-12-07',
+          algorithm_version: 'v1',
+          policy: {},
+          assumptions: [],
+          limitations: [],
+          warnings: [],
+          reason_codes: [],
+        },
+      },
+    });
+    renderRoutes([{ path: '/procurement', element: <ProcurementPage /> }], '/procurement');
+    await user.click(await screen.findByRole('button', { name: /Breakdown/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Order breakdown' });
+    expect(within(dialog).getByText('Raw net requirement')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('330 capsule', { selector: 'dd' })[0]).toBeInTheDocument();
+    expect(within(dialog).getAllByText('Not available', { selector: 'dd' })[0]).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('receive requires batch number and an expiry after the business date', async () => {
