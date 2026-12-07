@@ -18,6 +18,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.middleware import BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from app.core.policy import DEFAULT_POLICY
+from app.core.security import LoginRateLimiter, TokenService
 from app.db.session import Database
 
 
@@ -50,6 +51,10 @@ def create_app(
     app.state.database = database
     app.state.clock = clock or build_clock(settings)
     app.state.policy = policy or DEFAULT_POLICY
+    app.state.token_service = TokenService.from_settings(settings)
+    app.state.login_limiter = LoginRateLimiter(
+        settings.login_max_failures, settings.login_failure_window_seconds
+    )
 
     # Middleware order: last added runs first.
     app.add_middleware(

@@ -162,6 +162,6 @@ def test_security_headers_present(client: TestClient) -> None:
 
 
 def test_docs_disabled_in_production(make_settings: Callable[..., Settings]) -> None:
-    client = TestClient(_app(make_settings(app_env="production")))
+    client = TestClient(_app(make_settings(app_env="production", jwt_secret_key="x" * 40)))
     assert client.get("/api/docs").status_code == 404
     assert client.get("/api/openapi.json").status_code == 404

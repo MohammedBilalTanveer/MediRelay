@@ -14,7 +14,11 @@ from app.core.config import Settings
     "overrides",
     [
         {"demo_mode": False, "demo_user_password": "a-long-enough-password"},
-        {"app_env": "production", "demo_user_password": "a-long-enough-password"},
+        {
+            "app_env": "production",
+            "demo_user_password": "a-long-enough-password",
+            "jwt_secret_key": "j" * 40,
+        },
         {"demo_user_password": None},
         {"demo_user_password": ""},
         {"demo_user_password": "short"},

@@ -56,6 +56,15 @@ Format: ID · date · status · decision · rationale. Contract changes after th
 | D-038 | Seed IDs are UUIDv5 of stable keys; opening balances are dated D−30 and equal current on-hand plus any later dispatches; consumption history is **not** posted as per-batch ledger movements. | Stable IDs across re-seeds (demo links, E2E); ledger reconciles (I2) without inventing batch-level consumption allocation. Documented as a limitation. |
 | D-039 | `app/repositories/analytics_inputs.py` (bulk DB → algorithm inputs) landed in M2 so seed outcomes are pinned against the real WA-1 engine. Seed history proposals carry `algorithm_version = "seed-history-1.0"` and evidence stating they were not engine-produced. | Pins scenario outcomes early; honest provenance for synthetic history. |
 
+## Accepted (M3, 2026-12-07)
+
+| ID | Decision | Rationale |
+|---|---|---|
+| D-040 | Contract amendment (API_CONTRACT §3.6): `BatchRow.storage_condition_status` and `source_reference` are `string \| null`, matching the nullable M2 columns. | Received/imported batches may lack these informational fields; returning `""` would invent data. |
+| D-041 | `PyJWT==2.15.1` added for HS256 access tokens (iss/aud/exp/iat/sub/role required; `alg` pinned). Production refuses to start without a JWT secret of ≥32 chars that is not the `.env.example` placeholder; dev/test without a secret uses an ephemeral per-process secret with a warning. | Planned dependency (ARCHITECTURE §1, D-012); fails closed in production. |
+| D-042 | Login rate limiting is an in-memory sliding window per (lower-cased email, client IP): 5 failures / 300 s → 429 `RATE_LIMITED`, reset on success. Unknown emails spend an Argon2 verify against a dummy hash. | Meets API_CONTRACT §3.2 without new infrastructure; resets on restart and is per-process (documented limitation). |
+| D-043 | Read-API scope: pharmacist list endpoints silently filter to their facility; explicit other-facility IDs (path or `facility_id` query) return 403 `FACILITY_SCOPE_VIOLATION`; absent records 404 first. Medicines are a shared catalogue readable by every role. Facility `risk_counts` is `null` for a facility with no stock/consumption pairs. | Implements the §2 matrix footnote; avoids reporting zero risk where nothing was assessed. |
+
 ## Open questions
 
 | ID | Question | Safe default until answered |

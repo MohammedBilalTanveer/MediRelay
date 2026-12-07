@@ -163,7 +163,7 @@ type BatchRow = { id: UUID; facility: FacilityRef; medicine: MedicineRef; batch_
   manufactured_on: ISODate | null; expires_on: ISODate; days_to_expiry: number;
   on_hand_quantity: number; reserved_quantity: number; available_quantity: number;
   status: BatchStatus; is_usable: boolean; is_expired: boolean;
-  storage_condition_status: string; source_reference: string };
+  storage_condition_status: string | null; source_reference: string | null /* D-040 */ };
 ```
 `GET /api/v1/inventory/batches/{batch_id}` → `BatchRow & { reservations: Reservation[]; movements: Movement[] /* newest 50 */ }`
 ```ts
