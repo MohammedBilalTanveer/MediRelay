@@ -12,6 +12,8 @@ IMPLEMENTED_ALGORITHMS: dict[str, AlgorithmVersion] = {
     "projection": AlgorithmVersion.PROJECTION,  # M4
     "stockout_forecast": AlgorithmVersion.FORECAST,  # M4
     "expiry": AlgorithmVersion.EXPIRY,  # M5
+    "redistribution": AlgorithmVersion.REDISTRIBUTION,  # M6
+    "procurement": AlgorithmVersion.PROCUREMENT,  # M6
 }
 
 # Scenario types are advertised only once the simulator (M9) is live.
