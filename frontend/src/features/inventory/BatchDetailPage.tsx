@@ -1,0 +1,225 @@
+import type { ReactNode } from 'react';
+import { Link, useParams } from 'react-router';
+
+import {
+  Card,
+  DataTable,
+  linkClass,
+  tdClass,
+  tdNumClass,
+  thClass,
+  thNumClass,
+} from '../../components/common/DataTable';
+import { PageHeader } from '../../components/common/PageHeader';
+import { EmptyState, ErrorState, LoadingState } from '../../components/common/QueryState';
+import { labelize } from '../../components/common/labels';
+import { BatchStatusBadge } from '../../components/common/RiskBadge';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import type { ApiError } from '../../lib/api/client';
+import { useBatch } from '../../lib/api/inventory';
+import { formatDate, formatQuantity } from '../../lib/format';
+import { describeExpiry } from './expiry';
+
+function batchErrorMessage(error: ApiError): string | undefined {
+  if (error.status === 404) return 'This batch could not be found.';
+  return undefined;
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs uppercase tracking-wide text-ink-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium">{children}</dd>
+    </div>
+  );
+}
+
+function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return `${formatDate(iso.slice(0, 10))} ${iso.slice(11, 16)} UTC`;
+}
+
+function signed(value: number): string {
+  return value > 0 ? `+${formatQuantity(value)}` : formatQuantity(value);
+}
+
+export function BatchDetailPage() {
+  const { batchId = '' } = useParams();
+  const query = useBatch(batchId);
+
+  if (query.isPending) return <LoadingState label="Loading batch…" />;
+  if (query.isError) {
+    return (
+      <div>
+        <PageHeader title="Batch" />
+        <ErrorState
+          error={query.error}
+          onRetry={() => void query.refetch()}
+          messageFor={batchErrorMessage}
+        />
+        <p className="mt-4 text-sm">
+          <Link to="/inventory" className={linkClass}>
+            Back to inventory
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
+  const b = query.data;
+  return (
+    <div className="space-y-5">
+      <p className="text-sm">
+        <Link to="/inventory" className={linkClass}>
+          Inventory
+        </Link>
+        <span aria-hidden="true" className="text-ink-muted">
+          {' / '}
+        </span>
+        <span className="text-ink-muted">{b.batch_number}</span>
+      </p>
+      <PageHeader
+        title={`Batch ${b.batch_number}`}
+        description={`${b.medicine.name} ${b.medicine.strength} at ${b.facility.name}`}
+      />
+
+      <Card label="Batch facts">
+        <dl className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-3 lg:grid-cols-4">
+          <Fact label="Facility">
+            <Link to={`/facilities/${b.facility.id}`} className={linkClass}>
+              {b.facility.name}
+            </Link>
+          </Fact>
+          <Fact label="Medicine">
+            {b.medicine.name}
+            <span className="block text-xs font-normal text-ink-muted">
+              {b.medicine.strength} · {b.medicine.dosage_form} · {b.medicine.base_unit}
+            </span>
+          </Fact>
+          <Fact label="Status">
+            <BatchStatusBadge status={b.status} />
+          </Fact>
+          <Fact label="Usability">
+            <StatusBadge
+              tone={b.is_expired ? 'critical' : b.is_usable ? 'success' : 'warning'}
+              label={b.is_expired ? 'Expired' : b.is_usable ? 'Usable' : 'Not usable'}
+            />
+          </Fact>
+          <Fact label="Expiry">
+            {formatDate(b.expires_on)}
+            <span className="tabular block text-xs font-normal text-ink-muted">
+              {describeExpiry(b.days_to_expiry)}
+            </span>
+          </Fact>
+          <Fact label="Manufactured">
+            {b.manufactured_on ? formatDate(b.manufactured_on) : '—'}
+          </Fact>
+          <Fact label="On hand">
+            <span className="tabular">{formatQuantity(b.on_hand_quantity)}</span>
+          </Fact>
+          <Fact label="Reserved">
+            <span className="tabular">{formatQuantity(b.reserved_quantity)}</span>
+          </Fact>
+          <Fact label="Available">
+            <span className="tabular">{formatQuantity(b.available_quantity)}</span>
+          </Fact>
+          <Fact label="Storage condition">{b.storage_condition_status ?? '—'}</Fact>
+          <Fact label="Source reference">{b.source_reference ?? '—'}</Fact>
+        </dl>
+      </Card>
+
+      <Card label="Reservations">
+        <h2 className="border-b border-line px-4 py-3 text-base font-semibold">Reservations</h2>
+        {b.reservations.length === 0 ? (
+          <EmptyState title="No reservations on this batch." />
+        ) : (
+          <DataTable caption="Reservations on this batch">
+            <thead>
+              <tr>
+                <th scope="col" className={thClass}>
+                  Proposal
+                </th>
+                <th scope="col" className={thNumClass}>
+                  Quantity
+                </th>
+                <th scope="col" className={thClass}>
+                  Status
+                </th>
+                <th scope="col" className={thClass}>
+                  Created
+                </th>
+                <th scope="col" className={thClass}>
+                  Released
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {b.reservations.map((r) => (
+                <tr key={r.id}>
+                  <th scope="row" className={`${tdClass} text-left font-medium`}>
+                    {r.proposal_code}
+                  </th>
+                  <td className={tdNumClass}>{formatQuantity(r.quantity)}</td>
+                  <td className={tdClass}>{labelize(r.status)}</td>
+                  <td className={`${tdClass} whitespace-nowrap`}>{formatDateTime(r.created_at)}</td>
+                  <td className={`${tdClass} whitespace-nowrap`}>
+                    {r.released_at ? formatDateTime(r.released_at) : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        )}
+      </Card>
+
+      <Card label="Movements">
+        <h2 className="border-b border-line px-4 py-3 text-base font-semibold">
+          Movements <span className="text-xs font-normal text-ink-muted">(newest first)</span>
+        </h2>
+        {b.movements.length === 0 ? (
+          <EmptyState title="No stock movements recorded for this batch." />
+        ) : (
+          <DataTable caption="Stock movements, newest first">
+            <thead>
+              <tr>
+                <th scope="col" className={thClass}>
+                  Business date
+                </th>
+                <th scope="col" className={thClass}>
+                  Type
+                </th>
+                <th scope="col" className={thNumClass}>
+                  Quantity change
+                </th>
+                <th scope="col" className={thClass}>
+                  Reference
+                </th>
+                <th scope="col" className={thClass}>
+                  Actor
+                </th>
+                <th scope="col" className={thClass}>
+                  Recorded
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {b.movements.map((m) => (
+                <tr key={m.id}>
+                  <th scope="row" className={`${tdClass} whitespace-nowrap text-left font-medium`}>
+                    {formatDate(m.business_date)}
+                  </th>
+                  <td className={tdClass}>{labelize(m.movement_type)}</td>
+                  <td className={tdNumClass}>{signed(m.quantity_delta)}</td>
+                  <td className={tdClass}>{m.reference_type ? labelize(m.reference_type) : '—'}</td>
+                  <td className={tdClass}>{m.actor ? m.actor.display_name : '—'}</td>
+                  <td className={`${tdClass} whitespace-nowrap`}>{formatDateTime(m.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        )}
+      </Card>
+    </div>
+  );
+}

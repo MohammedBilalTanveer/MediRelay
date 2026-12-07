@@ -1,0 +1,177 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { jsonResponse, renderWithProviders } from '../../test/render';
+import type { BatchDetail, BatchRow, FacilityRef, MedicineRef } from '../../types/api';
+import { BatchDetailPage } from './BatchDetailPage';
+import { InventoryPage } from './InventoryPage';
+
+const FACILITY: FacilityRef = {
+  id: 'f1',
+  code: 'FAC-001',
+  name: 'Northgate District Hospital',
+  facility_type: 'district_hospital',
+  status: 'active',
+};
+const MEDICINE: MedicineRef = {
+  id: 'm1',
+  code: 'MED-1',
+  name: 'Amoxicillin',
+  strength: '500 mg',
+  dosage_form: 'capsule',
+  route: 'oral',
+  base_unit: 'capsule',
+  storage_requirement: 'room_temperature',
+};
+const BATCH: BatchRow = {
+  id: 'b1',
+  facility: FACILITY,
+  medicine: MEDICINE,
+  batch_number: 'LOT-777',
+  manufactured_on: '2026-01-01',
+  expires_on: '2027-01-15',
+  days_to_expiry: 39,
+  on_hand_quantity: 500,
+  reserved_quantity: 100,
+  available_quantity: 400,
+  status: 'available',
+  is_usable: true,
+  is_expired: false,
+  storage_condition_status: null,
+  source_reference: null,
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+function page<T>(items: T[]) {
+  return { items, total: items.length, page: 1, page_size: 25 };
+}
+
+function inventoryFetch(batches: BatchRow[]) {
+  return vi.fn((input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.startsWith('/api/v1/facilities'))
+      return Promise.resolve(jsonResponse(page([FACILITY])));
+    if (url.startsWith('/api/v1/medicines')) {
+      return Promise.resolve(
+        jsonResponse(
+          page([
+            { ...MEDICINE, active_ingredient: 'Amoxicillin', units_per_pack: 10, is_active: true },
+          ]),
+        ),
+      );
+    }
+    return Promise.resolve(jsonResponse(page(batches)));
+  });
+}
+
+describe('InventoryPage', () => {
+  it('renders batches and updates the request on filter and sort changes', async () => {
+    const fetchMock = inventoryFetch([BATCH]);
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithProviders(<InventoryPage />, '/inventory');
+
+    const link = await screen.findByRole('link', { name: 'LOT-777' });
+    expect(link).toHaveAttribute('href', '/inventory/batches/b1');
+    const row = link.closest('tr') as HTMLElement;
+    expect(within(row).getByText('in 39 d')).toBeInTheDocument();
+    expect(within(row).getByText('Available')).toBeInTheDocument();
+    expect(within(row).getByText('Usable')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/inventory?sort=expires_on&page=1&page_size=25',
+      expect.anything(),
+    );
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/facilities?page_size=100', expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/medicines?page_size=100', expect.anything());
+
+    await userEvent.selectOptions(screen.getByLabelText('Sort by'), '-on_hand_quantity');
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/v1/inventory?sort=-on_hand_quantity&page=1&page_size=25',
+        expect.anything(),
+      ),
+    );
+    await userEvent.selectOptions(screen.getByLabelText('Expiring within'), '30');
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/v1/inventory?expiring_within_days=30&sort=-on_hand_quantity&page=1&page_size=25',
+        expect.anything(),
+      ),
+    );
+  });
+
+  it('shows the empty state', async () => {
+    vi.stubGlobal('fetch', inventoryFetch([]));
+    renderWithProviders(<InventoryPage />, '/inventory');
+    expect(await screen.findByText('No batches match these filters.')).toBeInTheDocument();
+  });
+});
+
+describe('BatchDetailPage', () => {
+  it('renders reservations and movements', async () => {
+    const detail: BatchDetail = {
+      ...BATCH,
+      reservations: [
+        {
+          id: 'r1',
+          transfer_proposal_id: 'p1',
+          proposal_code: 'TP-0001',
+          quantity: 100,
+          status: 'active',
+          created_at: '2026-12-01T09:30:00Z',
+          released_at: null,
+        },
+      ],
+      movements: [
+        {
+          id: 'mv1',
+          movement_type: 'consumption',
+          quantity_delta: -25,
+          reference_type: null,
+          reference_id: null,
+          business_date: '2026-12-06',
+          created_at: '2026-12-06T10:00:00Z',
+          actor: null,
+        },
+      ],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(jsonResponse(detail))),
+    );
+    renderWithProviders(<BatchDetailPage />, '/inventory/batches/:batchId');
+
+    expect(await screen.findByRole('heading', { name: 'Batch LOT-777' })).toBeInTheDocument();
+    expect(screen.getByText('TP-0001')).toBeInTheDocument();
+    expect(screen.getByText('Consumption')).toBeInTheDocument();
+    expect(screen.getByText('-25')).toBeInTheDocument();
+  });
+
+  it('shows empty states for no reservations or movements', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(jsonResponse({ ...BATCH, reservations: [], movements: [] }))),
+    );
+    renderWithProviders(<BatchDetailPage />, '/inventory/batches/:batchId');
+    expect(await screen.findByText('No reservations on this batch.')).toBeInTheDocument();
+    expect(screen.getByText('No stock movements recorded for this batch.')).toBeInTheDocument();
+  });
+
+  it('shows the 404 state', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse(
+            { error: { code: 'NOT_FOUND', message: 'No such batch', details: {} } },
+            404,
+          ),
+        ),
+      ),
+    );
+    renderWithProviders(<BatchDetailPage />, '/inventory/batches/:batchId');
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('This batch could not be found.')).toBeInTheDocument();
+  });
+});
