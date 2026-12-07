@@ -1,8 +1,8 @@
-# MediRelay Sentinel — Master Prompt for Claude Code (v2, Sonnet-first)
+# MediRelay Sentinel — Master Prompt for Claude Code (v4, Sonnet-first, three-session bursts, no-login demo)
 
 **Purpose:** Start and guide the full MediRelay Sentinel implementation with strict correctness, limited usage, controlled parallelism and hackathon submission compliance.
 
-> This prompt supersedes the earlier MediRelay master prompt. Use only the v2 implementation plan and v2 parallel-session playbook.
+> This prompt supersedes the earlier MediRelay master prompt. Use only the v4 no-login implementation plan and v4 parallel-session playbook.
 
 ---
 
@@ -29,42 +29,39 @@ If some files do not exist, create them as part of the lead-only foundation mile
 
 ## 3. Product definition
 
-MediRelay Sentinel is an AI-assisted healthcare medicine supply intelligence platform for a Regional Healthcare Supply Coordinator. It connects simulated inventory records, medicine batches, historical consumption, expiry dates, supplier lead times and simulated transport constraints to:
-
-- predict possible stockouts before stock reaches zero;
-- identify batches at risk of expiry using batch-aware FEFO projection;
-- find donor facilities and recipient facilities;
-- determine safe transferable quantities while protecting donor stock;
-- compare redistribution and procurement strategies;
-- recommend procurement when redistribution is insufficient;
-- simulate supply-chain disruptions without modifying live inventory;
-- explain every recommendation with source values, formula/version, constraints and reason codes;
-- route actions through human approval and auditable simulated state transitions.
-
-The product is not an EMR, patient application, clinical decision system or real medicine-dispatch system. Use synthetic data only.
+MediRelay Sentinel is a direct-to-dashboard, no-login AI-assisted healthcare medicine supply intelligence demo for a Regional Healthcare Supply Coordinator. The application opens directly to Overview and provides public views over synthetic multi-facility inventory, consumption, batches, suppliers and simulated logistics. It predicts stockouts, identifies expiry risks, calculates redistribution/procurement strategies, simulates disruptions and explains recommendations. No accounts, login, password, user/role tables, JWT, RBAC or protected routes are to be built. All state-changing actions are explicitly labelled simulated and operate only on synthetic demo data. This is not suitable for real hospital operations. Use synthetic data only.
 
 ## 4. Model and usage policy
 
 **Default model: the newest Sonnet available in this account (Sonnet 5.5 if listed).** Use it as the main lead and for most implementation.
 
 - Medium effort for clear bounded tasks, routine UI, repository inspection and documentation edits.
-- High effort for inventory formulas, FEFO, redistribution, procurement, database state transitions, concurrency, permissions and integration.
+- High effort for inventory formulas, FEFO, redistribution, procurement, database state transitions, concurrency, demo-mode safeguards and integration.
 - Opus (5.5 if available) is reserved for one targeted escalation or focused independent review of a difficult correctness/security/concurrency issue. Do not run Opus continuously and do not spawn multiple Opus workers.
 - Haiku (5.5 if available) is optional for mechanical tasks only: file inventories, link checks, formatting drafts, simple docs cleanup. Never delegate core calculations or security to Haiku.
 - Exact model names and availability vary; `/model` is the account-specific source of truth.
 - Check `/usage` for subscription/seat quota. Check `/cost` only for API-token billing where supported. Do not confuse API token prices with subscription quota.
 - Parallel workers consume additional usage; parallelism saves wall-clock time, not necessarily total quota.
-- Default to one lead + one worker at a time. Use lead + two workers only for a short wave after contracts are frozen and quota is healthy.
+- Use one lead + two workers for one short independent burst after contracts and file ownership are frozen; revert to one lead + one worker when quota is low or work overlaps. Parallelism saves elapsed time, not necessarily total usage.
 - After two unsuccessful correction cycles, stop, capture exact failure evidence and escalate only that issue. Do not keep sending vague “try again” prompts.
 
 ## 5. Non-negotiable implementation rules
+
+### No-login decision — mandatory
+- The app opens directly at `/overview`; no login page or credentials are required.
+- Do not implement login, signup, logout, password reset, user profiles, users/roles tables, JWT, RBAC, protected routes, auth context, token storage or bearer-token interceptors.
+- Remove any auth code already scaffolded by earlier work. Preserve useful pages and app shell.
+- Facility selection is a view filter only, not an identity or permission boundary.
+- Transfer/procurement actions are simulated demo actions requiring explicit UI confirmation. Audit them with a static `Demo Operator — simulated` label; never claim a verified identity.
+- All mutations must be restricted to synthetic data when `APP_MODE=demo`; disable them otherwise. Never connect this no-login prototype to real inventory, patient data, procurement or dispatch systems.
+
 
 1. Inspect the repository and preserve existing useful work before editing.
 2. Do not build the whole application in one generation or one mega-task.
 3. Work milestone by milestone; maintain a working baseline after each milestone.
 4. Freeze domain rules, API response shapes, enums and file ownership before parallel implementation.
 5. Keep backend business logic authoritative. React displays backend results and must not reimplement stock calculations.
-6. LLMs are for intent interpretation and explanation only. They must not calculate authoritative quantities, execute SQL, bypass permissions, approve transfers or mutate live inventory.
+6. LLMs are for intent interpretation and explanation only. They must not calculate authoritative quantities, execute SQL, perform mutations, approve transfers or mutate live inventory.
 7. Every forecast/recommendation must include data provenance, `as_of`, method/algorithm version, reason codes, limitations and relevant warnings.
 8. No fake production KPIs, invented distances, fabricated model accuracy or unmeasured impact claims.
 9. Do not use patient-identifiable or real patient information. All hackathon data must be synthetic.
@@ -82,7 +79,22 @@ The product is not an EMR, patient application, clinical decision system or real
 21. Keep the complete submitted repository below 10 MB. Exclude node_modules, venvs, build output, coverage, DB dumps, model weights, videos and large 3D assets.
 22. Never push, deploy, publish credentials or make irreversible external changes without explicit human approval.
 
-## 6. Required first task — audit and prepare, do not feature-build
+## 6. Immediate corrective task — remove login from the reported M3 work
+
+The project owner reports that scaffolding, frontend/backend foundation, WA-1 forecasting, M2 schema/seed/analytics inputs, M3 read APIs/auth/RBAC, WA-2 expiry and M3 frontend shell/login pages have been started or committed. Verify this against the repository. Preserve the existing work and Git history.
+
+Before any new feature:
+1. Keep read APIs, shell, forecasts, expiry and useful pages after review.
+2. Remove login/signup/logout pages and routes, auth providers/hooks, protected routes, profile menu, token storage, auth API methods, bearer interceptors, JWT/password packages and auth endpoints.
+3. Remove users/roles models/tables and actor foreign keys. If the auth migration is already applied/committed, create a forward migration; do not rewrite committed/applied migration history.
+4. Route `/` directly to `/overview`.
+5. Add demo-only mutation guard and clearly labelled simulated operator actions.
+6. Add tests proving the app loads without credentials and demo writes are disabled outside demo mode.
+7. Commit the corrective pass on `main`; do not force-push or rewrite previous commits.
+
+Do not proceed until the no-login correction is verified.
+
+## 7. Required first task — audit and prepare, do not feature-build
 
 Before implementing features:
 
@@ -98,7 +110,7 @@ Before implementing features:
 
 Do not scaffold a large feature before the audit and contract freeze. If the repository is empty, propose the exact initial skeleton and create it only after recording the plan.
 
-## 7. Required execution method
+## 8. Required execution method
 
 For every task:
 
@@ -115,7 +127,7 @@ For every task:
 
 Do not leave fake TODO stubs presented as complete. If a feature is intentionally deferred, mark it clearly in the UI/README and do not show misleading success data.
 
-## 8. Parallel execution protocol
+## 9. Parallel execution protocol
 
 Use `prompts/PARALLEL_SESSION_PLAYBOOK.md`.
 
@@ -124,12 +136,12 @@ Use `prompts/PARALLEL_SESSION_PLAYBOOK.md`.
 - Use separate Claude Code worktrees if the installed CLI supports them (`claude --help`; documented pattern may be `claude -w <name>`). Do not have agents edit the same working directory concurrently.
 - The backend worker owns only its assigned backend service/algorithm/test paths.
 - The frontend worker owns only its assigned frontend feature/page/component/test paths.
-- Root manifests, lockfiles, migrations, shared schemas, API/domain docs, auth and app bootstraps are lead-owned.
+- Root manifests, lockfiles, migrations, shared schemas, API/domain docs, demo-mode configuration and app bootstraps are lead-owned.
 - Workers must not push branches, deploy or edit shared contracts. They must report a contract-change request instead.
 - Integrate one worker at a time. Inspect the full diff and rerun tests on `main` after each integration.
 - Never push `--all` or worker branches. Remove all temporary worktrees/local branches before final submission.
 
-## 9. Domain correctness gates
+## 10. Domain correctness gates
 
 ### Forecasting
 - Use usable inventory, not raw on-hand totals.
@@ -165,7 +177,7 @@ Use `prompts/PARALLEL_SESSION_PLAYBOOK.md`.
 - Simulation is isolated/immutable with respect to live inventory.
 - A simulated plan converted to a live proposal must be revalidated.
 
-## 10. UI and visual requirements
+## 11. UI and visual requirements
 
 Build a professional hospital operations interface, not a generic colourful startup template.
 
@@ -180,33 +192,31 @@ Build a professional hospital operations interface, not a generic colourful star
 - 3D is selective: only Digital Twin/Crisis Lab. Provide equivalent 2D/list interface and WebGL fallback.
 - Kenney/Kenny CC0 assets may be used only after verifying the specific pack licence. Maintain one coherent visual style; do not mix cartoon assets with realistic buildings. Prefer lightweight low-poly or procedural buildings, material/light treatment, small textures and minimal GLB assets. Record licence/source in `docs/ASSET_CREDITS.md`.
 
-## 11. Security and data responsibility
+## 12. Security and data responsibility
 
 - Validate all API requests with Pydantic and frontend forms with typed schemas.
-- Hash passwords with a maintained Argon2 implementation.
-- Enforce RBAC and facility scope in backend services, not merely by hiding UI buttons.
-- Keep secrets server-side and out of Git. `.env.example` contains placeholders only.
+- - Keep secrets server-side and out of Git. `.env.example` contains placeholders only.
 - Restrict CORS to intended origins; use safe error responses and request-size limits.
 - No arbitrary SQL access or direct DB credentials to the LLM.
-- LLM tools must be allowlisted, typed and permission-checked.
+- LLM tools must be allowlisted, typed and allowlisted and input-validated.
 - The LLM may not approve/dispatch transfers.
 - Maintain audit records for approvals, rejections, reservation, dispatch simulation and receipt simulation.
 - Do not claim production healthcare compliance or real-world integration.
 
-## 12. Testing and evaluation evidence
+## 13. Testing and evaluation evidence
 
 The evaluator will inspect the code and repository. Make evidence explicit in code, tests and README for each rubric:
 
 - **Code Quality:** modular structure, typed schemas, thin routers, testable services, consistent names, no duplicate business logic.
-- **Security:** RBAC, facility scope, input validation, secrets policy, safe LLM tool design, concurrency control and audit tests.
+- **Security:** explicit no-login demo boundary, synthetic-only data, input validation, secrets policy, read-only LLM tools, concurrency control and audit tests.
 - **Efficiency:** pagination, indexes, backend aggregation, bounded LLM calls, lazy 3D loading, no unnecessary infrastructure.
 - **Testing:** unit tests for edge cases, API integration tests, end-to-end workflow tests and reproducible commands.
 - **Accessibility:** semantic HTML, keyboard operation, labels, focus, contrast, chart summaries and 2D fallback.
 - **Problem Statement Alignment:** demonstrated stockout prediction, expiry intelligence, donor/recipient matching, procurement fallback and explainable human-approved actions.
 
-Tests must include at least: zero stock, zero/missing demand, expired batch, recalled/quarantined batch, donor reserve breach, duplicate reservation, late transport, inbound timing, supplier pack size, unauthorised approval, concurrent allocation, scenario immutability and missing LLM key.
+Tests must include at least: zero stock, zero/missing demand, expired batch, recalled/quarantined batch, donor reserve breach, duplicate reservation, late transport, inbound timing, supplier pack size, mutation disabled outside demo mode, concurrent allocation, scenario immutability and missing LLM key.
 
-## 13. Repository and submission rules
+## 14. Repository and submission rules
 
 - Public GitHub repository.
 - Exactly one remote branch: `main`.
@@ -219,7 +229,7 @@ Tests must include at least: zero stock, zero/missing demand, expired batch, rec
 - Verify branch count with `git ls-remote --heads origin` and size using Git object/working-tree checks before submission.
 - Do not consume a hackathon submission attempt to test the link. Verify the repository and README first.
 
-## 14. Communication format
+## 15. Communication format
 
 At the end of every task, report only:
 
@@ -234,6 +244,20 @@ At the end of every task, report only:
 
 Never report completion without evidence. Do not produce long generic progress updates. If blocked, identify the one specific blocker and the safe default considered.
 
-## 15. Current task to perform
+## 15. Current task to perform — start here
 
-Begin with **repository audit and project lock only**. Do not begin building dashboard pages or 3D yet. Read the implementation plan and this prompt, inspect the repository, create/freeze the contracts and task board, run baseline checks, and return the audit report. Then proceed milestone by milestone using the credit-aware parallel protocol.
+The owner reports that M0 scaffold, M1 full-stack foundation, WA-1 forecasting, M2 schema/seed/analytics inputs, M3 backend read APIs, WA-2 expiry work, M3 frontend shell/pages, gates/docs and a local M3 commit already exist. Some M3 work includes login/auth/RBAC, which is explicitly out of scope.
+
+Do not scaffold again or rebuild completed work. First inspect the repository and map each report to actual source, tests and commits.
+
+Then execute the current no-login correction as a bounded three-session burst, only after freezing ownership:
+
+- **Lead — Sonnet 5.5 High:** own repository audit, remove backend auth/JWT/RBAC/users/roles and auth-only dependencies/schema, preserve read APIs, implement the demo mutation guard, own shared contracts/migrations/integration and release checks.
+- **Worker A — Sonnet 5.5 High:** review existing WA-1 forecasting and WA-2 expiry/FEFO services; run/add boundary tests; make minimal fixes only in explicitly assigned engine/test files. Do not rebuild correct code.
+- **Worker B — Sonnet 5.5 Medium:** remove frontend login/signup/protected routes/auth context/token/profile controls; route `/` directly to Overview; preserve useful shell/pages; improve the professional healthcare UI using the visual specification; add loading/error/empty states and focused UI tests.
+
+Use separate worktrees only if the installed CLI supports them and the one-branch rule is confirmed to apply to the submitted remote. Workers do not push/deploy. If temporary branches are not allowed, use separate Claude sessions sequentially on `main` with no simultaneous file edits.
+
+After the workers finish, integrate them one at a time. Run the backend and frontend test/build commands on `main`. Verify the no-login acceptance checklist before starting a new feature. Do not report completion without exact command outputs/exit codes.
+
+If only one next action is possible, begin with repository audit, current-progress verification and ownership assignment. Do not make speculative changes before examining the actual project.

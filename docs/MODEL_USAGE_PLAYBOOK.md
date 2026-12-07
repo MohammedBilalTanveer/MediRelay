@@ -1,182 +1,129 @@
-# MediRelay Sentinel — Claude Model & Usage Playbook (7 December 2026)
+# MediRelay Sentinel — Model, Effort, Severity and Usage Playbook v4
 
-This file explains how to allocate Claude models and usage for the MediRelay Sentinel build. Account model availability and plan quotas can change. The `/model` and `/usage` commands in the installed Claude Code session are the source of truth for the user's account.
+**As of:** 7 December 2026  
+**Purpose:** Finish the project faster with bounded parallel sessions while protecting limited Claude usage.  
+**Main rule:** Sonnet-first; Opus is a targeted specialist, not a permanent main session.
 
-## 1. Recommended model setup
+## 1. Current model recommendation
 
-**Start with Sonnet 5.5 as the main model** if it appears in `/model`. If the exact version is absent, choose the newest Sonnet available.
+Use the newest Sonnet available in the user's `/model` picker (Sonnet 5.5 if listed) as the main model and implementation worker model. Anthropic's official current model overview lists Sonnet 5.5, Opus 5.5, Haiku 5.5 and Fable 5.2. Account availability can differ; `/model` wins over this document.
 
-| Model | Recommended role | Effort guidance |
+| Model | Use | Effort |
 |---|---|---|
-| Sonnet 5.5 | Main lead, backend/frontend implementation, normal debugging and testing | Medium normally; High for business logic, migrations, security and integration |
-| Opus 5.5 | Targeted review/escalation for hard algorithm, transaction, security or concurrency issue | High; reserve Max/XHigh for a truly difficult one-off review |
-| Haiku 5.5 | Mechanical tasks: file inventory, doc formatting, link checks and simple extraction | Low/Medium |
-| Fable 5.2 or other premium model | Not needed for this hackathon prototype | Avoid routine use; only consider if an evaluation proves the current models insufficient |
+| Sonnet 5.5 / newest Sonnet | Main lead, backend and frontend implementation, most debugging, tests, integration | Medium for ordinary work; High for business logic, schema, transactions and gates |
+| Opus 5.5 | One targeted review of unresolved high-risk logic/security/concurrency issue | High; only exact files and failure evidence |
+| Haiku 5.5 | Mechanical docs, file inventories, formatting/link checks, brief extraction | Low/Medium |
+| Fable 5.2 | Not required for this hackathon build | Avoid routine use due higher cost |
 
-Do not use Opus as the continuously running main model. The existing detailed implementation plan already captures the architecture; the remaining work should be driven by frozen contracts and tests.
+## 2. Recommended parallel allocation
 
-## 2. Why Sonnet-first is the right trade-off
+### Speed-balanced mode — use this first
 
-Anthropic's current Claude Code guidance says Sonnet is suitable for the large majority of coding work and is fast/cost-efficient; Opus is intended for harder architecture/refactor/debugging tasks and uses meaningfully more quota; Haiku is suitable for quick lookups and simple tasks. Parallel subagents also consume usage because each makes its own requests. This is why the recommended setup is Sonnet lead + one Sonnet worker by default.
+Three sessions total:
+1. **Lead — Sonnet 5.5 High:** repository and contract owner, auth removal, demo boundary, shared files, integration and release gates.
+2. **Worker A — Sonnet 5.5 High:** backend forecasting/expiry review now; later redistribution/procurement and simulation engines.
+3. **Worker B — Sonnet 5.5 Medium:** frontend no-login cleanup and professional UI now; later feature pages and Digital Twin/Crisis Lab presentation.
 
-This is not a guarantee that Sonnet never makes mistakes. Prevent errors with:
-- a frozen domain/API contract;
-- narrow task scope and exact file ownership;
-- tests defined before implementation;
-- actual command output;
-- one correction attempt with failure evidence;
-- targeted Opus escalation if the defect remains high risk.
+This short burst reduces elapsed time because backend and frontend work are independent after the lead freezes contracts. It may consume more total quota than one session. Measure it rather than assuming it is cheaper.
 
-## 3. Current published API pricing reference
+### When to reduce parallelism
 
-Anthropic's public pricing pages checked on 7 December 2026 list these base API prices:
+- If `/usage` drops sharply after a burst, run lead + one worker.
+- If tasks touch shared schemas, migrations, app bootstrap, package manifests or the same UI shell, sequence them.
+- If there is no stable API contract, do not start frontend integration workers yet.
+- Never keep a worker active while waiting for unrelated work.
 
-| Model | Input / million tokens | Output / million tokens |
+### Do not do
+
+- Do not run multiple Opus workers.
+- Do not launch 4+ sessions continuously.
+- Do not ask two workers to edit the same file.
+- Do not ask an agent to scan the entire repository unless it owns the audit.
+- Do not assume parallel execution reduces total quota.
+
+## 3. Model assignment by task
+
+| Task | Model | Effort | Defect severity if wrong |
+|---|---|---|---|
+| Current repo audit | Sonnet lead | Medium | S0 if branch/secrets/auth boundary broken |
+| Remove login/auth/RBAC | Sonnet lead | High | S0 |
+| WA-1 forecasting review | Sonnet Worker A | High | S1 |
+| WA-2 expiry/FEFO review | Sonnet Worker A | High | S1 |
+| Database/migration/inventory ledger | Sonnet lead | High | S0/S1 |
+| Read API and DTO integration | Sonnet lead | High | S1 |
+| Redistribution/procurement | Sonnet Worker A | High | S0/S1 |
+| Reservation/concurrency | Sonnet lead + Worker A | High; Opus only if unresolved | S0 |
+| Professional UI and page components | Sonnet Worker B | Medium | S2 |
+| 3D Digital Twin presentation | Sonnet Worker B/C | Medium | S2 |
+| Scenario simulation isolation | Sonnet Worker A | High | S0 |
+| AI tool allowlist/fallback | Sonnet lead | High | S0/S1 |
+| Docs formatting and link scan | Haiku | Low | S3 |
+| Independent quality review | fresh Sonnet | Medium/High | Report S0–S3 evidence |
+| Focused unresolved S0/S1 review | Opus 5.5 | High | S0/S1 |
+
+## 4. Severity labels (not the same as product priority)
+
+- **S0 Blocker:** data integrity failure, donor reserve breach, scenario mutates live stock, login/auth reintroduced, secret exposed, prohibited GitHub branch pushed, repo above 10 MB. Stop merge/release.
+- **S1 Critical:** incorrect forecast/FEFO/procurement output, invalid state transition, bad API contract, core workflow failure. Fix before milestone acceptance.
+- **S2 Major:** feature incomplete, significant UX issue, missing critical test, accessibility blocker. Fix before feature complete.
+- **S3 Minor:** copy, spacing, non-blocking polish. Fix after P0/P1.
+
+Product priorities remain P0 mandatory, P1 differentiator, P2 stretch. Model effort remains Low/Medium/High. These labels should never be substituted for one another.
+
+## 5. Effort guidance
+
+- Low: file inventory, formatting, links, small docs cleanup.
+- Medium: UI pages, read APIs, normal CRUD, routine bug fixes and integration with stable contracts.
+- High: inventory algorithms, FEFO, procurement, schema/migrations, transaction and concurrency logic, simulation immutability, no-login demo boundaries, AI tool safety and release integration.
+- XHigh/Max: avoid. One targeted use only if a critical issue remains unresolved after High and there is a concrete failing test or security finding.
+
+## 6. Escalation policy
+
+1. Give Sonnet a bounded task, exact paths, relevant spec sections and acceptance tests.
+2. Run tests and inspect exact failure evidence.
+3. Give one precise Sonnet correction with the failure output and required invariant.
+4. If still failing, determine whether the problem is an unclear spec, incorrect test, missing dependency or hard reasoning issue.
+5. Only if it remains a real S0/S1 reasoning/security/concurrency defect, ask Opus to review the exact files and evidence. Ask for diagnosis and smallest fix, not a wholesale rewrite.
+6. Apply the fix in the lead session and add regression coverage.
+
+## 7. Usage and billing
+
+`/usage` is the relevant inspection command for Claude subscription/seat limits. `/cost` is useful for API-token billing when supported. API token prices are not the same as subscription quota consumption. Do not promise an exact ratio of credits per model or convert token prices into subscription usage.
+
+Anthropic's official model overview lists base API rates (check again before spend):
+
+| Model | Input / MTok | Output / MTok |
 |---|---:|---:|
 | Sonnet 5.5 | $2 | $10 |
 | Opus 5.5 | $4 | $20 |
 | Haiku 5.5 | From $0.10 | From $0.50 |
 
-Haiku's lowest rates depend on prompt-size tier; caching, long-context tiers, provider routing and other features may affect billing. Verify the current pricing page before API use.
+The base API token rate makes Opus about twice Sonnet for input and output tokens at these listed rates, but subscription quota is separately metered. Caching, prompt length tiers and provider charges can change API spend.
 
-**Important distinction:** These are API token prices. They do not directly translate to Claude Pro/Max/Team subscription quota. For subscription usage, use `/usage`. For API-key spend, use `/cost` if available in the current Claude Code version.
+## 8. Context and prompt discipline
 
-Official links:
-- https://claude.com/pricing
-- https://platform.claude.com/docs/en/models/overview
-- https://support.claude.com/en/articles/14552983-models-usage-and-limits-in-claude-code
+- Keep root `CLAUDE.md` concise and stable.
+- Put detailed requirements in the implementation plan and domain/API contract docs.
+- Workers read only relevant sections and assigned source paths.
+- Do not paste the full plan into every worker prompt.
+- Use `/clear` for a new unrelated task after saving handoff notes.
+- Use `/compact` only to continue the same task with a concise summary of contracts, files, tests and next action.
+- Check `/usage` before and after every parallel burst.
+- Stop idle workers immediately after they return evidence.
+- Maintain `docs/USAGE_LOG.md` with model, effort, sessions, work items and usage before/after.
 
-## 4. Model selection by task
+## 9. Current recommended first sprint
 
-| Task | Model | Reason |
-|---|---|---|
-| Repository audit | Sonnet | Needs file inspection and bounded reporting |
-| Create missing project docs/contracts | Sonnet | Specification already defines requirements |
-| Database model/migration implementation | Sonnet High | Test migration and consistency |
-| Forecast/FEFO/redistribution/procurement | Sonnet High | Exact deterministic tests protect correctness |
-| Transfer approval and concurrency | Sonnet High, Opus if unresolved | High data-integrity risk; escalate only with failure evidence |
-| React dashboard and UI | Sonnet Medium | Structured component implementation |
-| Three.js view | Sonnet Medium | Isolated UI module with frozen DTO |
-| AI tool integration | Sonnet High | Strictly typed backend tool allowlist |
-| Repetitive documentation edits | Haiku or Sonnet Low | Mechanical work only |
-| Independent code review | Sonnet read-only reviewer | Fresh eyes without unnecessary premium model |
-| Critical security/concurrency audit | Opus once, targeted files | Reserve for unresolved high-risk areas |
+Start one three-session burst:
 
-## 5. Effort-level policy
+- Lead Sonnet High: audit repository, remove backend auth/RBAC and define demo guard.
+- Worker A Sonnet High: review WA-1 forecast and WA-2 expiry/FEFO; minimal fixes + tests only.
+- Worker B Sonnet Medium: remove frontend login and make direct-to-Overview professional healthcare UI.
 
-- **Low:** mechanical edits, formatting, documentation cleanup, quick file inventory.
-- **Medium:** normal coding tasks with stable contracts, UI components, endpoints and routine tests.
-- **High:** domain calculations, schema changes, migrations, inventory transactions, authorisation, complex integration and final targeted review.
-- **XHigh/Max:** avoid by default; use only when High did not resolve a difficult critical issue and the account supports the setting.
+Integrate Worker A and Worker B separately; run all relevant tests on `main`. If the three-session burst uses too much remaining quota, revert to lead + one worker for later milestones.
 
-Effort changes how much the model reasons, reads, verifies and iterates. Higher effort can increase usage. Raise effort for correctness-sensitive work, not for every task.
+## 10. Official references
 
-## 6. Parallel session budget
-
-| Mode | Active sessions total | Use when |
-|---|---:|---|
-| Ultra-conservative | 1 Sonnet | Quota is nearly exhausted or tasks have shared dependencies |
-| Recommended | 2: lead Sonnet + one Sonnet worker | Most of this project |
-| Temporary burst | 3: lead + backend + frontend Sonnet workers | Only after contracts freeze and tasks do not overlap |
-| Avoid | 4+ active sessions | High duplication/context/integration overhead |
-
-A parallel worker is not free. It has a separate context and sends its own requests. It can reduce elapsed time, but it can increase total usage. Use `/usage` before and after a wave. If one wave consumes too much usage, stop parallelism and continue sequentially.
-
-## 7. Session/context management
-
-Suggested commands (check `claude --help` for version-specific behaviour):
-
-```text
-/model          # available models and current selection
-/effort         # effort setting
-/usage          # subscription/seat usage
-/cost           # API billing session spend, where supported
-/context all    # inspect loaded context
-/compact        # summarise same task when continuing
-/clear          # fresh context for a new task
-```
-
-Rules:
-- Keep `CLAUDE.md` under about 100 lines and store details in `docs/`.
-- Use path-specific docs; do not tell every worker to read the entire implementation plan.
-- Start a fresh session for a new independent module after writing a short handoff.
-- Compact only when continuing the same task; clearing between unrelated tasks often reduces stale context and repeated history.
-- Avoid repeated full-repo scans. Use git diff, grep and exact paths.
-- Ask for short task reports with exact evidence.
-- Stop workers after their assigned task is complete.
-- Do not leave background loops or idle agents running.
-
-## 8. Escalation decision tree
-
-```text
-Sonnet receives a narrow task + contract + tests
-                   |
-                   v
-          Run deterministic tests
-                   |
-        +----------+----------+
-        |                     |
-      PASS                  FAIL
-        |                     |
-        v                     v
-  Review diff         Give one precise correction
-  and integrate               |
-                       Run tests again
-                              |
-                   +----------+----------+
-                   |                     |
-                 PASS                  FAIL
-                   |                     |
-                   v                     v
-              Integrate       Capture exact failure evidence
-                                       |
-                                       v
-                              Is it high-risk and unresolved?
-                                       |
-                              +--------+--------+
-                              |                 |
-                             NO                YES
-                              |                 |
-                              v                 v
-                       Fix spec/task     One targeted Opus review
-                       and retry later    of exact files + tests
-                                                |
-                                                v
-                                        Sonnet applies minimal fix
-                                        + regression test
-                                                |
-                                                v
-                                         Verify on main
-```
-
-Do not escalate when the real cause is an ambiguous spec, wrong test setup, missing dependency or an incorrect assumption that should be fixed in the contract.
-
-## 9. How to use the prompts efficiently
-
-1. Paste the master prompt once into the lead session.
-2. Store the full implementation plan in `docs/IMPLEMENTATION_PLAN.md`; do not paste the full document in every task.
-3. The lead creates a short task ticket with exact files and relevant sections.
-4. Start one worker with the matching prompt from `PARALLEL_SESSION_PLAYBOOK.md`.
-5. Worker returns evidence and local commit hash; no push.
-6. Lead integrates and reruns tests.
-7. Use Opus only if an unresolved high-risk issue remains or a final targeted review is justified.
-
-## 10. Usage checkpoint log template
-
-Add a small entry to `docs/USAGE_LOG.md` after each meaningful parallel wave:
-
-```text
-Date/time:
-Model(s) used:
-Effort:
-Active sessions:
-Task IDs:
-Usage before (/usage or /cost):
-Usage after:
-Files integrated:
-Tests run:
-Was parallelism worth it? yes/no and why:
-Next action:
-```
-
-No need to record every message. The purpose is to learn which model/session pattern is efficient for this project.
+- Models and current pricing: https://platform.claude.com/docs/en/models/overview
+- Claude Code parallel sessions/worktrees: https://support.claude.com/en/articles/14554000-claude-code-power-user-tips
+- Model usage and limits in Claude Code: https://support.claude.com/en/articles/14552983-models-usage-and-limits-in-claude-code

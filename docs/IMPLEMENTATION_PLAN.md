@@ -1,4 +1,4 @@
-# MediRelay Sentinel — Refactored Implementation & Execution Plan (v2)
+# MediRelay Sentinel — No-Login Implementation & Parallel Execution Plan (v4)
 
 **Document type:** Product, architecture, engineering, implementation and submission specification  
 **Project:** PromptWars × TCU — The Last-Mile Healthcare Crisis  
@@ -6,17 +6,17 @@
 **Backend:** Python + FastAPI  
 **Database:** PostgreSQL  
 **Primary persona:** Regional Healthcare Supply Coordinator  
-**Status:** Authoritative build specification — supersedes the earlier implementation plan and prompt pack
-**Refactored:** 7 December 2026
-**Primary Claude workflow:** Sonnet-first, Opus-gated, low-parallelism, test-evidence driven
+**Status:** Authoritative v4 specification — supersedes all v1, v2 and v3 implementation plans and prompts
+**Refactored:** 7 December 2026 — no-login direct-entry demo, current-progress-aware execution, accelerated parallel sessions and credit-aware model allocation
+**Primary Claude workflow:** Sonnet-first, three-session short bursts, Opus-gated, ownership-controlled and test-evidence driven
 
 ---
 
 ## 0. How to use this document
 
-> **Version rule:** Use this v2 document and the companion v2 prompt files only. Do not mix instructions from earlier MediRelay documents. In particular, the earlier recommendation to use Opus as the continuously running main model is superseded. Sonnet is the default implementation model; Opus is reserved for targeted escalation/review.
+> **Version rule:** Use this v4 document and its companion v4 prompts only. This version explicitly removes all login, account, password, JWT, user-role and RBAC functionality. The application opens directly into the operational dashboard, like the FactoryVerse demo experience. The earlier recommendation to use Opus continuously is superseded: Sonnet is the default implementation model; Opus is reserved for targeted escalation/review.
 
-This document is intentionally detailed. It is designed to be placed in the project repository and used by Claude Code as the authoritative implementation specification.
+This document supersedes the previous no-login v3 plan. It explicitly incorporates the work already reported as complete and starts from the current M3 cleanup/review stage. This document is intentionally detailed. It is designed to be placed in the project repository and used by Claude Code as the authoritative implementation specification.
 
 Recommended files in the repository:
 
@@ -25,7 +25,7 @@ medirelay-sentinel/
 ├── CLAUDE.md
 ├── README.md
 ├── docs/
-│   ├── IMPLEMENTATION_PLAN.md          # this document
+│   ├── IMPLEMENTATION_PLAN.md          # this v4 document
 │   ├── ARCHITECTURE.md                 # create during foundation phase
 │   ├── DOMAIN_RULES.md                 # create during foundation phase
 │   ├── API_CONTRACT.md                 # create during foundation phase
@@ -40,6 +40,8 @@ medirelay-sentinel/
 ```
 
 ### Execution rules
+
+> **No-login product decision (v4):** The app must open directly to Overview. Do not build login/signup/logout, password reset, user profiles, users/roles tables, JWT, RBAC or protected routes. All facilities and operational views are public demo views over synthetic data. State changes are explicitly labelled simulated, require operator confirmation and are permitted only in the demo sandbox. This does not make the prototype suitable for real hospital operations.
 
 1. Read this entire document before implementation. Do not immediately generate the whole application.
 2. First inspect the existing repository and report its current state. Do not overwrite useful existing work.
@@ -69,27 +71,23 @@ Do not sacrifice correctness, security, testing or problem-statement alignment t
 **MediRelay Sentinel**  
 *Predict. Simulate. Optimise. Prevent.*
 
-MediRelay Sentinel is an AI-assisted healthcare medicine supply intelligence platform that connects simulated healthcare-facility inventory records, historical consumption, batch expiry information, supplier lead times and transportation constraints. It predicts possible stockouts, identifies medicine that may expire unused, determines whether stock can safely be redistributed, compares response strategies, recommends procurement when redistribution is insufficient, and explains its recommendations to authorised personnel.
+MediRelay Sentinel is an AI-assisted healthcare medicine supply intelligence platform that connects simulated healthcare-facility inventory records, historical consumption, batch expiry information, supplier lead times and transportation constraints. It predicts possible stockouts, identifies medicine that may expire unused, determines whether stock can safely be redistributed, compares response strategies, recommends procurement when redistribution is insufficient, and explains its recommendations to a coordinator viewing a clearly labelled synthetic demo environment.
 
 It is a **supply-chain decision-support prototype**, not a hospital information system, electronic medical record, clinical decision-support system, or live medicine dispatch platform.
 
-## 1.2 Primary user persona
+## 1.2 Primary operating persona — no account or login
 
-**Regional Healthcare Supply Coordinator**
+The interface is designed for a **Regional Healthcare Supply Coordinator** as its visual/product persona, but the hackathon prototype has no user accounts and no authentication.
 
-Responsibilities:
-- Monitor stock health across multiple facilities.
-- Identify medicine shortages before stock reaches zero.
-- Find eligible surplus stock elsewhere in the network.
-- Avoid creating a shortage at a donor facility.
-- Reduce avoidable expiry and wastage.
-- Compare transfer and procurement options.
-- Submit actions for authorised human approval.
-- Maintain an audit trail of decisions.
+The application must:
+- open directly at `/overview` (or `/`) without a login screen;
+- provide direct navigation to all demo views;
+- show a persistent `DEMO MODE · SYNTHETIC DATA` indicator;
+- use a static contextual label such as `Regional Supply Operations` rather than a user profile/account menu;
+- allow an evaluator to inspect facilities, inventory, forecasts, expiry, redistribution, procurement, Digital Twin, Crisis Lab, Copilot and audit views without signing in;
+- present transfer/procurement approvals as simulated operator actions, not as verified identity-based authorisations.
 
-Secondary personas:
-- **Facility Pharmacist:** maintains the inventory and reviews facility-level risks and transfer requests.
-- **Regional Approver / Administrator:** approves or rejects transfers and procurement proposals, manages users and reviews audit history.
+Do not implement secondary account personas, role switching, user management or facility-scoped accounts. Facility selection is a data filter, not an identity or permission boundary.
 
 ## 1.3 Core promise
 
@@ -104,7 +102,7 @@ The application must answer these questions using application data and determini
 7. What alternative strategies exist if one donor is insufficient?
 8. When is procurement still required?
 9. What happens to the network under a hypothetical supply disruption?
-10. Who reviewed, approved, rejected or changed a recommendation?
+10. What simulated operator action changed a proposal, and what before/after state was recorded?
 
 ## 1.4 Main product workflow
 
@@ -147,7 +145,7 @@ The main judging workflow must be demonstrable end to end without requiring a li
 9. Batch-aware expiry / FEFO projection.
 10. Constraint-aware redistribution recommendations.
 11. Procurement recommendation when redistribution is insufficient.
-12. Transfer proposal workflow with role checks and audit logs.
+12. Transfer proposal workflow with explicit demo confirmation and audit logs.
 13. AI assistant using approved backend tools, with a non-LLM fallback.
 14. Test suite covering the critical business rules.
 15. README, `.env.example`, local setup, Docker Compose and final repository compliance.
@@ -166,7 +164,7 @@ The main judging workflow must be demonstrable end to end without requiring a li
 
 - More advanced seasonal forecasting, if the synthetic dataset supports it.
 - More advanced route optimisation using a real or clearly labelled simulated distance matrix.
-- CSV import for authorised facility users.
+- CSV import is out of scope for the initial no-login demo; use deterministic seed data only.
 - Notification centre and simulated email alerts.
 - More than one 3D facility/vehicle asset variation.
 
@@ -284,7 +282,7 @@ React + TypeScript + Vite
               │ HTTPS JSON REST API
               ▼
 FastAPI
-  ├── Authentication / authorisation / validation
+  ├── Demo-mode guardrails / validation / request limits
   ├── API routers and response schemas
   ├── Domain services
   │    ├── inventory and batch service
@@ -303,7 +301,7 @@ FastAPI
               │
               ▼
 PostgreSQL
-  ├── facilities / users / roles
+  ├── facilities / medicines / inventory
   ├── medicines / batches / inventory ledger
   ├── consumption / suppliers / shipments
   ├── reservations / transfer proposals
@@ -341,7 +339,7 @@ Optional external LLM: only natural-language intent/explanation; never source of
 - OR-Tools only for the advanced constrained strategy solver after a correct deterministic baseline exists.
 - scikit-learn only if a data-backed anomaly model is justified; rule/statistical anomaly detection is sufficient for the initial release.
 - Pytest + HTTPX.
-- JWT library and Argon2 password hashing for demo authentication.
+- No authentication packages: no JWT, password hashing, user table, roles table or login UI.
 
 ### Development and delivery
 - Git + GitHub.
@@ -430,21 +428,6 @@ Keep API routers thin. Routers validate and delegate; domain services calculate;
 Use UUID primary keys unless a clear reason favours integer IDs. Add created/updated timestamps where appropriate. Use foreign keys and database constraints. Store quantities as integers in a clearly defined base unit for each medicine presentation. Avoid floating-point arithmetic for medicine units.
 
 ## 6.1 Core tables
-
-### `users`
-- `id`
-- `email` (unique, normalised)
-- `password_hash`
-- `display_name`
-- `role_id`
-- `facility_id` (nullable for regional users)
-- `is_active`
-- `created_at`, `updated_at`
-
-### `roles`
-- `id`
-- `code` (`regional_coordinator`, `facility_pharmacist`, `approver`, `admin`)
-- `name`
 
 ### `facilities`
 - `id`
@@ -544,7 +527,7 @@ Do not imply clinical interchangeability based solely on name/ingredient.
 - `proposed_arrival_date`
 - `decision_summary`
 - `algorithm_version`
-- `created_by`, `reviewed_by`
+- `created_source` (`demo_ui`, `assistant_read_only`, `seed`) and `reviewed_by_label` (fixed value such as `Demo Operator — simulated`; never a verified identity)
 - `created_at`, `reviewed_at`, `updated_at`
 
 ### `transfer_items`
@@ -564,7 +547,7 @@ Do not imply clinical interchangeability based solely on name/ingredient.
 - `estimated_lead_time_days` (nullable)
 - `status` (`proposed`, `approved`, `rejected`, `ordered_simulated`, `received_simulated`)
 - `reason_summary`
-- `created_by`, `reviewed_by`
+- `created_source` (`demo_ui`, `assistant_read_only`, `seed`) and `reviewed_by_label` (fixed value such as `Demo Operator — simulated`; never a verified identity)
 - timestamps
 
 ### `scenario_runs`
@@ -575,7 +558,7 @@ Do not imply clinical interchangeability based solely on name/ingredient.
 - `baseline_snapshot` (versioned JSON or persisted snapshot reference)
 - `simulation_results` (structured JSON)
 - `algorithm_version`
-- `created_by`
+- `created_source` (`demo_ui` or `seed`)
 - `created_at`
 
 ### `forecasts`
@@ -596,7 +579,8 @@ Do not imply clinical interchangeability based solely on name/ingredient.
 
 ### `audit_logs`
 - `id`
-- `actor_user_id`
+- `actor_type` (`demo_operator`, `system`, `seed`)
+- `actor_label` (e.g. `Demo Operator — simulated`; not a verified identity)
 - `action`
 - `entity_type`
 - `entity_id`
@@ -839,7 +823,7 @@ Recommended design:
 4. Store scenario parameters, baseline result, simulated result, algorithm version and timestamp.
 5. Return metric-by-metric comparison and changed recommendations.
 6. Do not write simulated batch quantities into live tables.
-7. A “convert to proposal” action must create a new proposal only after revalidating against live current data and permissions.
+7. A “convert to proposal” action must create a new demo proposal only after revalidating against the current synthetic demo data and constraints.
 
 Supported P1 scenarios:
 - demand increase for selected facility + medicine;
@@ -863,8 +847,8 @@ DRAFT → PROPOSED → APPROVED → DISPATCHED_SIMULATED → RECEIVED_SIMULATED
 ```
 
 Rules:
-- Only an authorised user can approve/reject.
-- Approval reruns all stock, batch, expiry and permission checks inside a database transaction.
+- A visible operator must explicitly confirm the simulated approval/rejection in the UI. This is a demo interaction, not identity-based authorisation.
+- The backend reruns all stock, batch, expiry and state-transition checks inside a database transaction; it does not perform a demo-mode validation because the prototype intentionally has no login/accounts.
 - Approval creates stock reservations; it does not silently decrement on-hand quantity if dispatch is a separate simulated stage.
 - An approved-but-not-dispatched transfer is conditional supply for the recipient and must not be counted as guaranteed inbound in the baseline stockout/procurement calculation.
 - Simulated dispatch consumes the reserved donor batch quantity and records in-transit stock; only then can it be counted as dispatched/in-transit inbound, subject to expected arrival date.
@@ -909,7 +893,7 @@ Prefix all routes with `/api/v1`. Keep routers thin and response shapes consiste
 - Pagination: `items`, `total`, `page`, `page_size` or a documented cursor approach.
 - ISO 8601 dates/timestamps.
 - IDs are opaque UUIDs.
-- Never expose password hashes, secrets or internal stack traces.
+- Never expose secrets, internal configuration or stack traces. No password or account data exists in this prototype.
 
 ## 9.2 Required endpoints
 
@@ -917,10 +901,9 @@ Prefix all routes with `/api/v1`. Keep routers thin and response shapes consiste
 - `GET /health` — service readiness (do not leak secrets).
 - `GET /api/v1/meta` — app version, demo-mode flag, supported scenario types.
 
-### Authentication / current user
-- `POST /api/v1/auth/login`
-- `GET /api/v1/auth/me`
-- `POST /api/v1/auth/logout` if token/session strategy requires it.
+### Public demo and dashboard
+- `GET /api/v1/meta` — app version, demo-mode flag, mutation-enabled flag, supported scenario types and data timestamp.
+- `GET /api/v1/dashboard/summary`
 
 ### Dashboard and facilities
 - `GET /api/v1/dashboard/summary`
@@ -933,7 +916,7 @@ Prefix all routes with `/api/v1`. Keep routers thin and response shapes consiste
 - `GET /api/v1/medicines/{medicine_id}`
 - `GET /api/v1/inventory` (filters: facility, medicine, status, expiry window, pagination)
 - `GET /api/v1/inventory/batches/{batch_id}`
-- `POST /api/v1/inventory/import` only if CSV import is implemented and protected.
+- CSV import is excluded from the no-login MVP. Add it only in a later authenticated production system, not in this hackathon build.
 
 ### Analytics
 - `GET /api/v1/forecasts/stockout`
@@ -974,7 +957,7 @@ Do not implement every endpoint as a placeholder returning hard-coded data. If a
 - The frontend may not calculate authoritative values differently from backend calculations.
 - Use enums for status and risk values.
 - Include `as_of`, `algorithm_version`, `warnings` and `reason_codes` for analytics endpoints where applicable.
-- Use 401 for unauthenticated, 403 for unauthorised, 404 for absent records, 409 for state/concurrency conflicts, 422 for invalid request data and 500 only for unexpected errors.
+- There are no authentication-related 401 responses in this prototype. Use 403 only when demo mutations are disabled by configuration, 404 for absent records, 409 for state/concurrency conflicts, 422 for invalid request data and 500 only for unexpected errors.
 - Add request-size limits and CSV row/column validation if importing.
 
 ---
@@ -1026,15 +1009,25 @@ Component style:
 - buttons must have clear action labels and disabled/loading state.
 - avoid decorative gradients, glowing neon lines or excessive animation.
 
-## 10.3 App shell
+## 10.3 Direct-entry no-login experience
+
+- `/` redirects to `/overview` or renders the Overview page directly.
+- There is no login, signup, logout, password reset, account page, avatar/profile menu or protected route.
+- A first-time visitor sees the complete demo dashboard immediately; do not show onboarding that blocks access.
+- The header displays `DEMO MODE · SYNTHETIC DATA`, selected network/date filters and a scenario selector.
+- A visible `Reset demo` control may be provided, but it must require confirmation and may only reset the synthetic demo dataset.
+- Facility selection is a filter for the data being viewed. It is not a user identity, account or security permission.
+- All main navigation routes must be reachable without credentials.
+
+## 10.4 App shell
 
 - Left sidebar around 232–256px on wide desktop; collapsible on narrower screens.
-- Top header with page title/breadcrumb, network/date filters, alerts and user menu.
+- Top header with page title/breadcrumb, network/date filters, scenario selector, alert summary and persistent `DEMO MODE` indicator. Do not show a demo-mode indicator, profile, login or logout control.
 - Main workspace with max-width suited to data tables; avoid excessive whitespace.
-- Optional right-side contextual details panel on selected workflows.
+- Optional right-side contextual details panel on selected workflows. The app opens directly into Overview and all pages are accessible without account setup.
 - AI Copilot as a collapsible side panel or dedicated route, not a modal that blocks the operational workspace.
 
-## 10.4 Navigation
+## 10.5 Navigation
 
 Required pages:
 1. Overview / Network Command Center.
@@ -1052,7 +1045,7 @@ Required pages:
 
 If time is constrained, do not create twelve shallow pages. Build fewer complete workflows and provide navigation to all P0 modules first.
 
-## 10.5 Page specifications
+## 10.6 Page specifications
 
 ### Overview
 - Network-level KPI cards backed by API.
@@ -1234,7 +1227,7 @@ Implement narrow, typed tools such as:
 - `run_scenario_simulation(scenario_input)`
 - `explain_recommendation(recommendation_id)`
 
-Each tool must validate permission, validate its input and return structured output. The model must not be given direct database credentials or arbitrary SQL access.
+Each tool must validate its input, enforce the tool allowlist and return structured output. The model must not be given direct database credentials or arbitrary SQL access. The assistant is read-only: it may explain and simulate, but cannot create/approve/reject/dispatch proposals or mutate inventory.
 
 ## 12.3 Prompt and response rules
 
@@ -1248,7 +1241,7 @@ System behaviour must require the assistant to:
 - not invent stock quantities, delivery times, routes, savings or confidence;
 - never diagnose, prescribe or recommend medicine substitutions;
 - never approve or execute transfers;
-- request explicit authorised user action through the normal UI workflow.
+- direct the operator to the relevant UI workflow for any simulated proposal or state-changing action; never claim the operator is authenticated.
 
 ## 12.4 Fallback
 
@@ -1271,56 +1264,65 @@ Do not make the LLM a startup dependency.
 
 ---
 
-# 13. Security specification
+# 13. Security, public demo boundary and responsible implementation
 
-## 13.1 Authentication and authorisation
+## 13.1 Explicit no-login decision
 
-Use secure password hashing (Argon2id via a maintained library) and a well-reviewed JWT/session implementation.
+**There is deliberately no login or account system in this hackathon prototype.** This is a direct-to-dashboard demonstration app similar to the FactoryVerse viewing experience.
 
-Minimum role rules:
-- Regional coordinator: view network-wide data, run analytics and create proposals.
-- Facility pharmacist: view/manage only assigned facility records and submit/review permitted requests.
-- Approver: approve/reject applicable transfer and procurement proposals.
-- Admin: manage synthetic users, facilities and configuration.
+Do not implement:
+- login, registration, logout or password reset pages;
+- JWT, cookies for authentication, password hashing or account sessions;
+- `users` or `roles` database tables;
+- role switching, RBAC, facility-scoped identity or account/profile menus;
+- protected-route wrappers or frontend auth context;
+- authentication endpoints or bearer-token interceptors.
 
-Enforce authorisation in backend services/routes, not by hiding frontend controls alone. Every facility-scoped endpoint must verify the user's facility scope.
+The first route must render the Overview/Network Command Center directly. All product views are navigable without signing in.
 
-## 13.2 API and browser security
+This is a scope decision for a synthetic hackathon demonstration, **not a production security model**. Never connect this no-login prototype to real hospital inventory, patient records, real procurement, real dispatch or operational systems. A real deployment would require a separately designed identity, authentication, authorisation, facility-scoping, audit and governance layer before handling real data or real actions.
 
-- Secrets only in environment variables.
-- `.env` ignored by Git; `.env.example` contains placeholders.
+## 13.2 Demo-mode safety boundary
+
+- `APP_MODE=demo` is the only supported mode for state-changing demo actions.
+- Use synthetic seeded data only; no real patient, staff, supplier credential or live inventory data.
+- All transfer/procurement actions must be labelled `Simulated` or `Demo` in both UI and API output.
+- The UI action must require an explicit confirmation dialog showing medicine, quantity, donor, recipient and consequences.
+- The backend must revalidate all domain constraints and perform transaction-safe updates/reservations; no identity/role demo-mode validation is claimed.
+- Record `actor_type=demo_operator` and `actor_label=Demo Operator — simulated`; this is a static demo label, not a verified person.
+- The assistant is read-only and cannot mutate proposal or inventory state.
+- No real external dispatch, procurement, email, SMS or hospital-system integration is allowed.
+- Provide a demo reset action with a clear confirmation; it may only reset the synthetic dataset and must be disabled outside `APP_MODE=demo`.
+- If `APP_MODE` is not `demo`, state-changing demo endpoints must be disabled and return a documented `403 DEMO_ACTIONS_DISABLED` response. Read-only pages may remain available.
+- Add conservative request-size limits and rate limits to public mutation, scenario and AI endpoints if deployed publicly.
+- Do not store browser tokens or identity claims because no authenticated session exists.
+
+## 13.3 API and browser security
+
+- Secrets only in server-side environment variables.
+- `.env` ignored by Git; `.env.example` contains placeholders only.
 - CORS allowlist for configured frontend origin(s), not wildcard in deployed configuration.
-- Validate all input using Pydantic.
-- Enforce request size limits.
+- Validate all input using Pydantic and bound all list lengths, quantities, scenario parameters and request bodies.
 - Use parameterised ORM operations; no string-built SQL from user/LLM input.
-- Do not expose internal tracebacks in production responses.
-- Add rate limits or at least conservative request protection to login and AI endpoints if feasible.
+- Do not expose internal tracebacks in API responses.
+- Restrict scenario types to an explicit enum/allowlist; never execute user-supplied code.
 - Use HTTPS in deployed environment.
 - Keep dependencies pinned and review vulnerability alerts.
-- Treat CSV files as untrusted: validate size, columns, types, row count, encoding and values; never execute formulas or macros.
+- CSV import is out of scope for this no-login MVP. If added in a future version, it must have size, type, row, encoding and content validation.
+- Configure public demo endpoints so they can only operate on the isolated synthetic demo dataset.
 
-## 13.3 Demo credentials
-
-If seeded demo accounts are used:
-- show a clear demo-mode label;
-- use non-sensitive synthetic accounts only;
-- do not ship a real/default production password;
-- document demo credentials only if the submission needs them;
-- ensure role restrictions work.
-
-## 13.4 Audit
+## 13.4 Audit and simulated actor labelling
 
 Record important events:
-- proposal created;
-- proposal approved/rejected/cancelled;
+- demo proposal created;
+- simulated approval/rejection/cancellation;
 - reservation created/released;
 - simulated dispatch/receipt;
-- procurement approval/rejection/receipt;
-- stock correction;
-- login failure summary if implemented;
-- configuration change.
+- simulated procurement approval/order/receipt;
+- demo data reset;
+- scenario created/run.
 
-Audit records should capture actor, action, target, timestamp, reason and relevant before/after state while avoiding secrets.
+Audit records should capture `actor_type`, `actor_label`, action, target, timestamp, reason and relevant before/after state. Do not claim the static actor label identifies or authenticates a real person. Audit logs must be append-only through application logic; do not expose a general API that edits or deletes them.
 
 ---
 
@@ -1335,7 +1337,7 @@ Recommended initial seed:
 - 90 days of historical consumption per selected facility/product pair;
 - 3–5 suppliers;
 - 10–15 incoming shipments;
-- several historical transfers and approvals;
+- several historical simulated transfers and decisions;
 - at least one example for every important risk/constraint.
 
 Keep the dataset deterministic, compact and generated by a seed script. Use a fixed random seed if any random generation is used.
@@ -1388,15 +1390,15 @@ Test pure algorithms independently:
 ## 15.2 API integration tests
 
 - correct status codes and response schemas;
-- authentication required where expected;
-- role/facility scope enforced;
+- no login is required to load the app or access the demo views;
+- demo mutation endpoints are disabled when `APP_MODE` is not `demo`;
 - invalid IDs and filters handled;
 - invalid state transitions rejected;
 - approvals create reservations exactly once;
 - rejection releases reservations;
 - dispatch and receipt update simulated ledger correctly;
 - concurrent approvals cannot over-allocate;
-- AI tool cannot call an unauthorised tool/action.
+- AI tool cannot call a mutation tool or perform state-changing actions.
 
 ## 15.3 Frontend tests
 
@@ -1413,9 +1415,9 @@ Test pure algorithms independently:
 ## 15.4 End-to-end tests (Playwright)
 
 At least these flows:
-1. Login as coordinator → see dashboard → open critical forecast → inspect recommendation.
-2. Open redistribution → compare candidates → create proposal.
-3. Login as approver → review → approve → reservation appears and audit event exists.
+1. Open `/` directly → dashboard loads without login → open critical forecast → inspect recommendation.
+2. Open redistribution → compare candidates → create a demo proposal.
+3. Open proposal review → confirm the clearly labelled simulated approval → reservation appears and audit event is recorded with the static demo-operator label.
 4. Simulate dispatch and receipt → recipient/donor inventory updates correctly.
 5. Run demand-surge scenario → compare baseline vs simulation → live inventory remains unchanged.
 6. Recall a batch → it disappears from usable/transferable inventory.
@@ -1455,284 +1457,403 @@ Aim for strong coverage of critical domain services; a numeric coverage target i
 
 ---
 
-# 17. Parallel development with Claude Code — controlled, credit-aware execution
+# 17. Parallel development with Claude Code — accelerated, controlled and credit-aware
 
-Parallelism is a scheduling tool, not a quality shortcut and not a way to get free model work. Every worker makes its own model requests and consumes from the same subscription quota or API budget. Use parallel sessions only when tasks are genuinely independent and their contracts are already fixed.
+The owner explicitly wants parallel sessions to reduce elapsed build time. This plan therefore uses **three active sessions total during short, independent implementation waves**: one lead plus two workers. This is the recommended speed-balanced mode, not a permanent always-on setup. Parallel workers make additional model calls and can consume more total quota; they save wall-clock time only when their work is genuinely independent.
 
-## 17.1 Recommended operating model
+## 17.1 Operating modes
 
-**Default for this project: two active sessions total**
+| Mode | Active sessions total | Model allocation | Use |
+|---|---:|---|---|
+| **Recommended speed-balanced burst** | **3** | Lead Sonnet + Worker A Sonnet + Worker B Sonnet | Independent backend and frontend tasks with frozen contracts; run in short waves, then stop workers |
+| Credit-conservative | 2 | Lead Sonnet + one Sonnet worker | When quota is low, work is only partly independent, or integration needs attention |
+| Emergency low-usage | 1 | One Sonnet lead | When quota is nearly exhausted or tasks modify shared files |
+| Specialist review | 2 briefly | Lead Sonnet + one Opus reviewer | Only for an unresolved high-severity algorithm/security/concurrency issue or a focused final audit |
+| Avoid | 4+ active by default | Multiple models/sessions | High context duplication, increased usage, merge conflicts and coordination cost |
 
-1. **Lead / integration session — Sonnet 5.5:** owns the source of truth, contracts, task assignments, integration, acceptance decisions and final repository compliance.
-2. **One implementation worker — Sonnet 5.5:** owns one clearly bounded workstream in its own Git worktree.
+**Do not interpret three sessions as three workers.** The recommended burst is one lead and two workers. Stop each worker as soon as its ticket is complete. Do not leave idle sessions open.
 
-When usage is comfortable and task boundaries are stable, temporarily increase to **three active sessions total**: lead + backend worker + frontend worker. Do not run three or more workers continuously. Do not run multiple Opus sessions in parallel.
+## 17.2 Current immediate parallel wave — use this first
 
-A third independent reviewer should be started only after implementation is ready for review. It should be read-only by default. A reviewer is valuable because it did not write the code; duplicating the same implementation task across agents is usually wasteful.
+The owner reported this current state:
+- M0 scaffold completed.
+- M1 frontend/backend foundation completed.
+- WA-1 forecasting engine implemented.
+- M2 schema, seed data and analytics inputs implemented.
+- M3 backend includes authentication, RBAC and read APIs.
+- WA-2 expiry engine is awaiting review/merge.
+- M3 frontend shell and pages exist, including login pages.
+- Gates, documentation and a local M3 commit exist.
 
-## 17.2 Why this is the chosen parallelism level
+These are reported statuses, not independently verified facts. The lead must inspect the repository and tests first. **Do not rebuild completed foundations or blindly overwrite working modules.**
 
-- A frontend UI shell can be built against a frozen API contract while the backend service is implemented.
-- Backend algorithms and frontend component work occupy different file groups.
-- The lead can integrate one completed worker at a time.
-- More sessions increase token usage and context-gathering overhead; they do not automatically improve correctness.
-- Under a tight quota, main + one worker is the preferred configuration. Run the next workstream after the first worker has handed off.
+Run this bounded three-session wave after the lead completes a brief repository audit and freezes file ownership:
 
-## 17.3 Required lead-only setup before implementation workers start
+| Session | Model / effort | Exact current task | Ownership boundary |
+|---|---|---|---|
+| **Lead / integrator** | Sonnet 5.5 High | Audit repository; remove backend auth/JWT/RBAC/user-role schema/API; retain and verify read APIs; establish no-login demo-mode boundary; own shared contracts, migrations and integration; maintain task board | Backend auth/security files, shared schemas/contracts, migrations, app bootstrap, docs and root configuration. Do not edit Worker A service/test files or Worker B presentation files during their assigned work. |
+| **Worker A — engine reviewer** | Sonnet 5.5 High | Independently review existing WA-1 forecasting and WA-2 expiry/FEFO implementations against the implementation plan; run existing tests; add missing boundary tests; fix only defects within assigned forecast and expiry service/test files; report what is complete vs unsupported | Forecasting and expiry/FEFO service modules and their isolated unit tests only. No shared schema, migrations, API routers, frontend, root dependencies or unrelated services. |
+| **Worker B — frontend no-login + visual quality** | Sonnet 5.5 Medium; High only for complex data-state interactions | Preserve useful shell/pages, remove login/signup/auth context/protected routes/token/profile UI, route `/` directly to Overview, implement the professional healthcare design system, make existing pages use current read APIs where contracts exist, add loading/error/empty states and UI tests | Assigned `frontend/src/**` shell, routing, design tokens, login removal and current M3 pages/tests only. No backend, shared DTO/contracts, root package/lockfile or database edits. |
 
-The lead must complete and commit the following before any implementation worker edits production code:
+Lead must create a short task ticket and provide each worker only relevant specification sections and exact paths. If audit shows file overlap, narrow the ticket or sequence it; do not allow both sessions to modify the same file.
 
-1. Repository audit and clean `main` baseline.
-2. `CLAUDE.md` with concise global rules and exact commands.
-3. `docs/ARCHITECTURE.md` with module boundaries and dependency direction.
-4. `docs/DOMAIN_RULES.md` with inventory definitions, formulas, statuses, transfer rules and edge cases.
-5. `docs/API_CONTRACT.md` with endpoint paths, request/response fields, error format and pagination.
-6. `docs/DECISIONS.md` with accepted decisions and unresolved questions.
-7. Shared enums and typed contracts needed by both frontend and backend.
-8. Minimal app skeleton and a reproducible seed-data specification.
-9. File ownership register and worker task tickets.
-10. Baseline install, lint, type-check and test commands documented.
+### Current wave completion gates
 
-If a domain definition or API response is not clear, freeze that decision before parallel implementation. Workers must not invent fields, formulas or new endpoints independently.
+The lead may integrate Worker A and Worker B separately. Do not merge both outputs simultaneously or skip review.
 
-## 17.4 Session and worker ownership matrix
+**Gate A — WA-1 / WA-2:**
+- Forecast output handles zero demand, missing/incomplete history, confirmed inbound timing and data sufficiency.
+- No fake confidence/accuracy values are emitted.
+- Expiry/FEFO projection does not double-count demand across batches.
+- Expired, recalled, quarantined and damaged batches are excluded.
+- Test output is recorded with exact commands and exit codes.
+
+**Gate B — no-login M3:**
+- `/` opens Overview directly with no credential prompt.
+- No login/signup/logout/password reset/profile UI remains.
+- No auth context, JWT, RBAC, protected routes, bearer interceptor, auth endpoints, user/role table or user/role migration remains in the active schema.
+- Existing useful read APIs and views are preserved.
+- `DEMO MODE · SYNTHETIC DATA` is visible.
+- Mutating demo actions are clearly labelled simulated and disabled when `APP_MODE` is not demo.
+- UI has professional healthcare styling and no hardcoded operational KPI values on live paths.
+
+## 17.3 The lead's required setup before launching workers
+
+The lead does not need to re-scaffold work that already exists. Inspect and verify first. Before implementation workers edit production code, the lead must:
+1. Check `git status`, current branch, recent commit and worktree list.
+2. Inspect the actual frontend/backend folder structure.
+3. Identify completed, partial, untested and broken items in `docs/TASK_BOARD.md` (create if absent).
+4. Freeze the API/data contracts already in use; record any required changes.
+5. Create/update `docs/DOMAIN_RULES.md`, `docs/API_CONTRACT.md`, `docs/ARCHITECTURE.md` and `docs/DECISIONS.md` only where absent or stale.
+6. Assign exact file ownership and task IDs.
+7. Record baseline test/lint/typecheck/build commands.
+8. Verify the no-login scope and ensure no real data or secret is needed.
+
+Do not make every worker reread the full plan. Point to specific sections and exact source files.
+
+## 17.4 File ownership and conflict prevention
 
 | Role | Owns | Must not change without lead approval |
 |---|---|---|
-| Lead / integrator | `CLAUDE.md`, `docs/**`, root config, shared contracts, migrations, app bootstrap, auth/permissions, integration and release scripts | Must not silently rewrite worker-owned modules; notify owner and create a bounded handoff |
-| Backend worker | Explicitly assigned `backend/app/services/**`, `backend/app/algorithms/**`, matching backend unit tests | Frontend, shared schema/contracts, migrations, auth core, root dependency manifests, unrelated services |
-| Frontend worker | Explicitly assigned `frontend/src/**` feature/pages/components and corresponding frontend tests | Backend, shared API contract, root lockfiles/package manifest, auth enforcement, other worker-owned features |
-| 3D/simulation UI worker (later wave only) | `frontend/src/features/digital-twin/**`, assigned simulator presentation components | Backend simulation rules, shared network DTO, root dependency manifest, unrelated UI |
-| QA reviewer | Read-only source review; assigned test-only files after approval; review report | Production code, shared contracts, dependency files, migrations |
+| Lead | Shared contracts, API schemas, enums, migrations, app bootstrap, demo-mode guard, root manifests/lockfiles, cross-module integration, task board and release scripts | Do not silently rewrite worker-owned modules. Request a handoff or create a new bounded ticket. |
+| Worker A — backend engines | Explicitly assigned forecasting/expiry/redistribution/procurement/simulation service directories and matching tests | Frontend, shared schemas, migrations, API routers, root manifests, auth removal, unrelated services. |
+| Worker B — frontend | Explicitly assigned `frontend/src/features/**`, pages, components and matching UI tests | Backend, shared DTOs, API contract, root package files/lockfiles, migrations, demo-mode backend guard. |
+| Worker C — later 3D/simulation UI | `frontend/src/features/digital-twin/**` and assigned visual simulator files after DTO freeze | Backend simulation logic, shared DTOs, root dependency files, unrelated pages. |
+| QA reviewer | Read-only source review; report and optional isolated test-only changes if specifically assigned | Production code, schema/contracts, dependency files, migrations and deployment. |
 
-**One file has one owner at a time.** Shared files (API schemas, enums, root manifests, migrations, app entrypoints, lockfiles and configuration) are lead-owned. If a worker discovers that a shared file must change, it must stop and send a change request with rationale and proposed diff; it must not edit that file unilaterally.
+**One file has exactly one active owner at a time.** The lead owns shared files. Workers must send a change request rather than directly changing a shared file.
 
-## 17.5 Dependency-aware work waves
+## 17.5 Later dependency-aware parallel waves
 
-### Wave 0 — Source-of-truth setup (lead only)
+### Wave 0 — Audit and no-login cleanup
 
-Audit repository, freeze domain rules/API contracts, scaffold application and verify a clean baseline. No implementation workers yet.
+- Lead: inspect repo, remove backend auth/RBAC, preserve read APIs, own migrations/contracts and demo-mode guard.
+- Worker A: review/fix existing forecasting and FEFO services with tests.
+- Worker B: no-login frontend cleanup and professional app shell/pages.
 
-### Wave 1 — Core vertical slices (main + one worker by default)
+### Wave 1 — P0 intelligence and data UI
 
-- Lead: database models/migrations, Pydantic schemas, shared API contract, app bootstrap and integration skeleton.
-- Worker A: implement assigned deterministic domain services (forecasting, expiry/FEFO, redistribution, procurement) and pure unit tests against the frozen domain rules.
-- Optional Worker B, only if quota allows: build design system, app shell, navigation and read-only dashboard pages against frozen TypeScript API types and explicit fixtures. No hardcoded operational values in production components.
+Run once current M3 gates pass and API contracts are stable:
+- Lead: integrate/read API contract, database consistency, dashboard aggregates and vertical-slice acceptance.
+- Worker A: implement/review redistribution feasibility and procurement calculations, with pure unit tests.
+- Worker B: build inventory, stockout, expiry, redistribution and procurement UI against frozen TypeScript DTOs. Use API data; development fixtures stay in tests only.
 
-If only one worker is affordable, run Worker A first, integrate/test it, then run the frontend worker.
+### Wave 2 — transaction workflow
 
-### Wave 2 — API wiring and complete P0 flows
+- Lead: own endpoint orchestration, transaction boundaries, reservation policy, migration changes and final integration.
+- Worker A: implement transfer/procurement state transition service and concurrency-focused tests in assigned service files only.
+- Worker B: implement Approvals and Audit views using frozen endpoints and confirmation dialogs. No identity/role claims; label operator action simulated.
 
-- Lead owns or assigns API routers/repositories from frozen schemas.
-- Frontend worker wires real TanStack Query calls to the contract; removes development fixtures from production paths.
-- Backend worker finishes transfer state transitions, reservation/concurrency checks and procurement proposal rules.
-- Lead integrates each worker sequentially and runs the complete vertical-slice tests.
+If Worker A requires a shared model/migration change, it sends a change request. Lead implements the change or assigns a separate ticket after the current wave.
 
-### Wave 3 — P1 differentiators
+### Wave 3 — simulation and Digital Twin
 
-Only after P0 acceptance:
-- Backend worker: isolated scenario simulation service and strategy-comparison endpoint.
-- Frontend worker: Crisis Lab and Digital Twin presentation using frozen network/scenario DTOs.
-- Keep 3D and backend simulation in separate owned file groups. Do not let 3D start before the network response contract exists.
+Only after P0 flows are accepted:
+- Lead: freeze `NetworkDTO` and `ScenarioResultDTO`, own simulator API and cross-module integration.
+- Worker A: implement isolated deterministic scenario simulation service and tests against immutable snapshots.
+- Worker B or Worker C: build Crisis Lab UI and 2D/3D Digital Twin using frozen DTOs. Build the 2D fallback first; lazy-load 3D.
+
+Do not run 3D UI and simulator backend against an invented contract.
 
 ### Wave 4 — AI Copilot
 
-Implement after deterministic endpoints are stable. Keep this mostly in one session to avoid changing tool contracts in parallel. Use an LLM adapter, strict tool allowlist and deterministic fallback.
+Use one primary session for tool contract and integration, with at most one worker for isolated chat UI. Keep the tool list read-only. LLM does not create, approve, reject or dispatch transfers. Implement fallback before the optional live provider.
 
-### Wave 5 — Independent review and release hardening
+### Wave 5 — QA, security and release
 
-Run deterministic tests first. Then use one fresh, read-only reviewer (Sonnet is sufficient for most checklist review). Escalate only critical unresolved reasoning to one Opus review of the exact risky files. Fix findings with tests. Finish repository checks on `main`.
+- First run deterministic tests and build commands.
+- Use one fresh Sonnet session as read-only reviewer of bounded changed files and evaluation evidence.
+- Use Opus only if a P0/P1 issue remains ambiguous or unresolved after a precise Sonnet correction.
+- Lead fixes defects, reruns regressions and freezes the submission.
 
-## 17.6 Git worktree workflow and the one-branch submission requirement
+## 17.6 Worktree / one-branch submission rule
 
-The hackathon requirement applies to the submitted public GitHub repository. The remote must contain exactly one branch: `main`. Temporary Claude worktree branches are local development machinery and must **never** be pushed.
+The hackathon rule requires the submitted public GitHub repository to contain one branch. Prefer Claude Code's isolated worktrees for parallel development only if the rules concern the submitted remote branches, not every temporary local worktree branch. **If organisers interpret one branch as including local branches during development, do not use worktrees; use sequential sessions on `main`.**
 
-Before using worktrees, run `claude --help` and confirm the installed CLI supports `-w`/`--worktree`. Current Claude Code documentation shows the `claude -w <name>` pattern; flags can vary by installed version.
+Before using worktrees, check `claude --help` for `--worktree` support. Official Claude Code guidance describes `claude --worktree <name>`; syntax may vary by version.
 
 Example:
 
 ```bash
-# From the repository root; verify command support first.
-claude -w backend-core
-# In another terminal, only when quota and ownership permit:
-claude -w frontend-ui
+claude --worktree backend-engines
+claude --worktree frontend-ui
 ```
 
 Rules:
-1. The lead commits the frozen contracts to `main` before creating workers.
-2. Each worker gets a separate worktree and exact file ownership.
-3. Workers must not push to GitHub and must not push `--all`.
-4. Workers return a local commit hash, changed-file list, exact tests and any contract-change request.
-5. The lead reviews the full diff and integrates one worker at a time.
-6. After integration, run affected tests on `main`; a worker's report is not a substitute for integration tests.
-7. Remove the worktree and temporary local branch after successful integration.
-8. Do not copy `.env`, API keys, database dumps or large `node_modules` into worktrees. Use `.env.example`, synthetic test configuration and a shared local test service only when safe.
-9. Before submission, verify local and remote branch lists. If the organisers interpret “one branch” to include local branches during development, do not use worktrees; use sequential sessions on `main` instead.
+1. Lead commits frozen contracts to `main` before workers start.
+2. Each worker gets an isolated worktree and exact ownership.
+3. Workers must not push to GitHub, deploy or create remote branches.
+4. Workers return local commit hash, changed-file list, tests and contract-change requests.
+5. Lead reviews and integrates one worker at a time.
+6. Run affected tests on `main` after integration.
+7. Remove temporary worktrees and local branches after successful integration if permitted.
+8. Never copy production `.env`, API credentials or patient/real inventory data to worktrees.
+9. Before submission verify `git ls-remote --heads origin` shows only `main`.
 
-Useful verification:
+## 17.7 Worker task contract
 
-```bash
-git status --short
-git branch --list
-git branch -r
-git worktree list
-git ls-remote --heads origin
-```
-
-Final expected remote result: one `refs/heads/main`. After all worktrees are removed, final local branch list should also show only `main`.
-
-## 17.7 Worktree environment and secrets
-
-A worktree is a fresh checkout. Gitignored files such as `.env` and installed `node_modules` are not automatically present. Do not add secrets to `.worktreeinclude`. Do not solve missing `.env` by copying a production or personal API key into workers. Tests must run with synthetic values or a fake LLM provider. If local dependencies are absent, run the documented install command in that worker worktree or let the lead run integration checks after merging.
-
-## 17.8 Worker task contract
-
-Every worker prompt must contain all of the following:
-
-- Task ID and owner.
-- Exact objective and why it is independent.
-- Authoritative documents/sections to read (not “read the whole repo”).
-- Exact allowed files/directories.
-- Exact forbidden files/directories.
-- Frozen domain/API contracts to follow.
+Every task must include:
+- Task ID and severity (S0–S3).
+- Model and effort setting.
+- Exact objective and why independent.
+- Authoritative document sections (not “read everything”).
+- Exact allowed and forbidden paths.
+- Frozen input/output contracts and assumptions.
 - Required behaviour and explicit non-goals.
 - Edge cases and failure modes.
-- Tests to add and exact commands to run.
+- Tests and exact commands.
 - Acceptance criteria.
 - No-push/no-deploy rule.
-- Completion report format.
+- Handoff format and stop condition.
 
-A task is not parallel-ready if the lead cannot specify its ownership, contracts and acceptance criteria.
+## 17.8 Severity, priority and model effort are different
+
+Use these definitions consistently:
+
+| Severity | Meaning | Response |
+|---|---|---|
+| **S0 — Blocker** | Data integrity failure, login reintroduced, unsafe/invalid transfer, live data mutated by simulation, secret exposed, repo rule broken | Stop merge/release immediately; lead must resolve before any dependent work |
+| **S1 — Critical** | Incorrect forecast/FEFO/procurement calculation, donor reserve breach, invalid state transition, important API contract mismatch, broken critical path | Fix before milestone acceptance; Sonnet High, Opus only if unresolved |
+| **S2 — Major** | Feature incomplete, significant UI/data-state problem, missing required test, accessibility blocker | Fix before claiming feature complete; Sonnet Medium/High depending on complexity |
+| **S3 — Minor** | Visual polish, copy, small non-blocking enhancement | Fix only after P0/P1; Sonnet Medium or Haiku Low for mechanical docs |
+
+Product priority labels remain P0 (mandatory), P1 (differentiator) and P2 (stretch). Severity describes defect impact. Model effort (Low/Medium/High) describes reasoning depth. Do not confuse them.
 
 ## 17.9 Mandatory worker completion report
 
-Each worker must report concisely:
+Each worker returns:
+1. Task ID and status: complete / partial / blocked.
+2. Exact files changed.
+3. Contract version used.
+4. Behaviour implemented and non-goals preserved.
+5. Exact command(s) run and exit code.
+6. Test names and important cases covered.
+7. Known limitations and assumptions.
+8. Shared-contract/migration/dependency change requests.
+9. Local commit hash and explicit confirmation: no push, no deploy.
+10. Suggested severity of any remaining defect.
 
-1. Task ID and outcome: complete / partial / blocked.
-2. Files created/changed.
-3. Contract/version used.
-4. Important behaviour implemented.
-5. Exact commands executed and exit status (do not say “tests pass” without evidence).
-6. Tests added and test cases covered.
-7. Known limitations, assumptions and unimplemented behaviour.
-8. Dependency/migration/shared-contract change requests (if any).
-9. Local commit hash and confirmation that nothing was pushed.
+Lead rejects handoffs without evidence or with silent scope expansion.
 
-The lead must reject handoffs that contain unreported contract changes, undocumented hardcoded values or unverified claims.
+# 18. Claude model selection, severity and credit allocation — Sonnet-first, parallel by design
 
----
+This section is the authoritative model policy for v4. The user has limited Claude usage and wants faster completion with parallel sessions. Use Sonnet as the default engineering model. Use Opus only for targeted specialist review. Parallel sessions accelerate wall-clock completion but are not free; each session/subagent makes its own model calls and can increase total quota use.
 
-# 18. Claude model selection, effort and quota management — Sonnet-first
+## 18.1 Current model availability and recommendation
 
-This section supersedes every earlier model recommendation in prior MediRelay documents. **Do not run Opus as the always-on main implementation model.** The project's detailed architecture and domain specification already exist; the best use of limited usage is to implement small, testable slices with Sonnet and reserve Opus for rare high-risk review.
+As checked against Anthropic's official model documentation on 7 December 2026, the current lineup includes Claude Sonnet 5.5, Claude Opus 5.5, Claude Haiku 5.5 and Claude Fable 5.2. Exact availability depends on plan, region and Claude Code version. Use `/model` in the user's account as the final source of truth.
 
-## 18.1 Model choice as of 7 December 2026
+**Main model: latest Sonnet available (Sonnet 5.5 if shown).** It is the speed/capability/cost balance for most well-scoped coding tasks. Keep the primary orchestration session on Sonnet.
 
-Anthropic's current documentation lists Claude Sonnet 5.5, Opus 5.5 and Haiku 5.5; model availability and aliases depend on plan/provider. Always check `/model` in the installed Claude Code session. If Sonnet 5.5 is not available, choose the newest Sonnet offered by that account.
-
-| Model | Use in MediRelay | Do not use it for |
+| Model | Assign to | Avoid for |
 |---|---|---|
-| **Sonnet (current account version; 5.5 if available)** | Main lead, most implementation, bounded backend/frontend tasks, test writing and routine integration | Untested high-impact decisions; broad, vague tasks |
-| **Opus (5.5 if available)** | One targeted review of hard domain/concurrency/security issues; escalation when Sonnet fails after a precise, test-backed retry | Routine components, repetitive edits, every worker, continuous orchestration |
-| **Haiku (5.5 if available)** | Simple file inventory, link checks, formatting drafts, small documentation transformations and other mechanical tasks | Core forecasting, FEFO, redistribution, concurrency, security or architecture decisions |
-| **Fable / other higher-cost model** | Not required for this project | Routine development; do not select merely because it is the newest/highest tier |
+| **Sonnet 5.5 / newest available Sonnet** | Main lead, backend and frontend workers, implementation, integration, debugging, test writing, most reviews | Vague tasks without tests/contracts; unreviewed high-risk state changes |
+| **Opus 5.5** | One targeted specialist review of a hard S0/S1 issue: concurrent inventory allocation, non-obvious FEFO/forecast correctness, security boundary, difficult integration failure | Routine React components, documentation, every worker or continuous main session |
+| **Haiku 5.5** | File inventory, simple docs formatting, link checking, small mechanical extraction/summarisation | Forecast/FEFO/redistribution/procurement logic, DB concurrency, security design, architecture |
+| **Fable 5.2** | Not needed for this hackathon build | Routine work; its higher cost is not justified by the current bounded plan |
 
-**Default selection:** Sonnet for the main session and implementation workers. Use `/effort medium` for a clearly scoped feature. Use `/effort high` for domain calculations, database state transitions, API/schema changes, security-sensitive code and integration. Avoid `xhigh`/`max` except for a single difficult unresolved audit if the installed account supports it.
+## 18.2 Model, effort and severity matrix
 
-## 18.2 Recommended task-to-model matrix
+Severity and effort are not the same. A defect can be S0 but require a short fix; a complex P2 UI refinement can require medium effort. Assign both separately.
 
-| Task | Model | Effort | Notes |
+| Task | Severity if wrong | Model | Effort |
 |---|---|---|---|
-| Repository audit and implementation sequencing | Sonnet | Medium | Inspect only relevant files and report evidence |
-| Architecture/contracts already specified here | Sonnet | Medium/High | Do not ask Opus to recreate this plan |
-| Shared schema/migration changes | Sonnet | High | Lead-owned; test migration/rollback path |
-| Stockout forecast | Sonnet | High | Test zero/missing demand and inbound timing |
-| FEFO/expiry | Sonnet | High | Test batch projection and no demand double-counting |
-| Redistribution eligibility/quantity | Sonnet | High | Must pass donor reserve, batch, expiry and route tests |
-| Reservation/concurrent approval | Sonnet | High; Opus if unresolved | Use DB transaction/concurrency tests; one targeted Opus review if needed |
-| Procurement | Sonnet | High | Test inbound accounting and pack rounding |
-| React dashboard and tables | Sonnet | Medium | Must use typed API responses; no fake live metrics |
-| Digital Twin UI | Sonnet | Medium | Only after network DTO and 2D fallback are stable |
-| Scenario service | Sonnet | High | Must prove no live-state mutation |
-| AI tool integration | Sonnet | High | Backend tools are allowlisted and permission-checked |
-| Documentation formatting/link check | Haiku or Sonnet | Low | Lead verifies technical correctness |
-| Final read-only requirements review | Sonnet | Medium/High | Use a fresh context, report only evidence-backed defects |
-| Final targeted security/concurrency review | Opus only if warranted | High | Give exact files/tests, not the entire repository by default |
+| Repository audit and cleanup | S0 for branch/secret/auth boundary violations | Sonnet | Medium/High |
+| No-login route and removal of auth artifacts | S0 | Lead Sonnet | High |
+| Database schema/migration/inventory ledger | S0/S1 | Lead Sonnet | High |
+| Forecasting calculations | S1 | Sonnet worker | High |
+| Expiry/FEFO calculations | S1 | Sonnet worker | High |
+| Redistribution quantities/eligibility | S0/S1 | Sonnet worker | High |
+| Procurement/inbound accounting | S1 | Sonnet worker | High |
+| Concurrent reservation/approval | S0 | Sonnet first; one Opus escalation only if unresolved | High |
+| Read API endpoints and DTO mapping | S1 | Sonnet | Medium/High |
+| Professional 2D dashboard UI | S2 | Sonnet | Medium |
+| 3D Digital Twin presentation | S2 | Sonnet | Medium |
+| Scenario simulation immutability | S0 | Sonnet; Opus if test evidence reveals unresolved risk | High |
+| AI Copilot tool allowlist | S0/S1 | Sonnet | High |
+| Accessibility and empty/error states | S2 | Sonnet | Medium |
+| README formatting and link checks | S3 | Haiku or Sonnet | Low |
+| Independent final review | S0–S2 findings | Fresh Sonnet | Medium/High |
+| Focused unresolved security/concurrency audit | S0/S1 | Opus | High (one review) |
 
-## 18.3 Escalation ladder — avoid repeated low-value retries
+## 18.3 Exact assignment for active work
 
-Use this sequence when a task is difficult:
+**Lead — Sonnet 5.5 High:** audit repo, preserve existing work, remove backend auth/RBAC, own shared contracts/migrations/demo guard, integrate, maintain main and run release gates.
 
-1. **Sonnet Medium:** execute a narrow task with explicit files, contracts and acceptance criteria.
-2. **Run deterministic checks:** inspect exact test failure, type error, traceback or diff. Do not ask another model to guess before capturing evidence.
-3. **Sonnet High:** if the first attempt is incomplete, give one precise correction prompt containing the failing output and expected invariant.
-4. **Stop after two unsuccessful correction cycles:** do not keep sending “try again” prompts into a long, confused conversation. Save a concise issue note with reproduction, relevant code, failing test and constraints.
-5. **Escalate only that issue to Opus:** ask for diagnosis/review of the exact files and failing test, not a rewrite of the entire project.
-6. **Implement with Sonnet or the lead:** apply the approved smallest fix and add a regression test.
-7. **Verify on `main`:** run the test and broader affected suite.
+**Worker A — Sonnet 5.5 High:** review/repair WA-1 forecasting and WA-2 expiry/FEFO in isolated service/test paths; later take redistribution/procurement, then simulation service.
 
-If the failure is caused by missing requirements, not model capability, update the contract first. A model switch does not repair an ambiguous specification.
+**Worker B — Sonnet 5.5 Medium:** remove frontend login and protected-route UI; build a restrained, polished healthcare shell and pages against exact contracts; later take read-only data pages, approvals/audit UI, then Digital Twin/Crisis Lab UI.
 
-## 18.4 Usage depends on sign-in method
+**Haiku — optional and short-lived:** documentation formatting/link inventory only. Do not start a permanent Haiku worker.
 
-Claude Code usage is metered differently depending on how the user signs in:
+**Opus — not a regular session:** use only after a precise Sonnet attempt, actual failing evidence and one targeted correction leave a high-severity defect unresolved. Opus returns a diagnosis/recommended minimal fix; Sonnet/lead applies and tests it.
 
-- **Claude subscription/seat:** usage is drawn from the plan's included quota and rolling limits. Model choice, context length, number of sessions, files read and subagents affect how quickly limits are reached.
-- **Anthropic API key:** usage is billed per token to the relevant Console/cloud account. Use `/cost` for session spend where supported.
-- **Subscription usage:** use `/usage` to inspect current usage and, where available, the breakdown by subagent/skill/MCP/tool.
+## 18.4 Usage and billing distinctions
 
-Do not convert API price-per-token figures into a claimed number of Claude subscription credits. They are different billing systems.
+- Claude subscription / seat: inspect `/usage`; limits and relative consumption vary by plan, model, effort, context, tools, agents and concurrent sessions.
+- Anthropic API billing: use `/cost` where supported and the API Console billing view. API prices are per token and do not translate into subscription message/usage limits.
+- Do not promise a fixed “credits saved” percentage or convert API price into subscription quota.
 
-## 18.5 API price reference (only if using API billing)
+As listed in Anthropic's official model overview on 7 December 2026, base API pricing is approximately:
 
-As published on the Anthropic pricing pages checked on 7 December 2026; confirm before any spend because prices/model names can change:
-
-| Model | API input price per million tokens | API output price per million tokens |
+| Model | Input / million tokens | Output / million tokens |
 |---|---:|---:|
 | Sonnet 5.5 | $2 | $10 |
 | Opus 5.5 | $4 | $20 |
 | Haiku 5.5 | From $0.10 | From $0.50 |
 
-Haiku's lowest listed rates apply to prompts up to 100K tokens; higher prompt tiers can cost more. Prompt-cache writes/reads, long-context surcharges and other provider/service charges may change the total. This table does **not** describe Claude Pro/Max subscription quota consumption.
+These are API prices only. Prompt caching, prompt size tiers, long context and provider billing can alter cost. Verify live pricing before API spend.
 
-## 18.6 Practical usage commands and session hygiene
+## 18.5 Effort settings
 
-Use commands supported by the installed version; check `claude --help` if a command is unfamiliar:
+- **Low:** formatting, simple docs, file inventory, small mechanical edits.
+- **Medium:** ordinary frontend components, CRUD/read APIs, routine debugging, bounded integration.
+- **High:** forecasts, FEFO, redistribution, procurement, data migrations, transactions, demo-mode safeguards, scenario isolation, AI tool safety and final integration.
+- **XHigh/Max:** avoid by default; one targeted unresolved S0/S1 diagnosis only if the account supports it and High failed.
+
+Do not set every session to the highest effort. Use High for backend correctness and Medium for ordinary UI. The task contract and tests matter more than escalating effort indiscriminately.
+
+## 18.6 Session and context hygiene
+
+Check current CLI support before using commands:
 
 ```text
-/model          # confirm and change available model
-/effort         # inspect/set effort, where supported
-/usage          # subscription/plan usage view
-/cost           # API-token spend view, when signed in with API billing
-/context all    # inspect context loaded in the current session
-/compact        # compact a long session when continuing the same task
-/clear          # start a genuinely new task with clean conversation history
+/model          # available models
+/effort         # inspect/change effort if supported
+/usage          # subscription usage
+/cost           # API spend where supported
+/context all    # inspect current context
+/compact        # continue same task with compressed context
+/clear          # start a distinct task with fresh context
 ```
 
 Rules:
-- Use `/clear` between unrelated modules after writing a short handoff to `docs/DECISIONS.md` or a task note.
-- Use `/compact keep the accepted API contract, current files, failing test and next action` only when continuing the same task. Compaction itself can consume usage; do not compact unnecessarily.
-- Keep `CLAUDE.md` concise (target below 100 lines; never turn it into a copy of this plan). Put detailed rules in this plan and path-specific docs.
-- Ask workers to read only the exact relevant sections and source files; do not make every worker load the entire 80KB plan.
-- Avoid repeating repository-wide scans. Use `git diff --name-only`, targeted grep and specific test paths.
-- Do not spawn a reviewer to repeat a test run that deterministic commands already proved. Use the reviewer for independent reasoning and gap detection.
-- Stop idle sessions and background agents when their assigned work ends.
-- Avoid autonomous long-running loops/background agents; this is a hackathon build, not continuous monitoring.
-- Ask for concise reports with exact evidence, not long prose.
-- Check `/usage` before and after any parallel wave. If the wave consumes disproportionate usage, return to sequential work.
+1. Keep root `CLAUDE.md` short (target under 100 lines); put detailed information in `docs/`.
+2. Give each worker only relevant plan sections and assigned paths.
+3. Avoid whole-repository scans repeated by every worker.
+4. Capture task handoff before `/clear` or stopping a worker.
+5. Use `/compact` only when continuing the same task; compaction itself can use tokens.
+6. Check `/usage` before and after each three-session burst.
+7. Stop workers after handoff; idle sessions are not useful.
+8. Never ask three agents to implement the same component as a “comparison”; it duplicates usage and creates selection work.
+9. One correction cycle with exact failure evidence is expected. After a second unsuccessful correction, stop and diagnose/escalate rather than prompt-looping.
 
-## 18.7 Recommended budget modes
+## 18.7 Recommended budget policy
 
-**Low-usage mode (recommended initially):** one Sonnet lead + one Sonnet worker. Complete one workstream, integrate, then reuse the worker slot for the next task. No always-on reviewer. One final Opus review only if quota permits and high-risk concerns remain.
+**Start with one three-session burst** for the already-started work: lead Sonnet High + Worker A Sonnet High + Worker B Sonnet Medium. Record usage before/after.
 
-**Balanced mode:** one Sonnet lead + two Sonnet workers for one short wave after contracts are frozen. Worker A backend; Worker B frontend. Integrate separately, stop both, then continue sequentially.
+If usage cost is tolerable and the time saved is real, repeat three-session bursts for independent backend/frontend work.
 
-**Very tight mode:** one Sonnet session only. Build one vertical slice at a time. Use deterministic tests and a small read-only review after P0. This is more predictable and may use less total quota than multiple agents.
+If usage drops sharply, use lead + one worker and alternate backend/UI tasks. If usage is very low, continue one Sonnet lead session and do not use Opus unless an S0/S1 defect justifies it.
 
-Do not use Opus for every task to compensate for poor prompts. Use smaller scope, frozen contracts, exact tests and one escalation only when evidence shows it is necessary.
+Parallelism is a time optimisation, not a quota optimisation. The best outcome is the fewest model calls needed to pass tests and deliver a correct vertical slice.
 
+Official references (verify current availability/pricing before use):
+- https://platform.claude.com/docs/en/models/overview
+- https://support.claude.com/en/articles/14554000-claude-code-power-user-tips
+- https://support.claude.com/en/articles/14552983-models-usage-and-limits-in-claude-code
 
-# 19. Milestone-by-milestone implementation plan
+# 19. Current repository status and immediate correction
+
+The following progress was reported by the project owner on 7 December 2026. These are reported statuses, not independently verified by this document; the lead session must confirm them against the repository, tests and Git history.
+
+| Reported work | Disposition in v4 |
+|---|---|
+| M0 scaffold project | Preserve; inspect and verify only. |
+| M1 frontend/backend foundation | Preserve; verify the app still starts after no-login changes. |
+| WA-1 forecasting engine | Preserve; review acceptance tests and API/data dependencies. |
+| M2 schema, seed and analytics inputs | Preserve useful schema/seed work; remove any users/roles schema introduced only for login. |
+| M3 backend auth, RBAC and read APIs | Keep the read APIs; remove auth endpoints, JWT/security dependencies, user/role models and RBAC/facility-scope logic. |
+| WA-2 expiry engine | Review tests and merge only after FEFO/expiry acceptance criteria pass. |
+| M3 frontend shell and login pages | Preserve the shell and useful views; delete login/signup pages, protected routes, auth context, token storage, profile menu and login navigation. Root must open Overview directly. |
+| Gates, docs and local M3 commit | Preserve history; add a new corrective commit. Do not rewrite or force-push existing history. |
+
+## 19.1 Immediate no-login correction task — do this before the next feature
+
+1. Inspect the exact current tree and `git status`; do not assume the report is complete.
+2. Search the repository for `login`, `logout`, `signup`, `password`, `JWT`, `auth`, `RBAC`, `users`, `roles`, `ProtectedRoute`, `AuthProvider`, bearer-token interceptors and role checks.
+3. Remove login/signup/logout pages and routes; route `/` directly to `/overview`.
+4. Remove auth context/providers/hooks, protected-route wrappers, token storage, auth API client methods, bearer-token interceptors and user/profile menu elements.
+5. Remove auth endpoints from FastAPI and delete unused auth dependencies from manifests/lockfiles.
+6. Remove `users` and `roles` models and any `created_source`, `reviewed_by_label` or `actor_label` foreign keys. Replace audit attribution with clearly labelled static demo metadata (`actor_type`, `actor_label`); do not invent a verified identity.
+7. If an auth migration has not been applied or shared, remove it cleanly. If it has been applied to the current database or is part of committed history, do not rewrite that migration; create a forward Alembic migration that removes the unused auth tables/columns. For a disposable synthetic local database, a documented reset/reseed is acceptable after confirming no useful data will be lost.
+8. Replace role-based approval with a visible confirmation action labelled `Simulate approval` / `Simulate rejection`. Backend domain constraints and transaction safety remain mandatory; the action is not identity-authorised.
+9. Add `APP_MODE=demo` and a demo mutation guard. Mutation/reset endpoints must only work against seeded synthetic data when demo mode is enabled. If demo actions are disabled, return `403 DEMO_ACTIONS_DISABLED`.
+10. Update UI copy, README, tests, docs and screenshots so no login or role-based functionality is claimed.
+11. Run backend tests, frontend typecheck/lint/tests and a browser smoke test proving the app opens directly without credentials.
+12. Commit the corrective work on `main`. Do not delete or rewrite the existing M3 commit.
+
+**Do not continue to a new feature until this correction passes.** It is a scope correction to existing work, not a reason to rebuild the foundation.
+
+---
+
+## 19.2 Exact next execution sequence for the reported current repository state
+
+Do not restart M0/M1/M2 or rebuild the working forecast/expiry engines. Use this sequence after the repository audit:
+
+| Order | Owner | Model / effort | Action | Gate |
+|---:|---|---|---|---|
+| 1 | Lead | Sonnet Medium | Verify reported files, tests, active branch, local M3 commit, dependency versions and worktree state. Create/refresh `docs/TASK_BOARD.md`. | Existing work is mapped to actual code and commit evidence. |
+| 2A | Lead | Sonnet High | Remove backend auth/JWT/RBAC/users/roles while preserving read APIs. Apply a forward migration if needed; protect demo mutations with `APP_MODE=demo`. | No auth artefacts remain in active code/schema. |
+| 2B | Worker A | Sonnet High | Review WA-1 forecast implementation and WA-2 expiry/FEFO handoff; add missing tests and fix defects only in owned engine files. | Forecast/FEFO gates pass with exact test evidence. |
+| 2C | Worker B | Sonnet Medium | Remove login/protected routes/profile UI; route directly to Overview; preserve shell/pages; implement professional design tokens and high-quality dashboard states. | App opens without credentials and visual shell meets UI checklist. |
+| 3 | Lead | Sonnet High | Integrate Worker A first, run engine regression tests. Integrate Worker B next, run frontend typecheck/tests/build and browser smoke test. | No regression; M3 no-login gates pass. |
+| 4 | Lead + Worker A + Worker B | Sonnet | Freeze API/DTO contracts and start M4–M6 work in independent backend and frontend scopes. | Real API data flows through complete P0 vertical slices. |
+| 5 | Lead + workers | Sonnet | Complete approval/ledger, then simulator/network DTO, then Digital Twin/Crisis Lab UI. | Simulation is isolated from live demo ledger; routes and metrics reflect API. |
+| 6 | Lead | Sonnet High | Integrate AI Copilot using read-only tools and deterministic fallback. | Main workflows work without LLM key. |
+| 7 | Fresh reviewer; Opus only if needed | Sonnet Medium/High; targeted Opus High | Independent rubric review, critical issue escalation, final regression and repository freeze. | Evidence exists for all six evaluation criteria. |
+
+### Important integration ordering
+
+- Worker A and Worker B can work in parallel only after the lead freezes the current ownership list and API types.
+- Integrate one worker at a time. Do not ask a worker to merge another worker's output.
+- Do not add the 3D package before the existing React version and package tree are checked.
+- Do not spend time on the AI Copilot while core P0 calculations are failing.
+- If the reported WA-1/WA-2 code is already correct and fully tested, accept it after review; do not rewrite it just to create work.
+
+## 19.3 Milestone ownership, model, effort and severity matrix
+
+This matrix lets the lead dispatch the right work to the right session. It is a planning guide; the lead must confirm actual file boundaries after repository inspection.
+
+| Milestone | Primary owner | Supporting session | Model / effort | Default severity if incorrect | Parallelism |
+|---|---|---|---|---|---|
+| M0 Repository audit/project lock | Lead | None | Sonnet Medium | S0 for secrets/branch/repo rule violations | Sequential |
+| M1 Full-stack foundation | Lead | Frontend/backend worker only for separate app setup | Sonnet Medium | S1 | Sequential until contracts freeze |
+| M2 Schema and deterministic seed | Lead | Optional read-only data QA | Sonnet High | S0/S1 | Avoid parallel schema edits |
+| M3 No-login shell + read APIs | Lead | Worker A engines; Worker B frontend | Lead Sonnet High; A High; B Medium | S0 for login/auth left active, S1 for API mismatch | Three-session short burst |
+| M4 Stockout forecast | Worker A | Lead owns API integration; Worker B forecast UI | A Sonnet High; B Sonnet Medium | S1 | Backend and UI parallel after DTO freeze |
+| M5 Expiry/FEFO | Worker A | Worker B expiry UI | A Sonnet High; B Sonnet Medium | S1 | Separate backend/UI file groups |
+| M6 Redistribution/procurement | Worker A | Worker B redistribution/procurement UI | A Sonnet High; B Sonnet Medium; lead contract owner | S0/S1 | Parallel after domain/API freeze |
+| M7 Approval/ledger workflow | Lead owns state contracts/integration | Worker A service/tests; Worker B Approvals/Audit UI | Sonnet High for backend; Medium for UI | S0 | Three-session short burst, separate ownership |
+| M8 Digital Twin | Lead owns network DTO; Worker B owns scene | Worker A optional network service tests | Sonnet Medium; High only for data mapping defects | S2 | Parallel after NetworkDTO freeze |
+| M9 Crisis Simulator | Worker A backend | Worker B Crisis Lab UI; lead owns scenario contracts | A Sonnet High; B Sonnet Medium | S0 for live-state mutation | Parallel after immutable-snapshot contract |
+| M10 AI Copilot | Lead | Optional Worker B isolated chat UI | Sonnet High; Opus only if hard tool-safety flaw | S0/S1 | Mostly sequential to protect tool contract |
+| M11 Evaluation hardening | Lead | Fresh Sonnet reviewer; Opus targeted only if needed | Sonnet Medium/High; Opus High | S0–S2 | Independent read-only review |
+| M12 Submission freeze | Lead | Haiku optional for link/format scan | Sonnet Medium; Haiku Low | S0 for repo/branch/size/secret violations | Sequential |
+
+**Severity definitions:** S0 = stop merge/release; S1 = fix before milestone acceptance; S2 = fix before feature completion; S3 = polish after P0. Product priority P0/P1/P2 is independent of defect severity. Effort Low/Medium/High is independent of both.
+
+# 20. Milestone-by-milestone implementation plan
 
 ## Milestone 0 — Repository audit and project lock
 
@@ -1783,7 +1904,7 @@ Tasks:
 3. Add batch-level stock.
 4. Add 90-day consumption data.
 5. Add supplier lead times and shipments.
-6. Add demo users/roles.
+6. Do not create users/roles tables; verify no authentication schema exists.
 7. Add seed script with fixed values/seed.
 8. Add integrity validation after seeding.
 9. Add reset-demo-data command that is clearly restricted to demo mode.
@@ -1795,24 +1916,29 @@ Acceptance:
 - Every mandatory demonstration scenario exists.
 - No real patient data exists.
 
-## Milestone 3 — Inventory read APIs and frontend data foundation
+## Milestone 3 — Inventory read APIs and frontend data foundation (no login)
 
 Tasks:
 1. Implement facilities/medicine/inventory endpoints.
 2. Implement filters, sorting and pagination.
-3. Implement role/facility scope checks.
+3. Verify read APIs expose only synthetic demo data; no account/facility identity scoping is implemented.
 4. Add TypeScript API types matching Pydantic schemas.
 5. Add TanStack Query hooks and loading/error/empty states.
 6. Build app shell, sidebar, header and design tokens.
 7. Build facility and inventory pages.
+8. Route `/` directly to `/overview`; remove any login page, auth provider, protected route, profile menu or token handling.
 
 Acceptance:
 - UI values come from APIs.
 - Search/filter/pagination work.
-- Facility-scoped users cannot access another facility.
+- App opens directly to Overview with no credentials.
+- No login/account/JWT/RBAC/profile UI or auth API remains.
+- Facility selector filters data only; it is not an identity boundary.
 - UI is keyboard navigable and responsive.
 
 ## Milestone 4 — Stockout forecast engine
+
+If WA-1 forecast implementation already exists, do not duplicate it. Review the existing service against the acceptance criteria below, add only missing tests/fixes, and record the verified status in `docs/TASK_BOARD.md`.
 
 Tasks:
 1. Implement data preparation and completeness diagnostics.
@@ -1832,6 +1958,8 @@ Acceptance:
 - Unit tests cover boundaries.
 
 ## Milestone 5 — Expiry and FEFO engine
+
+If WA-2 expiry implementation already exists, review and integrate it rather than rebuilding it. Confirm no batch demand is double-counted and verify all FEFO edge cases before marking this milestone complete.
 
 Tasks:
 1. Implement batch eligibility rules.
@@ -1874,7 +2002,7 @@ Acceptance:
 Tasks:
 1. Implement proposal states and transitions.
 2. Implement row locking/transaction-safe reservation.
-3. Implement approver permissions.
+3. Implement explicit confirmation for simulated approval/rejection; do not create role or identity checks.
 4. Implement simulated dispatch and receipt ledger movements.
 5. Implement rejection/cancellation and reservation release.
 6. Implement audit records for every transition.
@@ -1932,12 +2060,12 @@ Tasks:
 1. Define LLM adapter interface and provider configuration.
 2. Implement a small tool allowlist.
 3. Add typed tool inputs and outputs.
-4. Add permission checks inside tools.
+4. Enforce a read-only tool allowlist; tools must not create, approve, reject or dispatch proposals.
 5. Add contextual facility/medicine/date selection.
 6. Add evidence-backed answer formatting.
 7. Add timeout/rate-limit/error handling.
 8. Add deterministic fallback templates/rule-based intents.
-9. Add tests for prompt injection/tool permissions and unavailable provider.
+9. Add tests for prompt injection/tool demo-mode safeguards and unavailable provider.
 
 Acceptance:
 - No arbitrary SQL tool exists.
@@ -1952,7 +2080,7 @@ Tasks:
 1. Run full backend and frontend test suites.
 2. Run Playwright critical workflows.
 3. Run lint, format and type checks.
-4. Audit security and permissions.
+4. Audit security and demo-mode safeguards.
 5. Check accessibility manually and with automated tools.
 6. Check for hard-coded metrics and mock-only pages.
 7. Run fresh clone setup.
@@ -1982,14 +2110,14 @@ Acceptance:
 
 ---
 
-# 20. Evaluation mapping — make evidence visible to an AI evaluator
+# 21. Evaluation mapping — make evidence visible to an AI evaluator
 
-The organiser's six focus areas should be explicitly evidenced in code, tests and README. Do not assume an AI evaluator will infer hidden quality. Make the evidence easy to find.
+The organiser's six focus areas should be explicitly evidenced in code, tests and README. The app intentionally has no login; make the limited synthetic-demo security boundary explicit rather than claiming RBAC or production authorisation. Do not assume an AI evaluator will infer hidden quality. Make the evidence easy to find.
 
 | Evaluation focus | What must exist | Evidence to expose |
 |---|---|---|
 | Code Quality | Modular architecture, types, naming, domain services, no duplicate formulas | Folder structure, architecture docs, lint/type checks, concise code |
-| Security | Auth, RBAC, facility scope, secrets handling, validation, transaction safety, audit | Security section in README, permission tests, `.env.example`, no committed secrets |
+| Security | Explicit synthetic-demo boundary, no real data/integrations, input validation, request limits, secrets handling, transaction safety, audit | Security section in README, demo-mode guard tests, transaction tests, `.env.example`, no committed secrets; document that no-login is not production-ready |
 | Efficiency | Indexes, pagination, backend aggregates, no repeated LLM calls, lazy 3D | Query patterns, pagination, dependency restraint, architecture notes |
 | Testing | Unit, API integration, workflow/E2E and edge cases | `pytest`, Vitest, Playwright commands and real tests |
 | Accessibility | Semantic controls, keyboard support, contrast, chart equivalents, 2D fallback | Accessibility checklist and tested UI states |
@@ -2021,7 +2149,7 @@ Include a table like this in the README:
 
 ---
 
-# 21. Final acceptance checklist
+# 22. Final acceptance checklist
 
 ## Problem statement
 - [ ] Predicts medicine stockout risk from consumption and usable inventory.
@@ -2055,8 +2183,10 @@ Include a table like this in the README:
 - [ ] No arbitrary SQL or LLM-controlled mutation.
 
 ## Security and accessibility
-- [ ] Role-based access is enforced on backend.
-- [ ] Facility scope is enforced.
+- [ ] No login, account, password, JWT or role-management UI/API remains.
+- [ ] App opens directly at Overview and all demo views are accessible.
+- [ ] State-changing endpoints operate only on synthetic demo data and only when demo actions are enabled.
+- [ ] UI clearly labels approvals, dispatches, receipts and procurement as simulated.
 - [ ] Secrets are not committed.
 - [ ] CORS is configured appropriately.
 - [ ] Inputs are validated.

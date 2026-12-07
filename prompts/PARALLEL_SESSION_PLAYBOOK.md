@@ -1,6 +1,6 @@
-# MediRelay Sentinel — Parallel Session Playbook and Worker Prompts (v2)
+# MediRelay Sentinel — Parallel Session Playbook and Worker Prompts (v4 — accelerated no-login demo)
 
-**Execution goal:** Use Claude Code parallel sessions only where they reduce elapsed time without creating contract drift, duplicated work or unnecessary quota consumption.
+**Execution goal:** Use Claude Code parallel sessions only where they reduce elapsed time without creating contract drift, duplicated work or unnecessary quota consumption. **Product invariant:** no login, accounts, password, JWT, RBAC or protected routes; all views open directly over synthetic demo data.
 
 **Default:** Sonnet 5.5 (or newest Sonnet in `/model`) for lead and implementation workers. High effort for business logic. Opus only for a targeted escalation/review. See `docs/IMPLEMENTATION_PLAN.md`, Sections 17–18.
 
@@ -21,13 +21,49 @@ The lead session must have frozen and committed:
 
 Do not start implementation workers if these are incomplete. Otherwise each model will infer a different architecture and the integration cost will outweigh the parallel benefit.
 
-## 2. How many sessions should be active?
+## 1A. No-login implementation rules
+
+- App opens directly at `/overview`; no login/signup/logout/password-reset/profile pages.
+- Do not build user/roles tables, JWT, password hashing, auth context, protected routes or bearer-token interceptors.
+- Remove existing auth scaffolding without rewriting committed Git history. If auth schema migrations were already applied/committed, use a forward migration to remove unused tables/columns.
+- Facility dropdowns are data filters only, never an identity boundary.
+- Approval/dispatch/receipt controls are labelled simulated and require explicit confirmation. Audit actor is a static `Demo Operator — simulated` label, not a verified person.
+- Backend actions are enabled only for synthetic data under `APP_MODE=demo`; no real integrations or hospital data.
+- Assistant tools are read-only; user must use UI confirmation for state-changing demo operations.
+
+## 1B. Exact current work allocation — start with this wave
+
+The owner reports M0, M1, M2, WA-1 forecasting, M3 read APIs, WA-2 expiry work, M3 frontend shell/login pages and local M3 gates/docs have already been created. Verify rather than assume these are complete.
+
+Start these three sessions only after the lead has inspected the repository, frozen file ownership and confirmed no same-file edits:
+
+### Lead — Sonnet 5.5, High
+
+Own repository audit, current-status map, backend no-login cleanup, auth/RBAC removal, preservation of read APIs, demo-mode mutation guard, shared API/domain contracts, migrations, integration and main-branch release checks.
+
+### Worker A — Sonnet 5.5, High
+
+Review existing WA-1 forecasting and WA-2 expiry/FEFO implementations; do not rewrite them if correct. Inspect exact service/test files, add missing edge-case tests, patch only owned engine/test modules and return test evidence. No frontend, shared schema, migrations, auth code, API routers or root dependency edits.
+
+### Worker B — Sonnet 5.5, Medium
+
+Remove frontend login/signup/protected routes/auth context/token handling/profile menu. Route `/` directly to Overview. Preserve useful existing shell/pages and improve the UI to a professional hospital operations style: cool grey/slate canvas, deep navy-blue sidebar, restrained clinical blue/teal accents, muted risk statuses, clear typography, crisp tables, strong loading/error/empty states, responsive layout and WCAG-oriented keyboard/focus/contrast practices. No backend, shared DTO, root lockfile or database edits.
+
+### Integration order
+
+1. Lead first integrates Worker A's forecasting/FEFO changes and reruns backend tests.
+2. Lead then integrates Worker B's no-login/UI changes and reruns typecheck, lint, unit tests, build and browser smoke test.
+3. Verify there are no auth/JWT/RBAC/users/roles artifacts in active paths or schema.
+4. Confirm the demo dashboard and all read pages load without credentials.
+5. Only then open the next parallel wave.
+
+## 2. How many sessions should be active? — default to a short 3-session burst
 
 | Usage situation | Active sessions | Approach |
 |---|---:|---|
 | Very limited quota | 1 | One Sonnet session; sequential vertical slices |
-| Limited quota (recommended) | 2 | Sonnet lead + one Sonnet worker |
-| Comfortable quota | 3 | Sonnet lead + backend worker + frontend worker for one bounded wave |
+| **Recommended first sprint (if one short burst is affordable)** | **3** | **Sonnet lead + backend-review worker + frontend no-login/UI worker** |
+| Low remaining quota / overlapping work | 2 | Sonnet lead + one Sonnet worker; alternate workstreams |
 | Avoid | 4+ | Too much duplicated context and integration overhead for this hackathon |
 
 Parallel sessions share the same subscription quota or API account spend. They save wall-clock time, not necessarily total tokens. Check `/usage` before and after a wave.
@@ -40,14 +76,14 @@ Check CLI capabilities first:
 claude --help
 ```
 
-Current Claude Code docs show `claude -w <worktree-name>` for a worktree session. Use the syntax available in the installed version.
+Current Claude Code guidance documents `claude --worktree <name>` (some installed versions also support `-w`). Confirm the exact syntax with `claude --help`.
 
 From the repo root:
 
 ```bash
-claude -w backend-core
-# In another terminal, only if usage permits:
-claude -w frontend-core
+claude --worktree backend-review
+# In another terminal, only for the same bounded wave:
+claude --worktree frontend-no-login-ui
 ```
 
 Rules:
@@ -84,7 +120,7 @@ Expected remote: only `refs/heads/main`.
 
 | Owner | Allowed paths | Forbidden / lead-owned paths |
 |---|---|---|
-| Lead | `CLAUDE.md`, `docs/**`, root manifests/lockfiles, shared schemas/types, migrations, auth/core permissions, app bootstrap, integration/release scripts | Do not casually overwrite worker-owned code |
+| Lead | `CLAUDE.md`, `docs/**`, root manifests/lockfiles, shared schemas/types, migrations, demo-mode config/guard, app bootstrap, integration/release scripts | Do not casually overwrite worker-owned code |
 | Worker A — backend | Exact assigned `backend/app/services/**`, `backend/app/algorithms/**`, matching `backend/tests/unit/**` | `frontend/**`, shared contracts, migrations, root manifests, auth/core, unrelated routers |
 | Worker B — frontend | Exact assigned `frontend/src/features/**`, pages/components, frontend tests | `backend/**`, API contract, root package/lockfile, shared types unless explicitly assigned |
 | Worker C — simulation/3D, later wave | `frontend/src/features/digital-twin/**` and assigned simulator view components only | Backend simulation logic, shared network DTO, root dependencies, unrelated pages |
@@ -93,6 +129,114 @@ Expected remote: only `refs/heads/main`.
 One file, one owner at a time. A worker must stop and request lead approval if it needs to change a shared file.
 
 ---
+
+## 4A. Ready-to-paste prompt — Worker A: review WA-1 forecasting and WA-2 expiry/FEFO
+
+```text
+You are Worker A for MediRelay Sentinel. This is an EXISTING-CODE REVIEW AND MINIMAL-FIX task, not a greenfield rewrite.
+
+AUTHORITATIVE SOURCE:
+- docs/IMPLEMENTATION_PLAN.md sections 3, 6.2–6.3, 7.1, 7.2 and 7.3
+- docs/DOMAIN_RULES.md and docs/TEST_PLAN.md if present
+- existing forecast and expiry service modules and their tests
+
+REPORTED STATUS:
+- WA-1 forecasting engine has already been implemented.
+- WA-2 expiry engine has been implemented in a parallel session and is awaiting review/merge.
+Verify this against the repository. Do not assume the report proves correctness.
+
+TASK A — FORECAST REVIEW:
+1. Locate the existing forecast implementation and tests.
+2. Map code to the documented formula, inputs and assumptions.
+3. Check zero demand, missing/incomplete history, confirmed inbound timing, proposed inbound exclusion, negative/invalid quantities, frozen as-of date and risk threshold boundaries.
+4. Check that data-quality/confidence is not invented or misrepresented as model accuracy.
+5. Add only missing tests and make the smallest necessary fixes.
+
+TASK B — EXPIRY / FEFO REVIEW:
+1. Locate the existing expiry/FEFO implementation and worker handoff/commit.
+2. Inspect batch eligibility and FEFO ordering.
+3. Verify demand is allocated across batches once and is not double-counted.
+4. Verify expired, recalled, quarantined, damaged or blocked batches are excluded.
+5. Verify residual quantity at expiry is calculated using projected consumption and date boundaries.
+6. Add missing tests and make the smallest necessary fixes.
+
+OWNERSHIP:
+Allowed: existing forecasting/expiry service files and their directly corresponding unit tests only. First report the exact paths you intend to touch. If actual paths are unclear, ask the lead before editing.
+Forbidden: frontend/**, shared schemas/DTOs, database migrations, auth/RBAC cleanup, API routers, root dependency manifests/lockfiles, app bootstrap and unrelated services.
+
+NON-GOALS:
+- Do not rebuild either engine if it already passes.
+- Do not add ML packages or OR-Tools.
+- Do not change the API/domain contract.
+- Do not hardcode demo dates or magic values without existing configuration.
+- Do not touch login/auth files; the lead owns backend cleanup.
+
+VERIFICATION:
+- Run the narrow tests first, then the relevant backend test suite.
+- Report exact commands, exit codes and test counts.
+- Identify any remaining S0/S1/S2/S3 issue.
+- Do not claim accuracy unless a backtest was actually run.
+
+HANDOFF:
+Return exact changed files, formula/logic checked, edge cases tested, commands/results, known limitations, contract change requests (normally none), local commit hash and confirmation that nothing was pushed/deployed.
+```
+
+## 4B. Ready-to-paste prompt — Worker B: no-login cleanup and professional healthcare UI
+
+```text
+You are Worker B for MediRelay Sentinel. Your task is frontend-only: remove all login experiences and improve the existing application shell/pages. Preserve useful completed work; do not rebuild the frontend from scratch.
+
+AUTHORITATIVE SOURCE:
+- docs/IMPLEMENTATION_PLAN.md sections 10 and 13
+- docs/API_CONTRACT.md and existing TypeScript API types
+- existing frontend routes, shell, components, design tokens and page files
+
+REPORTED STATUS:
+M3 frontend shell and pages exist, including login pages. Verify exact paths first.
+
+TASK 1 — REMOVE LOGIN COMPLETELY:
+- Remove login/signup/logout/password-reset screens and links.
+- Remove auth context/providers/hooks, protected route wrappers, token storage, auth client methods, bearer-token interceptors and profile/avatar/account controls.
+- Route `/` directly to `/overview` (or render Overview at `/`).
+- Keep all demo pages accessible without credentials.
+- Do not add role switching, user selector or pretend authentication.
+
+TASK 2 — PROFESSIONAL HOSPITAL UI:
+Design direction: credible hospital/regional supply operations platform. Not a generic template, not completely white, not colourful/playful, not neon, not glassmorphic.
+- Canvas: cool grey/slate such as #EEF2F4.
+- Surfaces: restrained off-white/grey such as #F8FAFB and #E5ECEF.
+- Sidebar: deep blue-grey/navy such as #172B3A with a restrained active state.
+- Primary action: muted clinical blue such as #2D6B86.
+- Secondary accent: muted teal such as #397D7A.
+- Critical/warning/success: restrained red/amber/green, always with text and/or icon.
+- Typography: Inter or existing readable system font; hierarchy must be consistent.
+- Components: clear aligned tables, compact filters, subtle borders, restrained shadows, 8–10px card radius, consistent spacing.
+- Header: page title, network/date filters if already available, persistent `DEMO MODE · SYNTHETIC DATA` label. No user avatar/profile/login controls.
+
+FUNCTIONAL REQUIREMENTS:
+- Preserve existing useful pages and current API client/types.
+- No invented endpoints or production-looking hardcoded KPIs.
+- Every API-backed page supports loading, error, empty and success states.
+- Make filters work through API query params where endpoints exist.
+- Add clear units/date formats and status text; do not use colour alone.
+- Responsive layout and keyboard navigation.
+- Visible focus states, labelled controls, accessible icon buttons, chart summaries/table alternatives.
+- Keep 2D operational pages conventional and fast. Do not add 3D in this task.
+
+OWNERSHIP:
+Allowed: exact frontend route/shell/theme/page/component files and corresponding frontend tests. First report the exact paths you intend to touch.
+Forbidden: backend/**, shared domain/API contracts, database schema/migrations, root package.json/lockfile, worker A service/test files.
+If a new package is required, send a dependency request to the lead; do not edit root dependency files.
+
+TESTS:
+- App opens from `/` directly to Overview without credentials.
+- Search code/routes for login, signup, protected route, auth provider and token handling; report remaining occurrences and explain any legitimate references.
+- Run frontend lint/typecheck/tests/build.
+- If Playwright is present, add/run a browser smoke test for direct entry and navigation without login.
+
+HANDOFF:
+Exact files changed, route behaviour, design changes, accessibility checks, tests and exit codes, remaining issues and local commit hash. Confirm no backend files, shared contract files, package manifests or remote pushes were touched.
+```
 
 ## 5. Worker A — Backend domain engines (Sonnet 5.5, High)
 
@@ -120,7 +264,7 @@ Forbidden:
 - frontend/**
 - docs/API_CONTRACT.md and docs/DOMAIN_RULES.md
 - migrations/**, shared models/schemas, root requirements/lockfiles
-- auth/security/core files
+- demo-mode/config/core files
 - any other worker-owned service
 
 IMPLEMENTATION RULES:
@@ -188,7 +332,7 @@ Forbidden:
 - backend/**
 - docs/DOMAIN_RULES.md or docs/API_CONTRACT.md
 - root package manifest or lockfile
-- authentication enforcement or shared DTOs unless explicitly assigned
+- demo-mode guardrails or shared DTOs unless explicitly assigned
 - other frontend feature owned by another worker
 
 VISUAL DIRECTION:
@@ -210,7 +354,7 @@ FUNCTIONAL REQUIREMENTS:
 7. Every data page must support loading, empty, error, stale-data and success states.
 8. Filters must change query parameters and displayed results.
 9. Every KPI/alert must navigate to meaningful filtered details.
-10. Confirmation is required for consequential approve/reject actions; backend remains authoritative for permission and validation.
+10. Confirmation is required for consequential approve/reject actions; backend remains authoritative for demo-mode validation, domain constraints and transaction safety; no identity-based permission is claimed.
 11. Use semantic HTML, labels, keyboard navigation, visible focus and accessible status text.
 12. Charts require accessible summaries or tabular alternatives.
 13. No icon-only button without an accessible name.
@@ -294,7 +438,7 @@ DO NOT EDIT CODE. DO NOT EXPAND SCOPE. Skip style preferences unless they affect
 Check only evidence-backed issues:
 - missing requirement or acceptance criterion;
 - incorrect calculation or boundary case;
-- security/permission bypass;
+- security/demo-mode boundary bypass;
 - data-integrity or concurrency defect;
 - mock/hardcoded data shown as live;
 - missing test for stated behaviour;
@@ -371,6 +515,18 @@ Do not claim tests passed. The lead will implement/verify the fix.
 ```
 
 ---
+
+## 10A. Model, effort and severity rules
+
+- Main lead: newest Sonnet available (Sonnet 5.5 if listed), Medium normally and High for schema/domain/integration/no-login boundary.
+- Worker A backend algorithms: Sonnet High.
+- Worker B frontend/UI: Sonnet Medium; High only for complex interactions or integration defects.
+- Worker C 3D/Crisis Lab (later, after DTO freeze): Sonnet Medium.
+- QA reviewer: fresh Sonnet Medium/High, read-only.
+- Haiku: optional low-risk mechanical documentation/link checks only.
+- Opus: one targeted High-effort review only for unresolved S0/S1 algorithm, security, data integrity or concurrency defects after one precise correction cycle. Do not assign Opus to every worker.
+
+Severity levels: S0 blocker (stop merge/release), S1 critical (must fix before milestone acceptance), S2 major (must fix before feature completion), S3 minor (polish). Product priority P0/P1/P2 and model effort Low/Medium/High are separate labels.
 
 ## 11. Standard worker task ticket
 
