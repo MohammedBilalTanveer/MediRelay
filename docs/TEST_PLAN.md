@@ -1,0 +1,85 @@
+# MediRelay Sentinel — Test Plan (v1.0, 2026-12-07)
+
+Testing is a release gate (plan §15). Never report a command as passing unless it ran; record exact command + exit code.
+
+## 1. Exact commands
+
+Windows paths shown (`.venv/Scripts/python`); on macOS/Linux use `.venv/bin/python`. Run from the folder named in each heading.
+
+### Repository root
+| Purpose | Command |
+|---|---|
+| Start database | `docker compose up -d db` (Docker Desktop must be running; host port 5433) |
+| Submission/size check | `bash scripts/verify_submission.sh` |
+
+### `backend/`
+| Purpose | Command |
+|---|---|
+| Create venv (once) | `python -m venv .venv` |
+| Install | `.venv/Scripts/python -m pip install -r requirements-dev.txt` |
+| Unit tests (no DB) | `.venv/Scripts/python -m pytest tests/unit -q` |
+| Integration tests (needs `db`) | `.venv/Scripts/python -m pytest tests/integration -q` |
+| All tests | `.venv/Scripts/python -m pytest -q` |
+| Lint | `.venv/Scripts/python -m ruff check .` |
+| Format check | `.venv/Scripts/python -m ruff format --check .` |
+| Type check | `.venv/Scripts/python -m mypy app` |
+| Migrate | `.venv/Scripts/python -m alembic upgrade head` |
+| Seed demo data (M2) | `.venv/Scripts/python -m scripts.seed_demo_data` |
+| Run API | `.venv/Scripts/python -m uvicorn app.main:app --reload --port 8000` |
+
+Integration tests use `TEST_DATABASE_URL` (default `postgresql+psycopg://medirelay:medirelay@localhost:5433/medirelay_test`); the fixture creates/drops the schema. If the DB is unreachable, integration tests are **skipped with an explicit reason**, never silently passed — and a skipped run is reported as "not run".
+
+### `frontend/`
+| Purpose | Command |
+|---|---|
+| Install | `npm ci` |
+| Type check | `npm run typecheck` |
+| Lint | `npm run lint` |
+| Unit/component tests | `npm run test` (Vitest, single run) |
+| Build | `npm run build` |
+| E2E (M11, needs backend + seeded DB) | `npm run e2e` (Playwright) |
+
+## 2. Required edge-case matrix (master prompt §12 + plan §15)
+
+| # | Case | Rule IDs | Test location (planned) |
+|---|---|---|---|
+| 1 | Zero usable stock | Q4, S5 | `tests/unit/test_forecasting.py` |
+| 2 | Zero demand (sufficient history) | F6, S1, E4 | `test_demand.py`, `test_forecasting.py`, `test_expiry.py` |
+| 3 | Missing / insufficient history (not treated as zero) | F2, F5, F6, S5 | `test_demand.py` |
+| 4 | Imputed and duplicate observations | F3, F4 | `test_demand.py` |
+| 5 | Inbound before vs after projected stockout; overdue inbound | Q9, Q12, S2 | `test_projection.py`, `test_forecasting.py` |
+| 6 | Proposed / approved-not-dispatched inbound not counted | Q10, Q11, PR7 | `test_forecasting.py`, `test_procurement.py` |
+| 7 | FEFO across ≥2 batches, no double counting | §6, P4 | `test_projection.py` |
+| 8 | Expired batch (incl. expiry date = as_of) | B1, E3 | `test_projection.py`, `test_expiry.py` |
+| 9 | Recalled / quarantined / damaged batch excluded everywhere | B5 | `test_expiry.py`, `test_redistribution.py`, integration recall flow |
+| 10 | Donor protected-stock breach; no double-subtracted reservations | Q6, Q7, R4.6, R4.10 | `test_redistribution.py` |
+| 11 | Batch expires before arrival + receiving buffer | B4, R4.7 | `test_redistribution.py` |
+| 12 | Recipient cannot absorb before expiry | R4.9 | `test_redistribution.py` |
+| 13 | Late transport → non-preventive / beyond horizon | R4.8, R5 | `test_redistribution.py` |
+| 14 | Cold chain unsupported; route missing/unavailable; donor closed | R4.1–R4.4 | `test_redistribution.py` |
+| 15 | Medicine presentation mismatch | M3 | `test_transfer_create.py` (integration) |
+| 16 | Multi-donor totals never exceed availability | ST1, ST3 | `test_strategies.py` |
+| 17 | Lead time unknown | Q6, S3, PR1 | `test_forecasting.py`, `test_procurement.py` |
+| 18 | Supplier pack size + MOQ rounding; no supplier data | PR8 | `test_procurement.py` |
+| 19 | Procurement does not double-count stock/inbound; expiry loss added | PR4–PR6 | `test_procurement.py` |
+| 20 | Invalid state transitions; repeated transition | T1, PW1 | `tests/integration/test_transfer_workflow.py` |
+| 21 | Approval creates reservations exactly once; reject/cancel releases | T3–T5, T8 | `test_transfer_workflow.py` |
+| 22 | Unauthorised approval; self-approval; facility scope | §2 matrix, T3 | `tests/integration/test_permissions.py` |
+| 23 | Concurrent approvals cannot over-allocate (real PostgreSQL, two sessions) | T3, T8 | `tests/integration/test_concurrency.py` |
+| 24 | Dispatch/receipt update ledger exactly once; batch identity preserved | T6, T7, I1, I2 | `test_transfer_workflow.py` |
+| 25 | Scenario deterministic + live inventory unchanged | SC6 | `test_scenario.py`, `tests/integration/test_simulations.py` |
+| 26 | Missing LLM key → fallback mode, app works | Plan §12.4 | `tests/integration/test_assistant.py` |
+| 27 | Assistant cannot call a non-allowlisted/mutating tool; prompt injection | Plan §12 | `test_assistant.py` |
+| 28 | Seed reconciles: on_hand = Σ movements, reserved = Σ active reservations | I2, T8 | `tests/integration/test_seed_integrity.py` |
+
+## 3. API integration tests (M3+)
+Status codes and schemas for every mounted route; 401 without token; 403 by role/scope; 404 unknown IDs; 422 invalid filters/bodies; error shape conformance; pagination bounds.
+
+## 4. Frontend tests (M3+)
+Loading/empty/error/stale/success states per data page; filters change query params and fetched results; tables render backend values verbatim; forms show associated validation errors; consequential actions require confirmation; assistant shows evidence and provider-unavailable fallback; scenario page shows "simulation only" label; 3D fallback without WebGL; keyboard navigation and accessible names.
+
+## 5. E2E (Playwright, M11)
+1. Coordinator login → dashboard → critical forecast → recommendation. 2. Redistribution → compare candidates → create proposal. 3. Approver → review → approve → reservation + audit visible. 4. Dispatch + receive (simulated) → donor/recipient inventory updated. 5. Demand-surge scenario → comparison → live inventory unchanged. 6. Recall batch → removed from usable/transferable views.
+
+## 6. Milestone quality gate
+Backend tests, frontend tests, typecheck, lint/format pass; app starts with documented commands; no hard-coded operational metrics; no unhandled console errors; no secrets; size check passes (final release).

@@ -1,0 +1,48 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node / frontend
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+playwright-report/
+test-results/
+blob-report/
+*.tsbuildinfo
+
+# Data / dumps / large binaries (asset policy D-024)
+*.sql.gz
+*.dump
+*.sqlite
+*.db
+*.mp4
+*.mov
+*.zip
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Claude local settings
+.claude/settings.local.json
