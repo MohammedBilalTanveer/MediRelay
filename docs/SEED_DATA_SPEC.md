@@ -30,7 +30,7 @@ AMX-500-CAP amoxicillin 500 mg capsule · AMX-250-SUS amoxicillin 250 mg/5 mL su
 
 **Routes:** directed routes between all 7 facilities (42), 1–3 transit days from synthetic `distance_km`, cold-chain capable except routes touching NV-CHC05; **NV-DH02 → NV-CHC05** is `unavailable` (D-035).
 
-**Users (password from `DEMO_USER_PASSWORD`, emails on reserved `.test` TLD):** `coordinator@medirelay.test` (regional_coordinator) · `approver@medirelay.test` (approver) · `admin@medirelay.test` (admin) · `pharmacist.riverside@medirelay.test` (facility_pharmacist, NV-CHC04) · `pharmacist.eastbrook@medirelay.test` (facility_pharmacist, NV-DH02).
+**Attribution (no users, D-044):** seeded history uses `actor_type=seed` with the label `Seed history — simulated`; the loader's own audit row uses `actor_type=system` (`System`); seeded transfers have `created_source=seed`.
 
 **Consumption:** 90 days (`D-90 … D-1`) per seeded pair; base daily rate × deterministic ±15 % noise, integers ≥ 0; specific pairs override this (below).
 

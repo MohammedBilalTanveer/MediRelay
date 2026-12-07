@@ -46,3 +46,18 @@ Next action:
 - Tests run: worker reported unit suite 144 passed, ruff, mypy; lead re-ran the unit suite on `main` after the merge (144 passed) and the full M2 gate
 - Parallelism worth it? Yes: disjoint files, zero merge conflicts, and the lead used the merged engine to pin seed outcomes in the same milestone
 - Next action: M3 auth/RBAC + read APIs + app shell
+
+### 2026-12-07 — Wave 2/3: M3 read APIs, v4 no-login pivot, WA-2, WA-R1, WB-1
+- Model(s): lead Opus 5.5 (session model); workers Sonnet (subagents, isolated git worktrees)
+- Active sessions: up to 3 (lead + Worker A + Worker B)
+- Task IDs: M3, WA-2, v4 no-login correction (D-044), M4 API, WA-R1, WB-1, M5 API
+- Usage before/after: not recorded
+- Files integrated: WA-2 `algorithms/expiry.py` (cd8dfc6); WA-R1 rounding fix (9492ca0, cherry-picked); WB-1 facilities/inventory pages (e8cc1e3); lead: migration `0003_remove_auth`, forecast/expiry/dashboard APIs, frontend contract types
+- Tests run: backend 272 passed + ruff/format/mypy clean on `main` after M5 API (d981ab2)
+- Parallelism worth it? Yes for WA-R1/WB-1 (disjoint files). Worker B needed a mid-task redirect when the no-login decision landed.
+- Next action: Wave 4 (backend-worker M6 read APIs ∥ frontend-worker no-login shell + Overview/Forecasts/Expiry UI)
+
+### 2026-12-07 — Wave 4: backend-worker ∥ frontend-worker (in progress)
+- Model(s): lead Opus 5.5 (session model); `backend-worker` and `frontend-worker` Sonnet subagents in isolated worktrees. Claude Code Agent Teams (experimental) is not available in this desktop session, so isolated-worktree subagents were used instead.
+- Active sessions: 3 (lead + 2 workers)
+- Task IDs: M6 read side (backend-worker); no-login shell, Overview, Stockout Forecasts, Expiry pages (frontend-worker); docs cleanup (lead)

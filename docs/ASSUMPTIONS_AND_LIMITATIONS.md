@@ -17,7 +17,7 @@
 
 ## Product limitations
 - Prototype decision support only — not an EMR, clinical decision system, ERP or live dispatch system. Dispatch, receipt and ordering are **simulated** state changes.
-- Demo authentication: HS256 JWT held in `sessionStorage` (exposed to XSS if the frontend were compromised); in-memory rate limiting resets on restart; no MFA, password reset or user management UI.
+- No login (D-044): anyone who can reach the app can read the synthetic data and, in `APP_MODE=demo`, perform simulated actions. Approvals are simulated operator actions labelled `Demo Operator — simulated`, not verified identity authorisations. This is acceptable only because every record is synthetic; it is not a model for a real deployment. In-memory rate limiting resets on restart.
 - No claim of healthcare regulatory compliance, WCAG certification or production readiness.
 - No forecast accuracy figure is claimed unless produced by the P1 backtesting module, and then only for the synthetic dataset.
 - The AI Copilot (M10) is optional; when no provider key is configured the deterministic fallback is used and labelled.

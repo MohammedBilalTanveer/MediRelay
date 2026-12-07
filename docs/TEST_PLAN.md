@@ -74,13 +74,13 @@ Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.
 | 28 | Seed reconciles: on_hand = Σ movements, reserved = Σ active reservations | I2, T8 | `tests/integration/test_seed_scenarios.py`, `tests/unit/test_seed_builder.py` |
 
 ## 3. API integration tests (M3+)
-Status codes and schemas for every mounted route; 401 without token; 403 by role/scope; 404 unknown IDs; 422 invalid filters/bodies; error shape conformance; pagination bounds.
+Status codes and schemas for every mounted route; no credentials needed for any read; auth routes absent (404); 403 `DEMO_ACTIONS_DISABLED` for state changes when `APP_MODE=readonly`; 404 unknown IDs; 422 invalid filters/bodies; error shape conformance; pagination bounds.
 
 ## 4. Frontend tests (M3+)
 Loading/empty/error/stale/success states per data page; filters change query params and fetched results; tables render backend values verbatim; forms show associated validation errors; consequential actions require confirmation; assistant shows evidence and provider-unavailable fallback; scenario page shows "simulation only" label; 3D fallback without WebGL; keyboard navigation and accessible names.
 
 ## 5. E2E (Playwright, M11)
-1. Coordinator login → dashboard → critical forecast → recommendation. 2. Redistribution → compare candidates → create proposal. 3. Approver → review → approve → reservation + audit visible. 4. Dispatch + receive (simulated) → donor/recipient inventory updated. 5. Demand-surge scenario → comparison → live inventory unchanged. 6. Recall batch → removed from usable/transferable views.
+1. Open `/` → Overview loads directly (no login) → critical forecast → recommendation. 2. Redistribution → compare candidates → create proposal. 3. Review → simulated approve (Demo Operator) → reservation + audit visible. 4. Dispatch + receive (simulated) → donor/recipient inventory updated. 5. Demand-surge scenario → comparison → live inventory unchanged. 6. Recall batch → removed from usable/transferable views.
 
 ## 6. Milestone quality gate
 Backend tests, frontend tests, typecheck, lint/format pass; app starts with documented commands; no hard-coded operational metrics; no unhandled console errors; no secrets; size check passes (final release).

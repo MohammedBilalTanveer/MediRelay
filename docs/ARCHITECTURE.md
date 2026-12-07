@@ -40,7 +40,7 @@ backend/
 │   ├── assistant/            # M10: adapter.py, tools.py (allowlist), fallback.py
 │   └── api/v1/               # thin routers: validate, authorise, delegate, serialise
 ├── app/seed/                # catalog.py, scenarios.py, builder.py (pure plan), loader.py (write + validate)
-├── scripts/seed_demo_data.py # CLI; refuses unless DEMO_MODE=true and DEMO_USER_PASSWORD >= 12 chars
+├── scripts/seed_demo_data.py # CLI; refuses unless APP_MODE=demo and APP_ENV != production
 └── tests/
     ├── unit/                 # pure algorithm tests — no DB
     ├── integration/          # API + DB tests against real PostgreSQL (medirelay_test)
@@ -64,7 +64,7 @@ api/v1 ──▶ services ──▶ algorithms (pure)
 - **Policy:** frozen dataclass `algorithms/types.Policy` with `DOMAIN_RULES.md` §19 defaults; `core/policy.py` provides `DEFAULT_POLICY`, the dependency and the serialiser used for every analytics `meta.policy` (D-031).
 - **Feature registry:** `core/features.py` lists implemented algorithm versions and scenario types; `/meta` reports only these (D-032).
 - **Errors:** domain exceptions (`NotFound`, `Forbidden`, `InvalidStateTransition`, `RevalidationFailed`, …) mapped to the contract error shape in one handler. Unexpected errors → generic 500, details logged server-side only.
-- **Security:** Argon2id (`argon2-cffi`), HS256 JWT (`PyJWT`) 60-min tokens, CORS allowlist from `CORS_ORIGINS`, body-size limit middleware (1 MB), in-memory login/assistant rate limiting.
+- **Demo boundary (no login, D-044):** there is no authentication, user table, JWT or RBAC. Every read is public demo data; every state change depends on `require_demo_actions` (`core/demo.py`) and returns 403 `DEMO_ACTIONS_DISABLED` unless `APP_MODE=demo`. Attribution is a static label (`Demo Operator — simulated`, `Seed history — simulated`, `System`), never a verified identity. CORS allowlist from `CORS_ORIGINS`, body-size limit middleware (1 MB), in-memory per-IP assistant rate limiting.
 - **Concurrency:** approval/dispatch/cancel use `SELECT … FOR UPDATE` on the transfer row then batch rows ordered by id; `SET LOCAL lock_timeout`. DB check constraints are the last line of defence.
 
 ## 2. Frontend (`frontend/`)
@@ -94,28 +94,26 @@ frontend/src/
 
 ## 3. Data model (PostgreSQL 17, Alembic)
 
-UUID primary keys, `created_at`/`updated_at` timestamptz where relevant, integer quantities with `CHECK (>= 0)`, enum values via `CHECK` constraints. Columns marked ➕ are additions to plan §6 (see `DECISIONS.md` D-009, D-018).
+UUID primary keys, `created_at`/`updated_at` timestamptz where relevant, integer quantities with `CHECK (>= 0)`, enum values via `CHECK` constraints. Columns marked ➕ are additions to plan §6 (see `DECISIONS.md` D-009, D-018). Users/roles were dropped by the forward migration `0003_remove_auth` (D-044); earlier migrations are unchanged.
 
 | Table | Key columns / constraints |
 |---|---|
-| `roles` | `code` UNIQUE (role enum), `name` |
-| `users` | `email` UNIQUE (lower-cased), `password_hash`, `display_name`, `role_id` FK, `facility_id` FK NULL, `is_active` |
 | `facilities` | `code` UNIQUE, `name`, `facility_type`, `region`, `latitude`, `longitude`, `priority_tier` (1–3), ➕`has_cold_chain_storage` bool, `status` |
 | `medicines` | `code` UNIQUE, `name`, `active_ingredient`, `strength`, `dosage_form`, `route`, `base_unit`, `units_per_pack` NULL, `storage_requirement`, `is_active` |
 | `inventory_batches` | `facility_id`, `medicine_id`, `batch_number`, `manufactured_on` NULL, `expires_on` NOT NULL, `on_hand_quantity`, `reserved_quantity`, `status`, `storage_condition_status`, `source_reference`; UNIQUE(`facility_id`,`medicine_id`,`batch_number`); CHECK `reserved_quantity <= on_hand_quantity` |
-| ➕`inventory_movements` | `inventory_batch_id`, `movement_type`, `quantity_delta` (≠ 0 except opening 0 allowed), `reference_type`, `reference_id`, `actor_user_id` NULL, `business_date`, `created_at` |
+| ➕`inventory_movements` | `inventory_batch_id`, `movement_type`, `quantity_delta` (≠ 0 except opening 0 allowed), `reference_type`, `reference_id`, `actor_label` NULL, `business_date`, `created_at` |
 | `consumption_records` | `facility_id`, `medicine_id`, `consumption_date`, `quantity_consumed` NULL when missing, `data_status`, `source_type`; UNIQUE(`facility_id`,`medicine_id`,`consumption_date`); CHECK quantity NOT NULL unless `missing` |
 | `suppliers` | `code` UNIQUE, `name`, `status` |
 | `supplier_lead_times` | `supplier_id`, `facility_id`, `medicine_id`, `lead_time_days` (>0), `minimum_order_quantity` NULL, `pack_size` NULL (>0), `effective_from`, `effective_to` NULL |
 | `incoming_shipments` | `supplier_id`, `facility_id`, `medicine_id`, `quantity`, `expected_arrival_date`, `status`, `reference_code` UNIQUE, ➕`procurement_proposal_id` NULL |
 | ➕`transport_routes` | `from_facility_id`, `to_facility_id`, `transit_days` (≥0), `distance_km` NULL, `cold_chain_capable`, `status`, `is_synthetic` default true; UNIQUE(from,to); CHECK from ≠ to |
-| `transfer_proposals` | `proposal_code` UNIQUE, donor/recipient FKs, `medicine_id`, `route_id` ➕, `status`, `proposed_quantity`, `estimated_transport_days`, `proposed_arrival_date`, ➕`expected_arrival_date` NULL, `decision_summary`, ➕`evidence` JSONB, ➕`notes`, `algorithm_version`, `created_by`, `reviewed_by`, ➕`dispatched_at`, ➕`received_at`, timestamps |
+| `transfer_proposals` | `proposal_code` UNIQUE, donor/recipient FKs, `medicine_id`, `route_id` ➕, `status`, `proposed_quantity`, `estimated_transport_days`, `proposed_arrival_date`, ➕`expected_arrival_date` NULL, `decision_summary`, ➕`evidence` JSONB, ➕`notes`, `algorithm_version`, `created_source`, `reviewed_by_label` NULL, ➕`dispatched_at`, ➕`received_at`, timestamps |
 | `transfer_items` | `transfer_proposal_id`, `inventory_batch_id`, `quantity` (>0), `expiry_date_at_proposal`; UNIQUE(proposal, batch) |
 | `stock_reservations` | `inventory_batch_id`, `transfer_proposal_id`, `quantity` (>0), `status`, `created_at`, `released_at`; partial UNIQUE(proposal, batch) WHERE status='active' |
-| `procurement_proposals` | `proposal_code` UNIQUE, `facility_id`, `medicine_id`, ➕`requested_quantity`, `recommended_quantity` NULL, `supplier_id` NULL, `estimated_lead_time_days` NULL, `status`, `reason_summary`, ➕`evidence` JSONB, `created_by`, `reviewed_by`, timestamps |
-| `scenario_runs` | `name`, `scenario_type` (first event type) , `input_parameters` JSONB, `baseline_snapshot` JSONB (compact), ➕`snapshot_sha256`, `simulation_results` JSONB, `algorithm_version`, `created_by`, `created_at` |
+| `procurement_proposals` | `proposal_code` UNIQUE, `facility_id`, `medicine_id`, ➕`requested_quantity`, `recommended_quantity` NULL, `supplier_id` NULL, `estimated_lead_time_days` NULL, `status`, `reason_summary`, ➕`evidence` JSONB, `created_source`, `reviewed_by_label` NULL, timestamps |
+| `scenario_runs` | `name`, `scenario_type` (first event type) , `input_parameters` JSONB, `baseline_snapshot` JSONB (compact), ➕`snapshot_sha256`, `simulation_results` JSONB, `algorithm_version`, `created_source`, `created_at` |
 | `forecasts` | Cache table, P1 backtesting only; P0 computes forecasts on request (no stale cache). |
-| `audit_logs` | `actor_user_id` NULL, `action`, `entity_type`, `entity_id`, `before_state` JSONB, `after_state` JSONB, `reason`, `created_at` — insert-only (DB trigger rejects UPDATE/DELETE, D-037) |
+| `audit_logs` | `actor_type` (demo_operator/system/seed), `actor_label`, `action`, `entity_type`, `entity_id`, `before_state` JSONB, `after_state` JSONB, `reason`, `created_at` — insert-only (DB trigger rejects UPDATE/DELETE, D-037) |
 
 Indexes (plan §6.2): `inventory_batches(facility_id, medicine_id)`, `inventory_batches(expires_on)`, `consumption_records(facility_id, medicine_id, consumption_date)`, `incoming_shipments(facility_id, medicine_id, expected_arrival_date, status)`, `transfer_proposals(status, created_at)`, `audit_logs(entity_type, entity_id, created_at)`, `inventory_movements(inventory_batch_id, created_at)`.
 
