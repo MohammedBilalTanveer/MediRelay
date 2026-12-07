@@ -88,7 +88,9 @@ def run(
     return recommend_procurement(
         as_of=D,
         batches=batches if batches is not None else [batch("a", 100, 300)],
-        consumption=consumption if consumption is not None else (demand(rate) if rate is not None else []),
+        consumption=consumption
+        if consumption is not None
+        else (demand(rate) if rate is not None else []),
         inbound=inbound or [],
         supplier_options=options if options is not None else [supplier()],
         policy=Policy(),
@@ -146,7 +148,9 @@ def test_moq_does_not_force_an_order_when_no_net_requirement() -> None:
 
 
 def test_supplier_selection_uses_minimum_lead_time_then_code() -> None:
-    r = run(options=[supplier(14, code="SUP-A"), supplier(10, code="SUP-C"), supplier(10, code="SUP-B")])
+    r = run(
+        options=[supplier(14, code="SUP-A"), supplier(10, code="SUP-C"), supplier(10, code="SUP-B")]
+    )
     assert r.supplier is not None and r.supplier.supplier_code == "SUP-B"
     assert r.lead_time_days == 10
     inactive = SupplierOption("x", "SUP-X", False, 2, day(-5))

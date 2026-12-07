@@ -147,7 +147,7 @@ def only(result: RedistributionResult) -> DonorCandidate:
     return result.candidates[0]
 
 
-# --- baseline arithmetic ---------------------------------------------------------------------
+# --- baseline arithmetic ----------------------------------------------------------------------
 
 
 def test_recipient_gap_and_feasible_candidate_hand_calculation() -> None:
@@ -205,11 +205,12 @@ def test_fully_reserved_donor_is_rejected_with_stock_already_reserved() -> None:
     assert c.transfer_quantity == 0
 
 
-# --- batch eligibility ---------------------------------------------------------------------
+# --- batch eligibility ------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    "status", [BatchStatus.RECALLED, BatchStatus.QUARANTINED, BatchStatus.DAMAGED, BatchStatus.BLOCKED]
+    "status",
+    [BatchStatus.RECALLED, BatchStatus.QUARANTINED, BatchStatus.DAMAGED, BatchStatus.BLOCKED],
 )
 def test_non_available_batches_are_never_transferred(status: BatchStatus) -> None:
     bad = batch("bad", 5000, 200, status=status)
@@ -248,7 +249,7 @@ def test_batch_expiring_before_arrival_plus_buffer_is_rejected() -> None:
     assert ok.status is CandidateStatus.FEASIBLE
 
 
-# --- FEFO / absorbable ----------------------------------------------------------------------
+# --- FEFO / absorbable ------------------------------------------------------------------------
 
 
 def test_fefo_allocation_does_not_double_count_recipient_demand() -> None:
@@ -273,7 +274,7 @@ def test_recipient_must_consume_before_expiry_else_rejected() -> None:
     assert c.transfer_quantity == 0
 
 
-# --- inbound: only confirmed counts ------------------------------------------------------------
+# --- inbound: only confirmed counts -----------------------------------------------------------
 
 
 def _shipment(status: ShipmentStatus, qty: int, arrival: int) -> InboundEvent:
@@ -329,7 +330,7 @@ def test_confirmed_and_in_transit_inbound_closes_the_gap() -> None:
     assert in_transit.recipient.recipient_gap == 300 - 100
 
 
-# --- unknown / zero / limited data -----------------------------------------------------------------
+# --- unknown / zero / limited data ------------------------------------------------------------
 
 
 def test_unknown_recipient_demand_gives_no_candidates_and_no_fake_stockout() -> None:
@@ -348,7 +349,9 @@ def test_zero_recipient_demand_is_not_a_division_error() -> None:
     assert result.recipient.recipient_gap == 0
     assert result.recipient.projected_stockout_date is None
     assert result.candidates == ()
-    assert R.NO_RECIPIENT_GAP in result.reason_codes and R.ZERO_OBSERVED_DEMAND in result.reason_codes
+    assert (
+        R.NO_RECIPIENT_GAP in result.reason_codes and R.ZERO_OBSERVED_DEMAND in result.reason_codes
+    )
 
 
 def test_zero_stock_recipient_with_demand_has_gap() -> None:
@@ -393,13 +396,15 @@ def test_limited_history_is_reported_as_limited_not_sufficient() -> None:
 def test_unverified_presentation_is_excluded() -> None:
     result = run(
         [donor("DON", [batch("a", 200, 200)])],
-        medicine=MedicineInfo("m", StorageRequirement.ROOM_TEMPERATURE, presentation_verified=False),
+        medicine=MedicineInfo(
+            "m", StorageRequirement.ROOM_TEMPERATURE, presentation_verified=False
+        ),
     )
     assert result.candidates == ()
     assert R.DATA_INSUFFICIENT in result.reason_codes
 
 
-# --- donor facility / route / storage checks -----------------------------------------------------
+# --- donor facility / route / storage checks --------------------------------------------------
 
 
 def test_closed_donor_route_and_storage_failures_list_every_code() -> None:
@@ -448,11 +453,11 @@ def test_unknown_donor_lead_time_uses_policy_fallback_with_warning() -> None:
     assert R.LEAD_TIME_UNKNOWN in {w.code for w in c.warnings}
 
 
-# --- donor post-transfer safety (R4.10) and expiry rescue ----------------------------------------
+# --- donor post-transfer safety (R4.10) and expiry rescue -------------------------------------
 
 
 def test_donor_safety_binary_search_reduces_quantity() -> None:
-    # Donor rate 5, W = 17, protected 85. Batch a (100) expires D+9: usable but not transfer-eligible,
+    # Donor rate 5, W = 17, protected 85. Batch a (100) expires D+9: usable, not transfer-eligible,
     # and 55 of it expire unused. Batch b = 85. Surplus 100 would allow taking all 85 of b, which
     # would leave unmet demand after a expires; only 45 may leave (b must still cover 8 days * 5).
     don = donor("DON", [batch("a", 100, 9), batch("b", 85, 300)], rate=5)
@@ -473,7 +478,7 @@ def test_units_rescued_from_expiry_counts_donor_residual_removed() -> None:
     assert {b.batch_id: b.quantity for b in c.batches} == {"a": 100}
 
 
-# --- ranking ---------------------------------------------------------------------------------------
+# --- ranking ----------------------------------------------------------------------------------
 
 
 def test_ranking_is_r7_and_rejected_candidates_come_last() -> None:
@@ -506,7 +511,7 @@ def test_horizon_bounds_are_validated() -> None:
         run([], horizon=91)
 
 
-# --- R8 recipient search for one batch ---------------------------------------------------------------
+# --- R8 recipient search for one batch --------------------------------------------------------
 
 
 def test_recipient_options_are_restricted_to_the_single_batch() -> None:
@@ -521,7 +526,13 @@ def test_recipient_options_are_restricted_to_the_single_batch() -> None:
         donor_data=don.data,
         batch_id="a",
         medicine=MED,
-        recipients=[unknown, satisfied, cold_blind, needy, RecipientInput(don.facility, None, don.data)],
+        recipients=[
+            unknown,
+            satisfied,
+            cold_blind,
+            needy,
+            RecipientInput(don.facility, None, don.data),
+        ],
         policy=POLICY,
     )
     by = {c.recipient.code: c for c in result.candidates}
