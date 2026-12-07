@@ -16,6 +16,7 @@ from app.api.v1 import (
     network,
     procurement,
     redistribution,
+    simulations,
     transfers,
 )
 
@@ -34,3 +35,4 @@ api_router.include_router(anomalies.router)
 api_router.include_router(transfers.router)
 api_router.include_router(audit.router)
 api_router.include_router(demo.router)
+api_router.include_router(simulations.router)

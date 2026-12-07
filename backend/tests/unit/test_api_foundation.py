@@ -76,8 +76,14 @@ def test_meta_reports_fixed_business_date_and_no_unbuilt_features(client: TestCl
     assert body["app_mode"] == "demo"
     assert body["demo_actions_enabled"] is True
     assert body["ai_provider_status"] == "not_configured"
-    # Nothing is advertised before it is implemented (plan §9.2).
-    assert body["supported_scenario_types"] == []
+    # Only implemented capabilities are advertised (plan §9.2).
+    assert body["supported_scenario_types"] == [
+        "demand_surge",
+        "supplier_delay",
+        "facility_outage",
+        "batch_recall",
+        "route_disruption",
+    ]
     assert body["algorithm_versions"] == {
         "projection": "projection-1.0.0",
         "stockout_forecast": "forecast-baseline-1.0.0",
@@ -88,6 +94,7 @@ def test_meta_reports_fixed_business_date_and_no_unbuilt_features(client: TestCl
         "backtest": "backtest-rolling-1.0.0",
         "equity": "equity-diagnostic-1.0.0",
         "strategy": "strategy-baseline-1.0.0",
+        "scenario": "scenario-1.0.0",
     }
     assert "synthetic" in body["data_notice"]
 
