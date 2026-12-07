@@ -59,6 +59,11 @@ class DashboardKpis(ApiModel):
     pending_transfer_approvals: int
     pending_procurement_approvals: int
     transfers_in_transit: int
+    # D-058: period-scoped KPIs (upgrade U2)
+    window_days: int
+    approved_transfers_in_window: int
+    demand_anomalies_in_window: int
+    procurement_actions: int
 
 
 class FacilityHealth(ApiModel):

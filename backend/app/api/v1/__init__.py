@@ -6,6 +6,7 @@ from app.api.v1 import (
     anomalies,
     assistant,
     audit,
+    consumption,
     dashboard,
     demo,
     expiry,
@@ -29,6 +30,7 @@ api_router.include_router(inventory.router)
 api_router.include_router(forecasts.router)
 api_router.include_router(expiry.router)
 api_router.include_router(dashboard.router)
+api_router.include_router(consumption.router)
 api_router.include_router(redistribution.router)
 api_router.include_router(procurement.router)
 api_router.include_router(network.router)

@@ -23,6 +23,7 @@ class AlgorithmVersion(StrEnum):
     BACKTEST = "backtest-rolling-1.0.0"
     EQUITY = "equity-diagnostic-1.0.0"
     ASSISTANT = "assistant-1.0.0"
+    CONSUMPTION_TREND = "consumption-trend-1.0.0"
 
 
 class ActorType(StrEnum):

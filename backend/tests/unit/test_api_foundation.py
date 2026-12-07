@@ -96,6 +96,7 @@ def test_meta_reports_fixed_business_date_and_no_unbuilt_features(client: TestCl
         "strategy": "strategy-baseline-1.0.0",
         "scenario": "scenario-1.0.0",
         "assistant": "assistant-1.0.0",
+        "consumption_trend": "consumption-trend-1.0.0",
     }
     assert "synthetic" in body["data_notice"]
 
