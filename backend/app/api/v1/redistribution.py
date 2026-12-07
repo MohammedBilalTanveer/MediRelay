@@ -8,7 +8,12 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from app.api.deps import ClockDep, DbSession, PolicyDep
-from app.schemas.redistribution import RecipientOptions, RedistributionOptions
+from app.schemas.redistribution import (
+    OptimiseRequest,
+    RecipientOptions,
+    RedistributionOptions,
+    StrategyComparison,
+)
 from app.services import redistribution
 
 router = APIRouter(prefix="/redistribution", tags=["redistribution"])
@@ -41,3 +46,18 @@ def get_recipient_options(
 ) -> RecipientOptions:
     """Where one at-risk batch could go (R8)."""
     return redistribution.recipient_options(session, clock.today(), policy, batch_id, horizon_days)
+
+
+@router.post("/optimise", response_model=StrategyComparison)
+def optimise(
+    session: DbSession, clock: ClockDep, policy: PolicyDep, body: OptimiseRequest
+) -> StrategyComparison:
+    """Compare four deterministic baseline plans. Read-only: POST only because of the body."""
+    return redistribution.strategy_comparison(
+        session,
+        clock.today(),
+        policy,
+        body.recipient_facility_id,
+        body.medicine_id,
+        body.horizon_days,
+    )

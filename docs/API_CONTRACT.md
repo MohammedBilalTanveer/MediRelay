@@ -254,7 +254,7 @@ type DonorCandidate = { donor: FacilityRef; status: "feasible" | "rejected"; is_
                           estimated_arrival_date: ISODate | null } | null;
            projected_unmet_units_after: number; expiry_units_rescued: number; is_preventive: boolean;
            reason_codes: string[] }[];
-  recommended_plan_code: StrategyCode;
+  recommended_plan_code: StrategyCode | null;   // null only when no plan is feasible (D-053)
   solver: { type: "deterministic_baseline"; status: "completed" } }
 ```
 

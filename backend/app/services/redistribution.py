@@ -27,11 +27,13 @@ from app.algorithms.redistribution import (
     find_recipient_options,
     find_redistribution_options,
 )
+from app.algorithms.strategy import StrategyPlan, compare_strategies
 from app.algorithms.types import BatchState, DomainWarning, Policy
 from app.core.errors import NotFoundError
-from app.models import Facility, InventoryBatch, Medicine, TransportRoute
+from app.models import Facility, InventoryBatch, Medicine, Supplier, TransportRoute
 from app.repositories.analytics_inputs import PairInputs, load_pair_inputs
 from app.schemas.inventory import BatchRow
+from app.schemas.procurement import SupplierRef
 from app.schemas.redistribution import (
     CandidateBatch,
     DonorCandidateOut,
@@ -39,6 +41,12 @@ from app.schemas.redistribution import (
     RecipientOptions,
     RecipientSummaryOut,
     RedistributionOptions,
+    StrategyBatchOut,
+    StrategyComparison,
+    StrategyPlanOut,
+    StrategyProcurementOut,
+    StrategySolver,
+    StrategyTransferOut,
 )
 from app.schemas.refs import AnalyticsMeta, WarningItem
 from app.services.forecasting import analytics_meta
@@ -140,19 +148,10 @@ def _candidate_out(c: DonorCandidate, facilities: dict[str, Facility]) -> DonorC
     )
 
 
-def redistribution_options(
-    session: Session,
-    as_of: date,
-    policy: Policy,
-    recipient_id: uuid.UUID,
-    medicine_id: uuid.UUID,
-    horizon_days: int | None,
-) -> RedistributionOptions:
-    recipient = session.get(Facility, recipient_id)
-    medicine = session.get(Medicine, medicine_id)
-    if recipient is None or medicine is None:
-        raise NotFoundError("Facility or medicine not found.")
-
+def _load_donor_universe(
+    session: Session, as_of: date, recipient_id: uuid.UUID, medicine_id: uuid.UUID
+) -> tuple[dict[str, Facility], PairData, list[DonorInput]]:
+    """Facilities by id, the recipient's pair data and the R3 donor universe."""
     facilities = {str(f.id): f for f in session.scalars(select(Facility))}
     inputs = load_pair_inputs(session, as_of, medicine_ids=[medicine_id])
     routes = {
@@ -170,10 +169,29 @@ def redistribution_options(
         for (fid, _), pair in inputs.items()
         if fid != recipient_id and pair.batches
     ]
+    return facilities, _pair_data(inputs.get((recipient_id, medicine_id))), donors
+
+
+def redistribution_options(
+    session: Session,
+    as_of: date,
+    policy: Policy,
+    recipient_id: uuid.UUID,
+    medicine_id: uuid.UUID,
+    horizon_days: int | None,
+) -> RedistributionOptions:
+    recipient = session.get(Facility, recipient_id)
+    medicine = session.get(Medicine, medicine_id)
+    if recipient is None or medicine is None:
+        raise NotFoundError("Facility or medicine not found.")
+
+    facilities, recipient_data, donors = _load_donor_universe(
+        session, as_of, recipient_id, medicine_id
+    )
     result = find_redistribution_options(
         as_of=as_of,
         recipient=_facility_info(recipient),
-        recipient_data=_pair_data(inputs.get((recipient_id, medicine_id))),
+        recipient_data=recipient_data,
         medicine=_medicine_info(medicine),
         donors=donors,
         policy=policy,
@@ -299,4 +317,115 @@ def recipient_options(
             )
             for c in result.candidates
         ],
+    )
+
+
+STRATEGY_ASSUMPTIONS: tuple[str, ...] = (
+    "Plans are a deterministic baseline comparison, not a mathematical optimum (ST3).",
+    "Multi-donor plans add donors greedily in R7 order; each donor is used at most once and "
+    "earlier transfers count as confirmed inbound at their arrival dates (ST1).",
+    "Procurement assumes an order placed on the business date (PR10); with an unknown lead time "
+    "no arrival date exists, so the order is not counted in the projected unmet units.",
+    "No cost data exists; plans are compared on unmet units, procurement units, donors and timing.",
+)
+
+
+def _strategy_plan_out(
+    plan: StrategyPlan,
+    facilities: dict[str, Facility],
+    suppliers: dict[str, tuple[str, str]],
+) -> StrategyPlanOut:
+    procurement = None
+    if plan.procurement is not None:
+        option = plan.procurement.supplier
+        supplier = None
+        if option is not None:
+            code, name = suppliers.get(option.supplier_id, (option.supplier_code, ""))
+            supplier = SupplierRef(id=uuid.UUID(option.supplier_id), code=code, name=name)
+        procurement = StrategyProcurementOut(
+            raw_quantity=plan.procurement.raw_quantity,
+            suggested_quantity=plan.procurement.suggested_quantity,
+            supplier=supplier,
+            estimated_arrival_date=plan.procurement.estimated_arrival_date,
+        )
+    return StrategyPlanOut(
+        code=plan.code,
+        label=plan.label,
+        feasible=plan.feasible,
+        transfers=[
+            StrategyTransferOut(
+                donor=facility_ref(facilities[t.donor.facility_id]),
+                quantity=t.quantity,
+                estimated_arrival_date=t.estimated_arrival_date,
+                batches=[
+                    StrategyBatchOut(
+                        batch_id=uuid.UUID(b.batch_id),
+                        batch_number=b.batch_number,
+                        quantity=b.quantity,
+                    )
+                    for b in t.batches
+                ],
+            )
+            for t in plan.transfers
+        ],
+        total_transfer_units=plan.total_transfer_units,
+        donors_used=plan.donors_used,
+        latest_arrival_date=plan.latest_arrival_date,
+        procurement=procurement,
+        projected_unmet_units_after=plan.projected_unmet_units_after,
+        expiry_units_rescued=plan.expiry_units_rescued,
+        is_preventive=plan.is_preventive,
+        reason_codes=[str(c) for c in plan.reason_codes],
+    )
+
+
+def strategy_comparison(
+    session: Session,
+    as_of: date,
+    policy: Policy,
+    recipient_id: uuid.UUID,
+    medicine_id: uuid.UUID,
+    horizon_days: int,
+) -> StrategyComparison:
+    """Read-only ST1-ST3 comparison; writes nothing and creates no proposals."""
+    recipient = session.get(Facility, recipient_id)
+    medicine = session.get(Medicine, medicine_id)
+    if recipient is None or medicine is None:
+        raise NotFoundError("Facility or medicine not found.")
+
+    facilities, recipient_data, donors = _load_donor_universe(
+        session, as_of, recipient_id, medicine_id
+    )
+    suppliers = {str(s.id): (s.code, s.name) for s in session.scalars(select(Supplier))}
+    result = compare_strategies(
+        as_of=as_of,
+        recipient=_facility_info(recipient),
+        recipient_data=recipient_data,
+        medicine=_medicine_info(medicine),
+        donors=donors,
+        policy=policy,
+        horizon_days=horizon_days,
+    )
+    base = analytics_meta(as_of, AlgorithmVersion.STRATEGY, policy, warnings=result.warnings)
+    meta = base.model_copy(
+        update={
+            "assumptions": [*base.assumptions, *ASSUMPTIONS, *STRATEGY_ASSUMPTIONS],
+            "reason_codes": list(dict.fromkeys(str(c) for c in result.reason_codes)),
+        }
+    )
+    r = result.recipient
+    return StrategyComparison(
+        meta=meta,
+        recipient=RecipientSummaryOut(
+            facility=facility_ref(recipient),
+            medicine=medicine_ref(medicine),
+            usable_available_quantity=r.usable_available_quantity,
+            adjusted_adc=dp2_opt(r.adjusted_adc),
+            projected_stockout_date=r.projected_stockout_date,
+            recipient_gap=r.recipient_gap,
+            horizon_days=r.horizon_days,
+        ),
+        plans=[_strategy_plan_out(p, facilities, suppliers) for p in result.plans],
+        recommended_plan_code=result.recommended_plan_code,
+        solver=StrategySolver(),
     )

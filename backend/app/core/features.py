@@ -17,6 +17,7 @@ IMPLEMENTED_ALGORITHMS: dict[str, AlgorithmVersion] = {
     "anomaly": AlgorithmVersion.ANOMALY,  # wave 6 (D-052)
     "backtest": AlgorithmVersion.BACKTEST,  # wave 6 (D-052)
     "equity": AlgorithmVersion.EQUITY,  # wave 6 (D-052)
+    "strategy": AlgorithmVersion.STRATEGY,  # wave 6 (D-053)
 }
 
 # Scenario types are advertised only once the simulator (M9) is live.
