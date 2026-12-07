@@ -148,3 +148,18 @@ describe('deterministic helpers', () => {
     expect(values.every((v) => v >= 0 && v < 1)).toBe(true);
   });
 });
+
+describe('road network', () => {
+  const site = (id: string, x: number, z: number) => ({ id, x, z });
+  it('connects neighbours without long shortcuts and routes along it', async () => {
+    const { roadNetwork, shortestPath } = await import('./layout');
+    // Four sites on a line: only consecutive pairs get roads.
+    const sites = [site('a', 0, 0), site('b', 100, 0), site('c', 200, 5), site('d', 300, 0)];
+    const links = roadNetwork(sites);
+    expect(links.map((l) => l.key)).toEqual(['a|b', 'b|c', 'c|d']);
+    expect(shortestPath(links, 'a', 'd')).toEqual(['a', 'b', 'c', 'd']);
+    expect(shortestPath(links, 'd', 'a')).toEqual(['d', 'c', 'b', 'a']);
+    expect(shortestPath(links, 'a', 'a')).toEqual(['a']);
+    expect(shortestPath([], 'a', 'b')).toBeNull();
+  });
+});

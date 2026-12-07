@@ -9,6 +9,7 @@ import { StockoutDetailPage } from '../features/forecasts/StockoutDetailPage';
 import { StockoutForecastsPage } from '../features/forecasts/StockoutForecastsPage';
 import { BatchDetailPage } from '../features/inventory/BatchDetailPage';
 import { InventoryPage } from '../features/inventory/InventoryPage';
+import { DigitalTwinPage } from '../features/digital-twin/DigitalTwinPage';
 import { OverviewPage } from '../features/overview/OverviewPage';
 import { ProcurementPage } from '../features/procurement/ProcurementPage';
 import { ProposalDetailPage } from '../features/procurement/ProposalDetailPage';
@@ -24,6 +25,7 @@ import { NotFoundPage } from './NotFoundPage';
 export const appRoutes: RouteObject[] = [
   { index: true, element: <Navigate to="/overview" replace /> },
   { path: 'overview', element: <OverviewPage /> },
+  { path: 'digital-twin', element: <DigitalTwinPage /> },
   { path: 'facilities', element: <FacilitiesPage /> },
   { path: 'facilities/:facilityId', element: <FacilityDetailPage /> },
   { path: 'inventory', element: <InventoryPage /> },

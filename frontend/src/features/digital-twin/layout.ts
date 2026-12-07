@@ -243,3 +243,78 @@ export function hashString(value: string): number {
   }
   return h >>> 0;
 }
+
+export interface RoadLink {
+  key: string;
+  aId: string;
+  bId: string;
+  length: number;
+}
+
+/**
+ * Physical road network for the 3D scene: the relative neighbourhood graph of the sites (an edge
+ * a-b exists when no third site is closer to both). It is connected, sparse and has no crossing
+ * shortcuts, so it reads like a real regional road system. Logistics routes from the API are
+ * then shown travelling along it (see `shortestPath`).
+ */
+export function roadNetwork(sites: readonly SitePosition[]): RoadLink[] {
+  const d = (a: SitePosition, b: SitePosition) => Math.hypot(a.x - b.x, a.z - b.z);
+  const links: RoadLink[] = [];
+  for (let i = 0; i < sites.length; i += 1) {
+    for (let j = i + 1; j < sites.length; j += 1) {
+      const a = sites[i];
+      const b = sites[j];
+      if (!a || !b) continue;
+      const ab = d(a, b);
+      const blocked = sites.some((c) => c !== a && c !== b && Math.max(d(a, c), d(b, c)) < ab);
+      if (blocked) continue;
+      const [aId, bId] = a.id < b.id ? [a.id, b.id] : [b.id, a.id];
+      links.push({ key: `${aId}|${bId}`, aId, bId, length: ab });
+    }
+  }
+  return links.sort((x, y) => x.key.localeCompare(y.key));
+}
+
+/** Dijkstra over the road network; returns the site ids along the path (inclusive) or null. */
+export function shortestPath(
+  links: readonly RoadLink[],
+  from: string,
+  to: string,
+): string[] | null {
+  if (from === to) return [from];
+  const adj = new Map<string, { id: string; w: number }[]>();
+  for (const l of links) {
+    adj.set(l.aId, [...(adj.get(l.aId) ?? []), { id: l.bId, w: l.length }]);
+    adj.set(l.bId, [...(adj.get(l.bId) ?? []), { id: l.aId, w: l.length }]);
+  }
+  const dist = new Map<string, number>([[from, 0]]);
+  const prev = new Map<string, string>();
+  const open = new Set<string>([from]);
+  while (open.size) {
+    let current: string | null = null;
+    for (const id of open) {
+      if (current === null || (dist.get(id) ?? Infinity) < (dist.get(current) ?? Infinity)) {
+        current = id;
+      }
+    }
+    if (current === null) break;
+    open.delete(current);
+    if (current === to) break;
+    for (const { id, w } of adj.get(current) ?? []) {
+      const alt = (dist.get(current) ?? Infinity) + w;
+      if (alt < (dist.get(id) ?? Infinity)) {
+        dist.set(id, alt);
+        prev.set(id, current);
+        open.add(id);
+      }
+    }
+  }
+  if (!dist.has(to)) return null;
+  const path = [to];
+  while (path[0] !== from) {
+    const p = prev.get(path[0] ?? '');
+    if (!p) return null;
+    path.unshift(p);
+  }
+  return path;
+}
