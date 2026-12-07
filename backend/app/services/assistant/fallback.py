@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -94,6 +94,10 @@ def _line_risk(i: dict[str, Any]) -> str:
     return base + "."
 
 
+def _bullets(lines: Iterable[str]) -> str:
+    return "\n".join(f"• {line}" for line in lines)
+
+
 def _failed(result: ToolResult) -> str:
     return f"I could not retrieve that data: {result.output.get('error', 'unknown error')}"
 
@@ -133,7 +137,7 @@ def _summary(run: ToolRunner, fid: uuid.UUID | None) -> str:
         f"{o['expiry_at_risk_batches']} batches are at high or medium expiry risk."
     )
     if o["top_risks"]:
-        text += " Most urgent: " + " ".join(_line_risk(i) for i in o["top_risks"][:2])
+        text += "\n\nMost urgent:\n" + _bullets(_line_risk(i) for i in o["top_risks"][:2])
     return text
 
 
@@ -153,7 +157,7 @@ def _stockout(run: ToolRunner, fid: uuid.UUID | None, mid: uuid.UUID | None) -> 
         f"{c['low']} low and {c['unknown']} unknown stockout-risk pairs in scope."
     )
     if o["items"]:
-        text += " Highest risk: " + " ".join(_line_risk(i) for i in o["items"])
+        text += "\n\nHighest risk:\n" + _bullets(_line_risk(i) for i in o["items"])
     else:
         text += " No pairs matched."
     return text
@@ -176,7 +180,7 @@ def _expiry(run: ToolRunner, fid: uuid.UUID | None, mid: uuid.UUID | None) -> st
     for i in o["items"]:
         residual = i["projected_residual_at_expiry"]
         part = (
-            f" Batch {i['batch_number']} of {i['medicine']} at {i['facility']} expires on "
+            f"\n• Batch {i['batch_number']} of {i['medicine']} at {i['facility']} expires on "
             f"{i['expires_on']} ({i['days_to_expiry']} days)"
         )
         if residual is not None:
@@ -225,7 +229,7 @@ def _procurement(run: ToolRunner, fid: uuid.UUID | None, mid: uuid.UUID | None) 
     o = res.output
     text = f"As of {o['as_of']}: {o['total']} pairs assessed for procurement."
     for i in o["items"]:
-        part = f" {i['medicine']} at {i['facility']}: {i['recommendation_status']}"
+        part = f"\n• {i['medicine']} at {i['facility']}: {i['recommendation_status']}"
         if i["suggested_order_quantity"] is not None:
             part += f", suggested order {i['suggested_order_quantity']} {i['unit']}"
             if i["supplier"]:
@@ -315,5 +319,5 @@ def run_fallback(
             "Try one of the suggested prompts."
         )
     if intent not in ("help", "action_not_supported"):
-        body = f"{body} {CAVEAT}"
+        body = f"{body}\n\n{CAVEAT}"
     return FallbackResult(intent, body)

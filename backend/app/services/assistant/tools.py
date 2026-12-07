@@ -144,6 +144,13 @@ def _d(value: date | None) -> str | None:
     return value.isoformat() if value else None
 
 
+def medicine_label(medicine: MedicineRef) -> str:
+    """Name plus strength, without repeating a strength the catalogue name already has."""
+    if medicine.strength and medicine.strength.lower() not in medicine.name.lower():
+        return f"{medicine.name} {medicine.strength}"
+    return medicine.name
+
+
 def _ev(
     label: str,
     value: str | int | float | None,
@@ -175,7 +182,7 @@ def _risk_item(row: StockoutRiskRow) -> dict[str, Any]:
         "facility": row.facility.name,
         "facility_code": row.facility.code,
         "facility_id": str(row.facility.id),
-        "medicine": f"{row.medicine.name} {row.medicine.strength}",
+        "medicine": medicine_label(row.medicine),
         "medicine_id": str(row.medicine.id),
         "unit": row.medicine.base_unit,
         "usable_available_quantity": row.usable_available_quantity,
@@ -353,7 +360,7 @@ def _facility_inventory(ctx: ToolContext, inp: FacilityInventoryInput) -> ToolRe
         q = f.quantities
         pairs.append(
             {
-                "medicine": f"{med.name} {med.strength}",
+                "medicine": medicine_label(med),
                 "medicine_id": str(mid),
                 "unit": med.base_unit,
                 "on_hand_total": q.on_hand_total,
@@ -451,7 +458,7 @@ def _expiry_risks(ctx: ToolContext, inp: ExpiryRisksInput) -> ToolResult:
                 "batch_number": r.batch_number,
                 "facility": r.facility.name,
                 "facility_id": str(r.facility.id),
-                "medicine": f"{r.medicine.name} {r.medicine.strength}",
+                "medicine": medicine_label(r.medicine),
                 "medicine_id": str(r.medicine.id),
                 "unit": r.medicine.base_unit,
                 "expires_on": _d(r.expires_on),
@@ -520,7 +527,7 @@ def _redistribution(ctx: ToolContext, inp: RedistributionInput) -> ToolResult:
         "as_of": _d(ctx.as_of),
         "recipient": r.facility.name,
         "recipient_id": str(r.facility.id),
-        "medicine": f"{r.medicine.name} {r.medicine.strength}",
+        "medicine": medicine_label(r.medicine),
         "medicine_id": str(r.medicine.id),
         "unit": unit,
         "recipient_usable_available_quantity": r.usable_available_quantity,
@@ -612,7 +619,7 @@ def _strategies(ctx: ToolContext, inp: StrategyInput) -> ToolResult:
     out = {
         "as_of": _d(ctx.as_of),
         "recipient": r.facility.name,
-        "medicine": f"{r.medicine.name} {r.medicine.strength}",
+        "medicine": medicine_label(r.medicine),
         "unit": r.medicine.base_unit,
         "recipient_gap": r.recipient_gap,
         "horizon_days": inp.horizon_days,
@@ -644,7 +651,7 @@ def _procurement_item(r: Any) -> dict[str, Any]:
     return {
         "facility": r.facility.name,
         "facility_id": str(r.facility.id),
-        "medicine": f"{r.medicine.name} {r.medicine.strength}",
+        "medicine": medicine_label(r.medicine),
         "medicine_id": str(r.medicine.id),
         "unit": r.medicine.base_unit,
         "recommendation_status": r.recommendation_status.value,
@@ -759,7 +766,7 @@ def _scenario(ctx: ToolContext, inp: ScenarioInput) -> ToolResult:
         "risk_counts_scenario": cmp.risk_counts.scenario.model_dump(),
         "per_medicine": [
             {
-                "medicine": f"{p.medicine.name} {p.medicine.strength}",
+                "medicine": medicine_label(p.medicine),
                 "unit": p.medicine.base_unit,
                 "baseline_unmet_units": p.baseline_unmet_units,
                 "scenario_unmet_units": p.scenario_unmet_units,
@@ -770,7 +777,7 @@ def _scenario(ctx: ToolContext, inp: ScenarioInput) -> ToolResult:
             {
                 "facility": c.facility.name,
                 "facility_id": str(c.facility.id),
-                "medicine": f"{c.medicine.name} {c.medicine.strength}",
+                "medicine": medicine_label(c.medicine),
                 "medicine_id": str(c.medicine.id),
                 "baseline_risk": c.baseline_risk.value,
                 "scenario_risk": c.scenario_risk.value,
@@ -823,7 +830,7 @@ def _explain(ctx: ToolContext, inp: ExplainInput) -> ToolResult:
         "as_of": _d(ctx.as_of),
         "facility": f_ref.name,
         "facility_id": str(f_ref.id),
-        "medicine": f"{m_ref.name} {m_ref.strength}",
+        "medicine": medicine_label(m_ref),
         "medicine_id": str(m_ref.id),
         "unit": m_ref.base_unit,
         "explanation": None,

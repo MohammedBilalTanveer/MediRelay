@@ -19,6 +19,7 @@ import { ProposalDetailPage } from '../features/procurement/ProposalDetailPage';
 import { ProposalsPage } from '../features/procurement/ProposalsPage';
 import { RecipientOptionsPage } from '../features/redistribution/RecipientOptionsPage';
 import { RedistributionPage } from '../features/redistribution/RedistributionPage';
+import { CopilotPage } from '../features/assistant/CopilotPage';
 import { CrisisLabPage } from '../features/simulations/CrisisLabPage';
 import { ScenarioDetailPage } from '../features/simulations/ScenarioDetailPage';
 import { TransferDetailPage } from '../features/transfers/TransferDetailPage';
@@ -48,6 +49,7 @@ export const appRoutes: RouteObject[] = [
   { path: 'procurement/proposals/:proposalId', element: <ProposalDetailPage /> },
   { path: 'simulations', element: <CrisisLabPage /> },
   { path: 'simulations/:scenarioId', element: <ScenarioDetailPage /> },
+  { path: 'copilot', element: <CopilotPage /> },
   { path: 'transfers', element: <TransfersPage /> },
   { path: 'transfers/:transferId', element: <TransferDetailPage /> },
   { path: 'activity', element: <ActivityPage /> },

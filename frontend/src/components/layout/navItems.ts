@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  Bot,
   Boxes,
   Building2,
   FlaskConical,
@@ -37,6 +38,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/procurement', label: 'Procurement', icon: ShoppingCart },
   { to: '/equity', label: 'Resource equity', icon: Scale },
   { to: '/simulations', label: 'Crisis Lab', icon: FlaskConical },
+  { to: '/copilot', label: 'AI Copilot', icon: Bot },
   { to: '/transfers', label: 'Approvals', icon: ClipboardCheck },
   { to: '/activity', label: 'Activity & Audit', icon: History },
   { to: '/system', label: 'System status', icon: Server },

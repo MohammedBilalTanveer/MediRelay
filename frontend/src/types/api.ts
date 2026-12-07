@@ -860,3 +860,65 @@ export interface ScenarioProposalCreate {
   medicine_id: UUID;
   donor_facility_id: UUID;
 }
+
+// --- AI Copilot (API_CONTRACT §3.15, D-056/D-057) ---------------------------------------
+
+export type AssistantProviderStatus = 'available' | 'not_configured' | 'error';
+export type AssistantTool =
+  | 'get_network_summary'
+  | 'get_stockout_risks'
+  | 'get_facility_inventory'
+  | 'get_expiry_risks'
+  | 'find_redistribution_options'
+  | 'compare_supply_strategies'
+  | 'get_procurement_plan'
+  | 'run_scenario_simulation'
+  | 'explain_recommendation';
+
+export const ASSISTANT_MESSAGE_MAX = 1000;
+
+export interface AssistantContext {
+  facility_id?: UUID | null;
+  medicine_id?: UUID | null;
+}
+
+export interface AssistantChatRequest {
+  message: string;
+  context?: AssistantContext | null;
+}
+
+export interface AssistantStatus {
+  provider_status: AssistantProviderStatus;
+  suggested_prompts: string[];
+}
+
+export interface AssistantToolCall {
+  tool: AssistantTool;
+  input: Record<string, unknown>;
+  output_summary: string;
+}
+
+export interface AssistantEvidence {
+  label: string;
+  value: string | number | null;
+  entity_type: string;
+  entity_id: UUID | null;
+  as_of: ISODate;
+}
+
+export interface AssistantLink {
+  label: string;
+  path: string;
+}
+
+export interface AssistantChatResponse {
+  mode: 'llm' | 'fallback';
+  provider_status: AssistantProviderStatus;
+  answer: string;
+  intent: string | null;
+  tool_calls: AssistantToolCall[];
+  evidence: AssistantEvidence[];
+  links: AssistantLink[];
+  suggested_prompts: string[];
+  warnings: ApiWarning[];
+}

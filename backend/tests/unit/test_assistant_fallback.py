@@ -8,9 +8,10 @@ from typing import Any
 import pytest
 
 from app.api.rate_limit import SlidingWindowRateLimiter
+from app.schemas.refs import MedicineRef
 from app.services.assistant import fallback
 from app.services.assistant.service import unverified_numbers
-from app.services.assistant.tools import TOOLS, ToolResult, tool_definitions
+from app.services.assistant.tools import TOOLS, ToolResult, medicine_label, tool_definitions
 
 FID = uuid.uuid4()
 MID = uuid.uuid4()
@@ -225,3 +226,29 @@ def test_rate_limiter_sliding_window() -> None:
     assert limiter.allow("a")
     limiter.reset()
     assert limiter.allow("a") and limiter.allow("a")
+
+
+@pytest.mark.parametrize(
+    ("name", "strength", "expected"),
+    [
+        ("Human insulin 100 IU/mL vial", "100 IU/mL", "Human insulin 100 IU/mL vial"),
+        ("Amoxicillin capsule", "500 mg", "Amoxicillin capsule 500 mg"),
+        ("ORS sachet 20.5 G", "20.5 g", "ORS sachet 20.5 G"),
+    ],
+)
+def test_medicine_label_does_not_repeat_strength(name: str, strength: str, expected: str) -> None:
+    med = MedicineRef(
+        id=uuid.uuid4(),
+        code="M1",
+        name=name,
+        strength=strength,
+        dosage_form="vial",
+        route="oral",
+        base_unit="unit",
+        storage_requirement="room_temperature",
+    )
+    assert medicine_label(med) == expected
+
+
+def test_list_answers_use_one_bullet_per_item() -> None:
+    assert fallback._bullets(["a.", "b."]) == "• a.\n• b."
