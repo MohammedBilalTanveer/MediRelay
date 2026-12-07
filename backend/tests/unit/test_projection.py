@@ -242,3 +242,67 @@ def test_invalid_inputs_raise(kwargs: dict[str, object]) -> None:
     params.update(kwargs)
     with pytest.raises(ValueError):
         project_inventory(**params)  # type: ignore[arg-type]
+
+
+# --- WA-R1 regression / edge cases --------------------------------------------------------
+
+DUST = Decimal("1E-12")
+
+
+def test_rounded_adc_exact_boundary_does_not_stock_out_a_day_early() -> None:
+    # Regression (WA-R1): 2/3 is rounded up at 28 digits; 3 x adc exceeded 2 units by 1e-28 and
+    # the engine reported a stockout on day 2 instead of day 3.
+    r = project_inventory(
+        as_of=D,
+        horizon_days=7,
+        lots=[Lot("A", 2, None)],
+        arrivals=[],
+        daily_demand=Decimal(2) / Decimal(3),
+    )
+    assert r.stockout_date == day(3)
+    assert r.days[2].unmet == Decimal(0)
+    assert r.days[2].closing_available < DUST
+    assert outcome(r.lots, "A").remaining_at_horizon_end < DUST
+
+
+def test_rounded_adc_dust_is_not_expiry_residual() -> None:
+    r = project_inventory(
+        as_of=D,
+        horizon_days=5,
+        lots=[Lot("A", 10, day(3))],
+        arrivals=[],
+        daily_demand=Decimal(10) / Decimal(3),
+    )
+    a = outcome(r.lots, "A")
+    assert abs(a.consumed - Decimal(10)) < DUST
+    assert a.expired_residual < DUST
+
+
+def test_conservation_no_double_counting_across_lots() -> None:
+    r = project_inventory(
+        as_of=D,
+        horizon_days=12,
+        lots=[Lot("A", 7, day(4)), Lot("B", 9, day(6)), Lot("C", 30, None)],
+        arrivals=[Arrival(day(2), Lot("in", 5, day(5)))],
+        daily_demand=Decimal(3),
+    )
+    for lot in r.lots:
+        total = lot.consumed + lot.expired_residual + lot.remaining_at_horizon_end
+        assert total == lot.initial_units
+    assert sum(lot.consumed for lot in r.lots) == sum(d.consumed for d in r.days)
+    for d in r.days:
+        assert d.consumed + d.unmet == Decimal(3)  # demand is allocated exactly once per day
+    assert r.total_expired_residual == sum(lot.expired_residual for lot in r.lots)
+
+
+def test_demand_allocated_once_not_per_lot() -> None:
+    # Two lots, 3/day: total consumption over 4 days is 12, never 3 x number of lots.
+    r = project_inventory(
+        as_of=D,
+        horizon_days=4,
+        lots=[Lot("A", 100, day(50)), Lot("B", 100, day(60))],
+        arrivals=[],
+        daily_demand=Decimal(3),
+    )
+    assert sum(lot.consumed for lot in r.lots) == Decimal(12)
+    assert outcome(r.lots, "B").consumed == Decimal(0)

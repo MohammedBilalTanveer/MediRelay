@@ -18,6 +18,10 @@ from app.algorithms.types import (
 )
 
 _ZERO = Decimal(0)
+# Decimal division (e.g. adc = 2/3) is rounded at 28 digits, so exact-boundary arithmetic can leave
+# dust of ~1e-27 units. Anything at or below this tolerance is treated as exactly zero so a lot
+# that is mathematically consumed to the last unit is not reported as short by one day.
+_EPS = Decimal("1E-12")
 
 
 class _State:
@@ -103,10 +107,14 @@ def project_inventory(
             if need <= 0:
                 break
             take = min(state.remaining, need)
+            if abs(state.remaining - need) <= _EPS:
+                take = state.remaining  # absorb rounding dust at an exact boundary
             state.remaining -= take
             state.consumed += take
             consumed += take
             need -= take
+        if need <= _EPS:
+            need = _ZERO
         if need > 0 and stockout is None:
             stockout = day
         closing = opening + arrived - expired - consumed

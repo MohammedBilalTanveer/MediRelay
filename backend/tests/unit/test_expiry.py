@@ -9,6 +9,7 @@ D+n can be consumed on days D .. D+n-1, i.e. n days.
 from __future__ import annotations
 
 from datetime import date, timedelta
+from decimal import Decimal
 
 import pytest
 
@@ -295,3 +296,60 @@ def test_overdue_inbound_not_counted_and_warns_once() -> None:
     result = run([batch("A", 400, 28)], inbound=overdue)
     assert [w.code for w in result.warnings].count(R.INBOUND_OVERDUE) == 1
     assert by_id(result, "A").projected_residual_at_expiry == 260
+
+
+# --- WA-R1 edge cases -----------------------------------------------------------------------
+
+
+def test_fefo_tie_on_same_expiry_breaks_by_batch_id() -> None:
+    # Both expire D+10: 5/day x 10 days = 50 units consumed in total, A (tie-break) first.
+    result = run([batch("B", 40, 10), batch("A", 40, 10)])
+    assert by_id(result, "A").projected_consumed_before_expiry == 40
+    assert by_id(result, "B").projected_consumed_before_expiry == 10
+    assert by_id(result, "B").projected_residual_at_expiry == 30
+
+
+def test_consumed_and_residual_account_for_every_unit_exactly_once() -> None:
+    result = run([batch("A", 30, 5), batch("B", 100, 20), batch("C", 60, 40)], window=60)
+    for b in result.batches:
+        assert b.projected_consumed_before_expiry is not None
+        assert b.projected_residual_at_expiry is not None
+        assert b.projected_consumed_before_expiry + b.projected_residual_at_expiry == b.available
+    assert by_id(result, "A").projected_consumed_before_expiry == 25  # days 0..4 at 5/day
+    assert by_id(result, "A").projected_residual_at_expiry == 5
+    assert by_id(result, "B").projected_consumed_before_expiry == 75  # days 5..19 at 5/day
+    assert by_id(result, "B").projected_residual_at_expiry == 25
+    assert by_id(result, "C").projected_consumed_before_expiry == 60  # days 20..39: 100 > 60
+    assert by_id(result, "C").projected_residual_at_expiry == 0
+
+
+def test_batch_usable_through_day_before_expiry() -> None:
+    # Expires D+2: consumable on D and D+1 only -> 10 consumed, 90 residual (not 15 / 85).
+    a = by_id(run([batch("A", 100, 2)]), "A")
+    assert (a.projected_consumed_before_expiry, a.projected_residual_at_expiry) == (10, 90)
+
+
+def test_rounded_adc_exact_consumption_is_not_floored_down() -> None:
+    # Regression (WA-R1): adc = 20/30 is rounded at 28 digits, so consuming 2 units over 3 days
+    # produced 1.9999999999999999999999999999 and floor() reported 1 consumed instead of 2.
+    records = [
+        ConsumptionRecord(day(-o), 1 if o <= 20 else 0, ConsumptionDataStatus.OBSERVED)
+        for o in range(1, 31)
+    ]
+    result = assess_expiry(
+        as_of=D,
+        batches=[batch("A", 2, 3)],
+        consumption=records,
+        inbound=[],
+        policy=Policy(adc_weight_30=Decimal(1), adc_weight_7=Decimal(0)),
+        window_days=7,
+    )
+    a = by_id(result, "A")
+    assert (a.projected_consumed_before_expiry, a.projected_residual_at_expiry) == (2, 0)
+    assert a.risk_level is ExpiryRiskLevel.LOW
+
+
+def test_expired_batch_is_not_a_projection_lot() -> None:
+    result = run([batch("X", 500, -3)])
+    assert result.projection is not None
+    assert result.projection.lots == ()

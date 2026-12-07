@@ -7,6 +7,8 @@ from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
 
+import pytest
+
 from app.algorithms.demand import compute_demand_baseline
 from app.algorithms.enums import (
     AdcMethod,
@@ -200,3 +202,41 @@ def test_policy_weights_applied() -> None:
     records = span(1, 7, 14) + span(8, 30, 2)
     b = compute_demand_baseline(records, D, policy)
     assert b.adjusted_adc == Decimal("9.4")  # 0.5*4.8 + 0.5*14
+
+
+# --- WA-R1 edge cases -----------------------------------------------------------------------
+
+
+def test_negative_consumption_rejected() -> None:
+    with pytest.raises(ValueError):
+        rec(1, -1)
+
+
+def test_observed_zero_is_zero_demand_but_missing_status_record_is_not() -> None:
+    zeros = compute_demand_baseline(span(1, 30, 0), D, Policy())
+    assert zeros.adjusted_adc == Decimal(0)
+    assert ReasonCode.ZERO_OBSERVED_DEMAND in zeros.reason_codes
+    missing = [rec(o, None, ConsumptionDataStatus.MISSING) for o in range(1, 31)]
+    b = compute_demand_baseline(missing, D, Policy())
+    assert b.adjusted_adc is None
+    assert b.method is AdcMethod.UNDEFINED
+    assert b.window_30.missing_days == 30
+    assert b.window_30.observed_days == 0
+    assert ReasonCode.ZERO_OBSERVED_DEMAND not in b.reason_codes
+    assert ReasonCode.INSUFFICIENT_DEMAND_HISTORY in b.reason_codes
+
+
+def test_window_edges_are_yesterday_back_n_days() -> None:
+    # F1: W_7 = offsets 1..7. Offset 8 only reaches W_30; offset 0 (as_of) reaches nothing.
+    b = compute_demand_baseline([rec(0, 999), rec(7, 7), rec(8, 100)], D, Policy())
+    assert b.window_7.observed_quantity == 7
+    assert b.window_7.observed_days == 1
+    assert b.window_30.observed_quantity == 107
+    assert b.window_30.observed_days == 2
+
+
+def test_same_inputs_same_output_for_frozen_as_of() -> None:
+    records = span(1, 90, 4)
+    assert compute_demand_baseline(records, D, Policy()) == compute_demand_baseline(
+        records, D, Policy()
+    )

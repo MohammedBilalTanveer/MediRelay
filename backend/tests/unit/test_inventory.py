@@ -245,3 +245,36 @@ def test_inbound_arrivals_only_counted_sorted() -> None:
         Arrival(sooner, Lot("transfer:t1:L1", 50, date(2027, 6, 1))),
         Arrival(later, Lot("supplier_shipment:s1:-", 100, None)),
     )
+
+
+# --- WA-R1 edge cases -----------------------------------------------------------------------
+
+
+def test_reservations_on_non_usable_batches_not_subtracted() -> None:
+    q = quantity_breakdown(
+        [
+            batch("ok", D + timedelta(days=5), 100, 30),
+            batch("exp", D, 50, 20),
+            batch("rec", D + timedelta(days=5), 40, 10, BatchStatus.RECALLED),
+        ],
+        D,
+    )
+    assert q.reserved_quantity == 30
+    assert q.usable_available_quantity == 70
+    assert q.expired_quantity == 50
+    assert q.blocked_quantity == 40
+    assert usable_lots([batch("exp", D, 50, 20)], D) == ()
+
+
+def test_usable_lots_fefo_tie_by_batch_id_and_fully_reserved_batch_has_zero_units() -> None:
+    exp = D + timedelta(days=9)
+    lots = usable_lots([batch("b", exp, 10), batch("a", exp, 10), batch("c", exp, 5, 5)], D)
+    assert [lot.lot_key for lot in lots] == ["a", "b", "c"]
+    assert lots[2].units == 0
+
+
+def test_non_positive_inbound_quantity_rejected() -> None:
+    with pytest.raises(ValueError):
+        shipment("s", ShipmentStatus.CONFIRMED, D, qty=-5)
+    with pytest.raises(ValueError):
+        shipment("s", ShipmentStatus.CONFIRMED, D, qty=0)

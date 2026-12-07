@@ -38,6 +38,14 @@ from app.algorithms.types import (
     ProjectionResult,
 )
 
+_UNIT_TOLERANCE = Decimal("1E-9")
+
+
+def _floor_units(value: Decimal) -> int:
+    """C3 floor, ignoring sub-1e-9 Decimal rounding dust (9.999...9 is 10, 1e-27 is 0)."""
+    return math.floor(value.quantize(_UNIT_TOLERANCE))
+
+
 ALLOWED_WINDOWS: tuple[int, ...] = (7, 30, 60, 90)
 
 _BLOCKED_REASON: dict[BatchStatus, ReasonCode] = {
@@ -109,8 +117,8 @@ def _assess_batch(
         return build(ExpiryAssessmentStatus.DEMAND_UNKNOWN, ReasonCode.INSUFFICIENT_DEMAND_HISTORY)
 
     outcome = outcomes.get(batch.batch_id)
-    consumed = math.floor(outcome.consumed) if outcome is not None else 0
-    residual = math.floor(outcome.expired_residual) if outcome is not None else 0
+    consumed = _floor_units(outcome.consumed) if outcome is not None else 0
+    residual = _floor_units(outcome.expired_residual) if outcome is not None else 0
     if residual > 0 and days_to_expiry <= policy.expiry_high_risk_days:
         risk = ExpiryRiskLevel.HIGH
     elif residual > 0:
