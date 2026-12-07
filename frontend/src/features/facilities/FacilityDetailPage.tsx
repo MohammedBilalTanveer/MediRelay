@@ -36,7 +36,9 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 function CalculationNotes({ meta }: { meta: AnalyticsMeta }) {
   return (
     <details className="border-t border-line px-4 py-3 text-sm">
-      <summary className="cursor-pointer font-medium text-primary">How this was calculated</summary>
+      <summary className="cursor-pointer font-medium text-primary-ink">
+        How this was calculated
+      </summary>
       <dl className="mt-3 space-y-3">
         <div>
           <dt className="font-medium">As of</dt>

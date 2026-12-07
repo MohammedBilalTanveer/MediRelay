@@ -30,7 +30,7 @@ export function ActionError({ error }: { error: unknown }) {
       role="alert"
       className="space-y-1.5 rounded-md border border-critical/40 bg-critical/5 p-3 text-sm"
     >
-      <p className="font-medium text-critical">
+      <p className="font-medium text-critical-ink">
         {apiError ? apiError.message : 'The action failed. Nothing was changed.'}
         {apiError ? <span className="ml-2 text-xs font-normal">({apiError.code})</span> : null}
       </p>
@@ -58,7 +58,7 @@ export function SuccessMessage({ children }: { children: ReactNode }) {
   return (
     <p
       role="status"
-      className="rounded-md border border-success/40 bg-success/10 p-3 text-sm font-medium text-success"
+      className="rounded-md border border-success/40 bg-success/10 p-3 text-sm font-medium text-success-ink"
     >
       {children}
     </p>
@@ -206,7 +206,7 @@ function DialogBody({
               </label>
               <p
                 id={`${descId}-reason`}
-                className={`mt-1 text-xs ${touched && reasonInvalid ? 'text-critical' : 'text-ink-muted'}`}
+                className={`mt-1 text-xs ${touched && reasonInvalid ? 'text-critical-ink' : 'text-ink-muted'}`}
               >
                 {reason === 'required'
                   ? `A reason of ${REASON_MIN}–${REASON_MAX} characters is required.`

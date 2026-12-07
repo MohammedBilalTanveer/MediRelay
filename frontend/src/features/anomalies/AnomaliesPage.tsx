@@ -1,0 +1,186 @@
+import { Link } from 'react-router';
+
+import { Callout, MetaNotes } from '../../components/common/Callout';
+import {
+  Card,
+  DataTable,
+  linkClass,
+  tdClass,
+  tdNumClass,
+  thClass,
+  thNumClass,
+} from '../../components/common/DataTable';
+import { FacilityMedicineFilters } from '../../components/common/FacilityMedicineFilters';
+import { PageHeader } from '../../components/common/PageHeader';
+import { Pagination } from '../../components/common/Pagination';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  UpdatingIndicator,
+} from '../../components/common/QueryState';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { useAnomalies } from '../../lib/api/insights';
+import { formatDate } from '../../lib/format';
+import { useUpdateParams } from '../../lib/useUpdateParams';
+import type { AnomalyRow } from '../../types/api';
+
+const PAGE_SIZE = 25;
+
+function AnomalyKind({ row }: { row: AnomalyRow }) {
+  return row.robust_z >= 0 ? (
+    <StatusBadge tone="warning" label="Spike" />
+  ) : (
+    <StatusBadge tone="info" label="Drop" />
+  );
+}
+
+function dateOrDash(value: string | null): string {
+  return value ? formatDate(value) : '—';
+}
+
+export function AnomaliesPage() {
+  const [params, update] = useUpdateParams();
+  const facilityId = params.get('facility_id') ?? '';
+  const medicineId = params.get('medicine_id') ?? '';
+  const page = Math.max(1, Number(params.get('page')) || 1);
+
+  const query = useAnomalies({
+    facility_id: facilityId,
+    medicine_id: medicineId,
+    page,
+    page_size: PAGE_SIZE,
+  });
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Consumption anomalies"
+        description={
+          query.data
+            ? `Unusual daily consumption as of ${formatDate(query.data.meta.as_of)}, in the order returned by the API.`
+            : 'Unusual daily consumption, in the order returned by the API.'
+        }
+      />
+      <Callout title="Statistical signal only">
+        Anomalies are flagged by a robust statistical rule on recorded consumption. They make no
+        clinical inference about why consumption changed and never alter forecasts or
+        recommendations.
+      </Callout>
+
+      <Card label="Anomalies">
+        <form
+          role="search"
+          aria-label="Filter anomalies"
+          onSubmit={(event) => event.preventDefault()}
+          className="flex flex-wrap items-end gap-3 border-b border-line p-4"
+        >
+          <FacilityMedicineFilters
+            facilityId={facilityId}
+            medicineId={medicineId}
+            onChange={update}
+          />
+          <UpdatingIndicator active={query.isFetching && !query.isPending} />
+        </form>
+
+        {query.isPending ? (
+          <LoadingState label="Loading anomalies…" />
+        ) : query.isError ? (
+          <div className="p-4">
+            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+          </div>
+        ) : query.data.items.length === 0 ? (
+          <EmptyState
+            title="No anomalies match these filters."
+            hint="Clear a filter, or no unusual consumption was detected."
+          />
+        ) : (
+          <>
+            <DataTable caption="Consumption anomalies" tall>
+              <thead>
+                <tr>
+                  <th scope="col" className={thClass}>
+                    Date
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Facility
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Medicine
+                  </th>
+                  <th scope="col" className={thNumClass}>
+                    Observed
+                  </th>
+                  <th scope="col" className={thNumClass}>
+                    Baseline median
+                  </th>
+                  <th scope="col" className={thNumClass}>
+                    Robust z
+                  </th>
+                  <th scope="col" className={thNumClass}>
+                    Deviation
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Type
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Stockout date
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Without anomalies
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {query.data.items.map((row) => (
+                  <tr key={`${row.facility.id}:${row.medicine.id}:${row.date}`}>
+                    <td className={`${tdClass} whitespace-nowrap`}>{formatDate(row.date)}</td>
+                    <td className={tdClass}>
+                      <Link
+                        to={`/facilities/${encodeURIComponent(row.facility.id)}`}
+                        className={linkClass}
+                      >
+                        {row.facility.name}
+                      </Link>
+                    </td>
+                    <td className={tdClass}>
+                      <Link
+                        to={`/forecasts/${encodeURIComponent(row.facility.id)}/${encodeURIComponent(row.medicine.id)}`}
+                        className={linkClass}
+                      >
+                        {row.medicine.name} {row.medicine.strength}
+                      </Link>
+                    </td>
+                    <td className={tdNumClass}>{row.observed_quantity}</td>
+                    <td className={tdNumClass}>{row.baseline_median}</td>
+                    <td className={tdNumClass}>{row.robust_z.toFixed(2)}</td>
+                    <td className={tdNumClass}>
+                      {row.deviation_pct === null ? '—' : `${row.deviation_pct.toFixed(1)}%`}
+                    </td>
+                    <td className={tdClass}>
+                      <AnomalyKind row={row} />
+                    </td>
+                    <td className={`${tdClass} whitespace-nowrap`}>
+                      {dateOrDash(row.projected_stockout_date)}
+                    </td>
+                    <td className={`${tdClass} whitespace-nowrap`}>
+                      {dateOrDash(row.projected_stockout_date_without_anomalies)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+            <Pagination
+              page={query.data.page}
+              pageSize={query.data.page_size}
+              total={query.data.total}
+              onPageChange={(next) => update({ page: String(next) })}
+            />
+          </>
+        )}
+      </Card>
+
+      {query.data ? <MetaNotes meta={query.data.meta} /> : null}
+    </div>
+  );
+}

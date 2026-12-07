@@ -24,6 +24,8 @@ const REASON_TEXT: Record<string, string> = {
   ORDER_RECOMMENDED: 'An order is recommended.',
   NO_ORDER_NEEDED: 'No order is needed.',
   NOT_COMPUTABLE: 'A recommendation cannot be computed from the available data.',
+  UNDERSERVED_FACILITY:
+    'Has critical items but received no transfers while a facility with fewer critical items did.',
 };
 
 /** Plain-language text for a reason or warning code; unknown codes fall back to the raw code. */

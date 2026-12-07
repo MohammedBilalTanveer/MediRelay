@@ -78,7 +78,7 @@ function ServicesCard() {
             type="button"
             onClick={() => void health.refetch()}
             disabled={health.isFetching}
-            className="rounded-md border border-line bg-surface px-2.5 py-1 font-medium text-primary hover:bg-surface-muted disabled:opacity-60"
+            className="rounded-md border border-line bg-surface px-2.5 py-1 font-medium text-primary-ink hover:bg-surface-muted disabled:opacity-60"
           >
             {health.isFetching ? 'Checking…' : 'Check again'}
           </button>
@@ -106,7 +106,7 @@ function EnvironmentCard() {
     );
   } else if (meta.isError) {
     content = (
-      <p role="alert" className="py-3 text-sm text-critical">
+      <p role="alert" className="py-3 text-sm text-critical-ink">
         Environment details unavailable: {errorMessage(meta.error)}
       </p>
     );

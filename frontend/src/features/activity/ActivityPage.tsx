@@ -222,7 +222,7 @@ export function ActivityPage() {
                             aria-expanded={open}
                             aria-controls={detailId}
                             onClick={() => toggle(entry.id)}
-                            className="text-sm font-medium text-primary hover:underline"
+                            className="text-sm font-medium text-primary-ink hover:underline"
                           >
                             {open ? 'Hide' : 'Show'} before/after
                             <span className="sr-only"> for {entry.action}</span>

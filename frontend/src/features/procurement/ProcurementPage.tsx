@@ -353,7 +353,7 @@ export function ProcurementPage() {
                           <details>
                             <summary
                               aria-label={`Calculation trail for ${row.facility.name}, ${row.medicine.name}`}
-                              className="cursor-pointer text-sm font-medium text-primary"
+                              className="cursor-pointer text-sm font-medium text-primary-ink"
                             >
                               Show trail
                             </summary>

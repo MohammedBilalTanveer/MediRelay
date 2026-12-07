@@ -1,3 +1,14 @@
+import {
+  AlertOctagon,
+  Boxes,
+  Building2,
+  ClipboardCheck,
+  Hourglass,
+  ShoppingCart,
+  TrendingDown,
+  Truck,
+  type LucideIcon,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
@@ -18,23 +29,41 @@ import { useDashboardSummary } from '../../lib/api/analytics';
 import { formatDate, formatQuantity } from '../../lib/format';
 import { STOCKOUT_RISK_LEVELS } from '../../types/api';
 import { StockoutTable } from '../forecasts/StockoutTable';
+import { ExpirySummaryChart, RiskDistributionChart } from './OverviewCharts';
 
 const kpiClass =
-  'block rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-sm hover:bg-surface-muted';
+  'flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2.5 shadow-sm';
 
-function Kpi({ label, value, to }: { label: string; value: number; to?: string }) {
+function Kpi({
+  label,
+  value,
+  to,
+  icon: Icon,
+}: {
+  label: string;
+  value: number;
+  to?: string;
+  icon: LucideIcon;
+}) {
   const body = (
     <>
-      <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{label}</p>
-      <p className="tabular mt-1 text-2xl font-semibold text-ink">{formatQuantity(value)}</p>
+      <span className="rounded-md bg-surface-muted p-2 text-primary-ink">
+        <Icon aria-hidden="true" className="size-4" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-xs font-medium leading-tight text-ink-muted">{label}</span>
+        <span className="tabular block text-xl font-semibold leading-tight text-ink">
+          {formatQuantity(value)}
+        </span>
+      </span>
     </>
   );
   return to ? (
-    <Link to={to} className={kpiClass}>
+    <Link to={to} className={`${kpiClass} hover:bg-surface-muted`}>
       {body}
     </Link>
   ) : (
-    <div className={kpiClass.replace('hover:bg-surface-muted', '')}>{body}</div>
+    <div className={kpiClass}>{body}</div>
   );
 }
 
@@ -54,7 +83,7 @@ export function OverviewPage() {
     return (
       <div>
         <PageHeader title="Overview" />
-        <LoadingState label="Loading overview…" />
+        <LoadingState label="Loading overview…" variant="page" />
       </div>
     );
   }
@@ -76,38 +105,61 @@ export function OverviewPage() {
         description={`Network supply position as of ${formatDate(meta.as_of)}. Counts only; units are never summed across medicines.`}
       />
 
-      <section aria-label="Key figures" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Facilities monitored" value={kpis.facilities_monitored} to="/facilities" />
-        <Kpi label="Medicines tracked" value={kpis.medicines_tracked} to="/inventory" />
-        {STOCKOUT_RISK_LEVELS.map((level) => (
+      <section
+        aria-label="Key figures"
+        className="grid grid-cols-1 gap-2.5 min-[480px]:grid-cols-2 lg:grid-cols-4"
+      >
+        <Kpi
+          label="Facilities monitored"
+          value={kpis.facilities_monitored}
+          to="/facilities"
+          icon={Building2}
+        />
+        <Kpi
+          label="Medicines tracked"
+          value={kpis.medicines_tracked}
+          to="/inventory"
+          icon={Boxes}
+        />
+        {(['critical', 'high'] as const).map((level) => (
           <Kpi
             key={level}
             label={`Stockout risk: ${labelize(level)}`}
             value={kpis.stockout_risk_counts[level]}
             to={`/forecasts?risk_level=${level}`}
+            icon={level === 'critical' ? AlertOctagon : TrendingDown}
           />
         ))}
         <Kpi
           label="Expiry at-risk batches"
           value={kpis.expiry_at_risk_batches}
           to="/expiry?risk_level=high"
+          icon={Hourglass}
         />
         <Kpi
           label="Pending transfer approvals"
           value={kpis.pending_transfer_approvals}
           to="/transfers?status=proposed"
+          icon={ClipboardCheck}
         />
         <Kpi
           label="Pending procurement approvals"
           value={kpis.pending_procurement_approvals}
           to="/procurement/proposals?status=proposed"
+          icon={ShoppingCart}
         />
         <Kpi
           label="Transfers in transit"
           value={kpis.transfers_in_transit}
           to="/transfers?status=dispatched_simulated"
+          icon={Truck}
         />
       </section>
+
+      <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
+        <RiskDistributionChart counts={kpis.stockout_risk_counts} />
+        <ExpirySummaryChart rows={data.upcoming_expiry} totalAtRisk={kpis.expiry_at_risk_batches} />
+      </div>
 
       <Section title="Critical items">
         {data.critical_items.length === 0 ? (
@@ -122,7 +174,7 @@ export function OverviewPage() {
           {data.facility_health.length === 0 ? (
             <EmptyState title="No facilities to show." />
           ) : (
-            <DataTable caption="Stockout risk counts per facility">
+            <DataTable caption="Stockout risk counts per facility" tall>
               <thead>
                 <tr>
                   <th scope="col" className={thClass}>

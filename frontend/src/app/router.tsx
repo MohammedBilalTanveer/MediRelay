@@ -1,6 +1,9 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 
 import { AppShell } from '../components/layout/AppShell';
+import { AnomaliesPage } from '../features/anomalies/AnomaliesPage';
+import { BacktestPage } from '../features/backtest/BacktestPage';
+import { EquityPage } from '../features/equity/EquityPage';
 import { ActivityPage } from '../features/activity/ActivityPage';
 import { ExpiryPage } from '../features/expiry/ExpiryPage';
 import { FacilitiesPage } from '../features/facilities/FacilitiesPage';
@@ -31,6 +34,9 @@ export const appRoutes: RouteObject[] = [
   { path: 'inventory', element: <InventoryPage /> },
   { path: 'inventory/batches/:batchId', element: <BatchDetailPage /> },
   { path: 'forecasts', element: <StockoutForecastsPage /> },
+  { path: 'forecasts/accuracy', element: <BacktestPage /> },
+  { path: 'anomalies', element: <AnomaliesPage /> },
+  { path: 'equity', element: <EquityPage /> },
   { path: 'forecasts/:facilityId/:medicineId', element: <StockoutDetailPage /> },
   { path: 'expiry', element: <ExpiryPage /> },
   { path: 'redistribution', element: <RedistributionPage /> },

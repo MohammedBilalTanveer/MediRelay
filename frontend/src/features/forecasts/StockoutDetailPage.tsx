@@ -17,7 +17,7 @@ import { DataQualityBadge, RiskBadge } from '../../components/common/RiskBadge';
 import { labelize } from '../../components/common/labels';
 import { useStockoutDetail } from '../../lib/api/analytics';
 import { formatDate, formatQuantity } from '../../lib/format';
-import type { HistoryDay } from '../../types/api';
+import { ConsumptionHistoryChart, ProjectionChart } from './ForecastCharts';
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -32,34 +32,6 @@ function num(value: number | null, digits = 2): string {
   return value === null ? '—' : value.toFixed(digits);
 }
 
-function Sparkline({ history }: { history: HistoryDay[] }) {
-  const values = history.map((day) => day.quantity ?? 0);
-  const max = Math.max(1, ...values);
-  const width = 360;
-  const height = 48;
-  const step = values.length > 1 ? width / (values.length - 1) : width;
-  const points = values
-    .map(
-      (value, index) =>
-        `${(index * step).toFixed(1)},${(height - (value / max) * height).toFixed(1)}`,
-    )
-    .join(' ');
-  const first = history[0]?.date;
-  const last = history[history.length - 1]?.date;
-  return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label={`Daily consumption sparkline, ${history.length} days${
-        first && last ? ` from ${formatDate(first)} to ${formatDate(last)}` : ''
-      }. Full values are in the table below.`}
-      className="h-12 w-full max-w-md text-primary"
-    >
-      <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
 export function StockoutDetailPage() {
   const { facilityId = '', medicineId = '' } = useParams();
   const [params] = useSearchParams();
@@ -67,7 +39,7 @@ export function StockoutDetailPage() {
   const horizon = rawHorizon >= 7 && rawHorizon <= 180 ? rawHorizon : '';
   const query = useStockoutDetail(facilityId, medicineId, horizon);
 
-  if (query.isPending) return <LoadingState label="Loading forecast…" />;
+  if (query.isPending) return <LoadingState label="Loading forecast…" variant="page" />;
   if (query.isError) {
     return (
       <div>
@@ -221,96 +193,14 @@ export function StockoutDetailPage() {
         )}
       </Card>
 
-      <Card label="Consumption history">
-        <h2 className="px-4 pt-4 text-base font-semibold">
-          Consumption history ({d.history.length} days)
-        </h2>
-        <div className="px-4 pt-2">
-          <Sparkline history={d.history} />
-        </div>
-        <details className="p-4">
-          <summary className="cursor-pointer text-sm font-medium text-primary">
-            Show history table
-          </summary>
-          <DataTable caption="Daily consumption history">
-            <thead>
-              <tr>
-                <th scope="col" className={thClass}>
-                  Date
-                </th>
-                <th scope="col" className={thNumClass}>
-                  Consumed ({unit})
-                </th>
-                <th scope="col" className={thClass}>
-                  Data status
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.history.map((day) => (
-                <tr key={day.date}>
-                  <td className={tdClass}>{formatDate(day.date)}</td>
-                  <td className={tdNumClass}>
-                    {day.quantity === null ? '—' : formatQuantity(day.quantity)}
-                  </td>
-                  <td className={tdClass}>{labelize(day.data_status)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </DataTable>
-        </details>
-      </Card>
+      <ConsumptionHistoryChart history={d.history} unit={unit} />
 
-      <Card label="Projection">
-        <h2 className="px-4 pt-4 text-base font-semibold">
-          Projection ({d.projection.length} days)
-        </h2>
-        <details className="p-4">
-          <summary className="cursor-pointer text-sm font-medium text-primary">
-            Show projection table
-          </summary>
-          <DataTable caption="Daily stock projection">
-            <thead>
-              <tr>
-                <th scope="col" className={thClass}>
-                  Date
-                </th>
-                <th scope="col" className={thNumClass}>
-                  Opening
-                </th>
-                <th scope="col" className={thNumClass}>
-                  Arrivals
-                </th>
-                <th scope="col" className={thNumClass}>
-                  Expired
-                </th>
-                <th scope="col" className={thNumClass}>
-                  Consumed
-                </th>
-                <th scope="col" className={thNumClass}>
-                  Unmet
-                </th>
-                <th scope="col" className={thNumClass}>
-                  Closing
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.projection.map((day) => (
-                <tr key={day.date}>
-                  <td className={tdClass}>{formatDate(day.date)}</td>
-                  <td className={tdNumClass}>{num(day.opening_available)}</td>
-                  <td className={tdNumClass}>{num(day.arrivals)}</td>
-                  <td className={tdNumClass}>{num(day.expired)}</td>
-                  <td className={tdNumClass}>{num(day.consumed)}</td>
-                  <td className={tdNumClass}>{num(day.unmet)}</td>
-                  <td className={tdNumClass}>{num(day.closing_available)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </DataTable>
-        </details>
-      </Card>
+      <ProjectionChart
+        projection={d.projection}
+        stockoutDate={d.projected_stockout_date}
+        reorderPoint={d.reorder_point}
+        unit={unit}
+      />
 
       <Card label="Assumptions and limitations">
         <div className="space-y-3 p-4 text-sm">

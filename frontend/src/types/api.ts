@@ -666,3 +666,107 @@ export interface DemoResetResponse {
   business_date: ISODate;
   message: string;
 }
+
+// --- Anomalies, backtest, equity, strategy comparison (API_CONTRACT §3.9–§3.10) ---
+
+export interface AnomalyRow {
+  facility: FacilityRef;
+  medicine: MedicineRef;
+  date: ISODate;
+  observed_quantity: number;
+  baseline_median: number;
+  mad: number;
+  robust_z: number;
+  deviation_abs: number;
+  deviation_pct: number | null;
+  window_days: number;
+  projected_stockout_date: ISODate | null;
+  projected_stockout_date_without_anomalies: ISODate | null;
+  reason_codes: string[];
+}
+
+export type BacktestMethodCode = 'weighted_30_7' | 'adc_30_only' | 'adc_7_only';
+
+export interface BacktestMethod {
+  method: BacktestMethodCode;
+  mae: number | null;
+  wape: number | null;
+  evaluated_points: number;
+}
+
+export interface BacktestPair {
+  facility: FacilityRef;
+  medicine: MedicineRef;
+  mae: number;
+  wape: number | null;
+  evaluated_points: number;
+}
+
+export interface BacktestResponse {
+  meta: AnalyticsMeta;
+  origins: ISODate[];
+  horizon_days: number;
+  excluded_pairs: number;
+  methods: BacktestMethod[];
+  pairs: BacktestPair[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface EquityFacility {
+  facility: FacilityRef;
+  region: string;
+  priority_tier: number;
+  critical_pairs: number;
+  high_pairs: number;
+  share_of_network_critical_high_pct: number;
+  transfers_received: number;
+  transfers_sent: number;
+  inbound_pending: number;
+  underserved: boolean;
+  reason_codes: string[];
+}
+
+export interface EquityResponse {
+  meta: AnalyticsMeta;
+  lookback_days: number;
+  facilities: EquityFacility[];
+}
+
+export interface StrategyTransfer {
+  donor: FacilityRef;
+  quantity: number;
+  estimated_arrival_date: ISODate;
+  batches: { batch_id: UUID; batch_number: string; quantity: number }[];
+}
+
+export interface StrategyProcurement {
+  raw_quantity: number;
+  suggested_quantity: number;
+  supplier: SupplierRef | null;
+  estimated_arrival_date: ISODate | null;
+}
+
+export interface StrategyPlan {
+  code: StrategyCode;
+  label: string;
+  feasible: boolean;
+  transfers: StrategyTransfer[];
+  total_transfer_units: number;
+  donors_used: number;
+  latest_arrival_date: ISODate | null;
+  procurement: StrategyProcurement | null;
+  projected_unmet_units_after: number;
+  expiry_units_rescued: number;
+  is_preventive: boolean;
+  reason_codes: string[];
+}
+
+export interface StrategyComparison {
+  meta: AnalyticsMeta;
+  recipient: RedistributionRecipient;
+  plans: StrategyPlan[];
+  recommended_plan_code: StrategyCode | null;
+  solver: { type: 'deterministic_baseline'; status: 'completed' };
+}

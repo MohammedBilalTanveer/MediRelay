@@ -1,11 +1,18 @@
 import { ApiError } from '../../lib/api/client';
 import { errorMessage } from './labels';
+import { SkeletonLoader } from './Skeleton';
 
-export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+export function LoadingState({
+  label = 'Loading…',
+  variant = 'table',
+}: {
+  label?: string;
+  variant?: 'page' | 'table' | 'panel';
+}) {
   return (
-    <p role="status" className="py-8 text-center text-sm text-ink-muted">
-      {label}
-    </p>
+    <div className="py-2">
+      <SkeletonLoader label={label} variant={variant} />
+    </div>
   );
 }
 
@@ -23,7 +30,7 @@ export function ErrorState({ error, onRetry, messageFor }: ErrorStateProps) {
       role="alert"
       className="space-y-3 rounded-[var(--radius-card)] border border-critical/40 bg-critical/5 p-5"
     >
-      <p className="text-sm font-medium text-critical">{custom ?? errorMessage(error)}</p>
+      <p className="text-sm font-medium text-critical-ink">{custom ?? errorMessage(error)}</p>
       {custom ? <p className="text-sm text-ink-muted">{errorMessage(error)}</p> : null}
       <button
         type="button"

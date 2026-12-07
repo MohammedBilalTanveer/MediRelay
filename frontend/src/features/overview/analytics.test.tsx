@@ -298,6 +298,47 @@ describe('StockoutDetailPage', () => {
     expect(within(inbound).getByText('Counted')).toBeInTheDocument();
     expect(within(inbound).getByText('Not counted')).toBeInTheDocument();
   });
+
+  it('describes the history and projection charts and offers table alternatives', async () => {
+    const user = userEvent.setup();
+    stubApi();
+    const router = createMemoryRouter(
+      [{ path: '/forecasts/:facilityId/:medicineId', element: <StockoutDetailPage /> }],
+      { initialEntries: ['/forecasts/f1/m1'] },
+    );
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    const history = await screen.findByRole('img', { name: /Consumption history .* chart/ });
+    expect(history).toHaveAccessibleDescription(/1 observed days, 0 imputed days, 0 missing days/);
+    const projection = screen.getByRole('img', { name: /Projected available stock .* chart/ });
+    expect(projection).toHaveAccessibleDescription(/Projected stockout date: 19 Dec 2026/);
+
+    expect(screen.queryByRole('table', { name: 'Daily consumption history' })).toBeNull();
+    const toggles = screen.getAllByRole('button', { name: 'Show as table' });
+    await user.click(toggles[0]!);
+    expect(screen.getByRole('table', { name: 'Daily consumption history' })).toBeInTheDocument();
+    await user.click(toggles[1]!);
+    expect(screen.getByRole('table', { name: 'Daily stock projection' })).toBeInTheDocument();
+  });
+});
+
+describe('Overview charts', () => {
+  it('shows risk distribution and expiry summaries with table alternatives', async () => {
+    const user = userEvent.setup();
+    stubApi();
+    renderWithProviders(<OverviewPage />);
+    const chart = await screen.findByRole('img', { name: 'Stockout risk distribution chart' });
+    expect(chart).toHaveAccessibleDescription(/Critical 3/);
+    expect(screen.getByRole('img', { name: 'Expiry at risk chart' })).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Show as table' })[0]!);
+    const table = screen.getByRole('table', { name: 'Stockout risk distribution' });
+    expect(within(table).getAllByRole('row')).toHaveLength(6);
+  });
 });
 
 describe('ExpiryPage', () => {

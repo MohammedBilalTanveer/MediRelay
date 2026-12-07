@@ -22,6 +22,7 @@ import { useRedistributionOptions } from '../../lib/api/decisions';
 import { useFacilities, useMedicines } from '../../lib/api/inventory';
 import { useCreateTransfer } from '../../lib/api/workflow';
 import { formatDate, formatQuantity } from '../../lib/format';
+import { StrategyComparison } from './StrategyComparison';
 import type { DonorCandidate, RedistributionRecipient } from '../../types/api';
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -196,7 +197,7 @@ function CandidateCard({
         ) : null}
         {c.batches.length > 0 ? (
           <details>
-            <summary className="cursor-pointer text-sm font-medium text-primary">
+            <summary className="cursor-pointer text-sm font-medium text-primary-ink">
               Batch breakdown ({c.batches.length})
             </summary>
             <DataTable caption={`Batches proposed from ${c.donor.name}`}>
@@ -278,7 +279,7 @@ export function RedistributionPage() {
       />
     );
   } else if (query.isPending) {
-    body = <LoadingState label="Loading redistribution options…" />;
+    body = <LoadingState label="Loading redistribution options…" variant="panel" />;
   } else if (query.isError) {
     body = (
       <div className="p-4">
@@ -350,6 +351,13 @@ export function RedistributionPage() {
             </ol>
           </section>
         )}
+        <StrategyComparison
+          key={`${facilityId}:${medicineId}:${horizon}`}
+          recipientFacilityId={facilityId}
+          medicineId={medicineId}
+          horizonDays={horizon}
+          unit={unit}
+        />
         <p className="text-xs text-ink-muted">
           As of {formatDate(meta.as_of)} · algorithm {meta.algorithm_version}
         </p>

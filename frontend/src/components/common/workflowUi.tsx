@@ -42,7 +42,7 @@ interface ActionButtonProps {
 const variantClass = {
   primary: 'bg-primary text-white hover:bg-sidebar-active',
   secondary: 'border border-line bg-surface text-ink hover:bg-surface-muted',
-  danger: 'border border-critical/50 bg-surface text-critical hover:bg-critical/5',
+  danger: 'border border-critical/50 bg-surface text-critical-ink hover:bg-critical/5',
 };
 
 /** Simulated demo action; a disabled button always carries its reason as a tooltip. */

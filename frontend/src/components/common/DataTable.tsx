@@ -3,13 +3,15 @@ import type { ReactNode } from 'react';
 interface DataTableProps {
   /** Accessible table name (visually hidden caption). */
   caption: string;
+  /** Long tables: cap the height so the sticky header stays visible while scrolling. */
+  tall?: boolean;
   children: ReactNode;
 }
 
 /** Scrollable <table> wrapper. Children supply <thead>/<tbody>. */
-export function DataTable({ caption, children }: DataTableProps) {
+export function DataTable({ caption, children, tall = false }: DataTableProps) {
   return (
-    <div className="overflow-x-auto">
+    <div className={tall ? 'max-h-[32rem] overflow-auto' : 'overflow-x-auto'}>
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         {children}
@@ -19,11 +21,11 @@ export function DataTable({ caption, children }: DataTableProps) {
 }
 
 export const thClass =
-  'whitespace-nowrap border-b border-line bg-surface-muted px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink-muted';
+  'sticky top-0 z-10 whitespace-nowrap border-b border-line bg-surface-muted px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink-muted';
 export const thNumClass = `${thClass} text-right`;
 export const tdClass = 'border-b border-line px-3 py-2 align-middle';
 export const tdNumClass = `${tdClass} tabular text-right`;
-export const linkClass = 'font-medium text-primary underline-offset-2 hover:underline';
+export const linkClass = 'font-medium text-primary-ink underline-offset-2 hover:underline';
 export const fieldClass =
   'rounded-md border border-line bg-white px-2.5 py-1.5 text-sm text-ink focus-visible:outline-2';
 
