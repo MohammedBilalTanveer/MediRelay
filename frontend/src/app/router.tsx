@@ -1,36 +1,33 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 
 import { AppShell } from '../components/layout/AppShell';
-import { LoginPage } from '../features/auth/LoginPage';
-import { RequireAuth } from '../features/auth/RequireAuth';
+import { ExpiryPage } from '../features/expiry/ExpiryPage';
 import { FacilitiesPage } from '../features/facilities/FacilitiesPage';
 import { FacilityDetailPage } from '../features/facilities/FacilityDetailPage';
+import { StockoutDetailPage } from '../features/forecasts/StockoutDetailPage';
+import { StockoutForecastsPage } from '../features/forecasts/StockoutForecastsPage';
 import { BatchDetailPage } from '../features/inventory/BatchDetailPage';
 import { InventoryPage } from '../features/inventory/InventoryPage';
+import { OverviewPage } from '../features/overview/OverviewPage';
 import { SystemStatusPage } from '../features/system-status/SystemStatusPage';
 import { NotFoundPage } from './NotFoundPage';
 
-/** Routes inside the signed-in shell. Feature routes are added per milestone. */
+/** Routes inside the app shell (no login: demo mode, synthetic data). */
 export const appRoutes: RouteObject[] = [
-  { index: true, element: <Navigate to="/facilities" replace /> },
+  { index: true, element: <Navigate to="/overview" replace /> },
+  { path: 'overview', element: <OverviewPage /> },
   { path: 'facilities', element: <FacilitiesPage /> },
   { path: 'facilities/:facilityId', element: <FacilityDetailPage /> },
   { path: 'inventory', element: <InventoryPage /> },
   { path: 'inventory/batches/:batchId', element: <BatchDetailPage /> },
+  { path: 'forecasts', element: <StockoutForecastsPage /> },
+  { path: 'forecasts/:facilityId/:medicineId', element: <StockoutDetailPage /> },
+  { path: 'expiry', element: <ExpiryPage /> },
   { path: 'system', element: <SystemStatusPage /> },
 ];
 
 export const routes: RouteObject[] = [
-  { path: '/login', element: <LoginPage /> },
-  {
-    path: '/',
-    element: (
-      <RequireAuth>
-        <AppShell />
-      </RequireAuth>
-    ),
-    children: appRoutes,
-  },
+  { path: '/', element: <AppShell />, children: appRoutes },
   { path: '*', element: <NotFoundPage /> },
 ];
 

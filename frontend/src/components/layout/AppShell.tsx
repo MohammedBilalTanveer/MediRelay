@@ -2,20 +2,10 @@ import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 
 import { useMeta } from '../../lib/api/system';
-import { useAuth } from '../../lib/auth/authContext';
 import { formatDate } from '../../lib/format';
-import type { Role } from '../../types/api';
 import { NAV_ITEMS, type NavItem } from './navItems';
 
-const ROLE_LABELS: Record<Role, string> = {
-  regional_coordinator: 'Regional coordinator',
-  facility_pharmacist: 'Facility pharmacist',
-  approver: 'Approver',
-  admin: 'Administrator',
-};
-
 export function AppShell({ navItems = NAV_ITEMS }: { navItems?: NavItem[] }) {
-  const { user, logout } = useAuth();
   const meta = useMeta();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -79,24 +69,15 @@ export function AppShell({ navItems = NAV_ITEMS }: { navItems?: NavItem[] }) {
             </span>
             {meta.data?.business_date_fixed && <span className="ml-1">(fixed for demo)</span>}
           </p>
-          {user && (
-            <div className="flex items-center gap-3 text-sm">
-              <div className="text-right">
-                <p className="font-medium">{user.display_name}</p>
-                <p className="text-xs text-ink-muted">
-                  {ROLE_LABELS[user.role]}
-                  {user.facility ? ` · ${user.facility.name}` : ' · Network-wide'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={logout}
-                className="rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-muted"
-              >
-                Sign out
-              </button>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className="text-ink-muted">Regional Supply Operations</span>
+            <span
+              role="status"
+              className="rounded-md border border-warning/50 bg-warning/10 px-2.5 py-1 text-xs font-semibold tracking-wide text-warning-ink"
+            >
+              DEMO MODE · SYNTHETIC DATA
+            </span>
+          </div>
         </header>
         <main id="main" className="flex-1 px-6 py-6">
           <Outlet />

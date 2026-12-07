@@ -5,7 +5,10 @@ export interface NavItem {
 
 /** Only implemented screens are listed; later milestones add theirs (no placeholder pages). */
 export const NAV_ITEMS: NavItem[] = [
+  { to: '/overview', label: 'Overview' },
   { to: '/facilities', label: 'Facilities' },
   { to: '/inventory', label: 'Inventory' },
+  { to: '/forecasts', label: 'Stockout Forecasts' },
+  { to: '/expiry', label: 'Expiry' },
   { to: '/system', label: 'System status' },
 ];
