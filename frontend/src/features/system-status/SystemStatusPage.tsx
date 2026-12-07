@@ -154,28 +154,12 @@ export function SystemStatusPage() {
   const meta = useMeta();
 
   return (
-    <div className="min-h-screen bg-canvas">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
-      >
-        Skip to content
-      </a>
-      <header className="bg-sidebar text-white">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-6 py-4">
-          <p className="text-lg font-semibold tracking-tight">MediRelay Sentinel</p>
-          <span className="rounded-md border border-white/30 px-2 py-0.5 text-xs font-medium">
-            Synthetic data prototype
-          </span>
-        </div>
-      </header>
-      <main id="main" className="mx-auto max-w-4xl space-y-6 px-6 py-8">
+    <>
+      <div className="mx-auto max-w-4xl space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">System status</h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-            Foundation check: confirms the web app can reach the API and its database. Operational
-            pages (network overview, inventory, forecasts, redistribution) are added in later
-            milestones.
+            Foundation check: confirms the web app can reach the API and its database.
           </p>
         </div>
         <div className="grid gap-6 md:grid-cols-2">
@@ -187,7 +171,7 @@ export function SystemStatusPage() {
             {meta.data.data_notice}
           </p>
         )}
-      </main>
-    </div>
+      </div>
+    </>
   );
 }

@@ -184,3 +184,156 @@ export interface MetaResponse {
   algorithm_versions: Record<string, string>;
   data_notice: string;
 }
+
+// --- Shared references (API_CONTRACT §1.3) ---
+
+export interface FacilityRef {
+  id: UUID;
+  code: string;
+  name: string;
+  facility_type: FacilityType;
+  status: FacilityStatus;
+}
+
+export interface MedicineRef {
+  id: UUID;
+  code: string;
+  name: string;
+  strength: string;
+  dosage_form: string;
+  route: string;
+  base_unit: string;
+  storage_requirement: StorageRequirement;
+}
+
+export interface UserRef {
+  id: UUID;
+  display_name: string;
+  role: Role;
+}
+
+export interface RiskCounts {
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  unknown: number;
+}
+
+// --- Auth (API_CONTRACT §3.2) ---
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface CurrentUser {
+  id: UUID;
+  email: string;
+  display_name: string;
+  role: Role;
+  facility: FacilityRef | null;
+  permissions: string[];
+}
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: 'bearer';
+  expires_at: ISODateTime;
+  user: CurrentUser;
+}
+
+// --- Facilities (API_CONTRACT §3.4) ---
+
+export interface FacilitySummary extends FacilityRef {
+  region: string;
+  priority_tier: number;
+  has_cold_chain_storage: boolean;
+  latitude: number;
+  longitude: number;
+  location_is_synthetic: true;
+  risk_counts: RiskCounts | null;
+}
+
+export interface FacilityDetail extends FacilitySummary {
+  open_transfers_in: number;
+  open_transfers_out: number;
+  batch_count: number;
+}
+
+export interface FacilityInventoryItem {
+  medicine: MedicineRef;
+  on_hand_total: number;
+  usable_quantity: number;
+  reserved_quantity: number;
+  usable_available_quantity: number;
+  blocked_quantity: number;
+  expired_quantity: number;
+  batch_count: number;
+  nearest_expiry: ISODate | null;
+  days_of_cover: number | null;
+  risk_level: StockoutRiskLevel;
+}
+
+export interface FacilityInventorySummary {
+  meta: AnalyticsMeta;
+  facility: FacilityRef;
+  items: FacilityInventoryItem[];
+}
+
+// --- Medicines (API_CONTRACT §3.5) ---
+
+export interface Medicine extends MedicineRef {
+  active_ingredient: string;
+  units_per_pack: number | null;
+  is_active: boolean;
+}
+
+// --- Inventory (API_CONTRACT §3.6) ---
+
+export type BatchSort =
+  'expires_on' | '-expires_on' | 'batch_number' | 'on_hand_quantity' | '-on_hand_quantity';
+
+export interface BatchRow {
+  id: UUID;
+  facility: FacilityRef;
+  medicine: MedicineRef;
+  batch_number: string;
+  manufactured_on: ISODate | null;
+  expires_on: ISODate;
+  days_to_expiry: number;
+  on_hand_quantity: number;
+  reserved_quantity: number;
+  available_quantity: number;
+  status: BatchStatus;
+  is_usable: boolean;
+  is_expired: boolean;
+  storage_condition_status: string | null; // D-040
+  source_reference: string | null; // D-040
+}
+
+export interface Reservation {
+  id: UUID;
+  transfer_proposal_id: UUID;
+  proposal_code: string;
+  quantity: number;
+  status: ReservationStatus;
+  created_at: ISODateTime;
+  released_at: ISODateTime | null;
+}
+
+export interface Movement {
+  id: UUID;
+  movement_type: MovementType;
+  quantity_delta: number;
+  reference_type: string | null;
+  reference_id: UUID | null;
+  business_date: ISODate;
+  created_at: ISODateTime;
+  actor: UserRef | null;
+}
+
+export interface BatchDetail extends BatchRow {
+  reservations: Reservation[];
+  movements: Movement[];
+}
