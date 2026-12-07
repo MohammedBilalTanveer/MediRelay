@@ -17,9 +17,11 @@ from app.core.errors import NotFoundError
 from app.models import Facility, Medicine
 from app.repositories.analytics_inputs import load_pair_inputs
 from app.schemas.forecast import StockoutForecastDetail, StockoutRiskPage, StockoutRiskRow
+from app.schemas.insights import BacktestReport
 from app.services import stockout
 from app.services.forecasting import analytics_meta, forecast_pairs
-from app.services.refs import facility_ref, medicine_ref
+from app.services.insights import backtest_report
+from app.services.refs import facility_ref, load_refs, medicine_ref
 
 router = APIRouter(prefix="/forecasts", tags=["forecasts"])
 
@@ -127,4 +129,27 @@ def get_stockout_forecast(
         risk_level=forecast.risk_level,
         data_quality_status=forecast.demand.data_quality_status,
         explanation=stockout.explanation(forecast, f_ref, m_ref),
+    )
+
+
+@router.get("/backtest", response_model=BacktestReport)
+def get_backtest(
+    session: DbSession,
+    clock: ClockDep,
+    policy: PolicyDep,
+    paging: PageDep,
+    facility_id: uuid.UUID | None = None,
+    medicine_id: uuid.UUID | None = None,
+) -> BacktestReport:
+    """Rolling-origin MAE/WAPE of the demand baseline (API_CONTRACT §3.9a, BT1-BT4)."""
+    facilities, medicines = load_refs(session)
+    return backtest_report(
+        session,
+        clock.today(),
+        policy,
+        facilities,
+        medicines,
+        paging,
+        facility_ids=[facility_id] if facility_id else None,
+        medicine_ids=[medicine_id] if medicine_id else None,
     )

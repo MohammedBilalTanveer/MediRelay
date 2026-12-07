@@ -14,6 +14,9 @@ IMPLEMENTED_ALGORITHMS: dict[str, AlgorithmVersion] = {
     "expiry": AlgorithmVersion.EXPIRY,  # M5
     "redistribution": AlgorithmVersion.REDISTRIBUTION,  # M6
     "procurement": AlgorithmVersion.PROCUREMENT,  # M6
+    "anomaly": AlgorithmVersion.ANOMALY,  # wave 6 (D-052)
+    "backtest": AlgorithmVersion.BACKTEST,  # wave 6 (D-052)
+    "equity": AlgorithmVersion.EQUITY,  # wave 6 (D-052)
 }
 
 # Scenario types are advertised only once the simulator (M9) is live.

@@ -285,10 +285,24 @@ class _Builder:
 
     def consumption(self, pairs: list[tuple[str, str]]) -> None:
         rng = random.Random(NOISE_SEED)  # noqa: S311 - deterministic synthetic data, not crypto
+        anomalies = {(f, m): (spike, drop) for f, m, spike, drop in scenarios.DEMAND_ANOMALIES}
         for facility, medicine in pairs:
             spec = self.explicit.get(_pair_key(facility, medicine))
+            # Values are drawn in the same order as always so the noise sequence is unchanged.
+            values = {
+                days_ago: self._consumption_value(spec, facility, medicine, days_ago, rng)
+                for days_ago in range(HISTORY_DAYS, 0, -1)
+            }
+            if (facility, medicine) in anomalies:
+                spike, drop = anomalies[(facility, medicine)]
+                status, spike_qty = values[spike]
+                _, drop_qty = values[drop]
+                if spec is not None or spike_qty is None or drop_qty is None:
+                    raise ValueError(f"anomaly pair {facility}|{medicine} must be generic")
+                values[spike] = (status, spike_qty + drop_qty)
+                values[drop] = (status, 0)
             for days_ago in range(HISTORY_DAYS, 0, -1):
-                status, quantity = self._consumption_value(spec, facility, medicine, days_ago, rng)
+                status, quantity = values[days_ago]
                 if status is None:
                     continue
                 self.rows["consumption_records"].append(

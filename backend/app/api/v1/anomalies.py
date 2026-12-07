@@ -1,0 +1,38 @@
+"""Demand anomalies (API_CONTRACT §3.9, DOMAIN_RULES §20)."""
+
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter
+
+from app.api.deps import ClockDep, DbSession, PolicyDep
+from app.api.pagination import PageDep
+from app.schemas.insights import AnomalyPage
+from app.services.insights import anomaly_page
+from app.services.refs import load_refs
+
+router = APIRouter(prefix="/anomalies", tags=["anomalies"])
+
+
+@router.get("", response_model=AnomalyPage)
+def list_anomalies(
+    session: DbSession,
+    clock: ClockDep,
+    policy: PolicyDep,
+    paging: PageDep,
+    facility_id: uuid.UUID | None = None,
+    medicine_id: uuid.UUID | None = None,
+) -> AnomalyPage:
+    """Flagged consumption days in the last 30 days, newest first (A5)."""
+    facilities, medicines = load_refs(session)
+    return anomaly_page(
+        session,
+        clock.today(),
+        policy,
+        facilities,
+        medicines,
+        paging,
+        facility_ids=[facility_id] if facility_id else None,
+        medicine_ids=[medicine_id] if medicine_id else None,
+    )

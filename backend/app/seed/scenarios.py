@@ -120,6 +120,18 @@ IMPUTED_DAYS: tuple[int, ...] = (4, 11, 19, 26)
 
 # Medicines a facility does not stock generically (beyond the explicit pairs above).
 CLINIC_EXCLUDED_MEDICINES = ("MGS-500-INJ", "GEN-40-INJ", "RL-500-INF")
+
+# SEED_DATA_SPEC §5a (D-052): demand anomalies for the anomaly view. On each generic pair the
+# noisy quantity of `drop` days-ago is moved onto `spike` days-ago (drop becomes 0). Both days
+# sit inside the 30-day window and outside the 7-day window, so every ADC window total - and
+# therefore every forecast and pinned risk outcome - is unchanged.
+DEMAND_ANOMALIES: tuple[tuple[str, str, int, int], ...] = (
+    # (facility, medicine, spike_days_ago, drop_days_ago)
+    ("NV-RH01", "ORS-SACH", 12, 19),
+    ("NV-DH03", "AMX-500-CAP", 9, 23),
+    ("NV-DH02", "IBU-400-TAB", 15, 26),
+    ("NV-CMS07", "FEF-TAB", 20, 10),
+)
 EXPLICIT_ONLY_MEDICINES = ("INS-HUM-100", "CRO-1G-INJ")  # S6/S7 need controlled holders
 
 # No supplier lead time for this pair -> LEAD_TIME_UNKNOWN (SEED_DATA_SPEC §3 extras).

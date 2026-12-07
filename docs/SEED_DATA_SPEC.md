@@ -50,3 +50,18 @@ AMX-500-CAP amoxicillin 500 mg capsule · AMX-250-SUS amoxicillin 250 mg/5 mL su
 | 10 | Competing proposals for the same stock | NV-CMS07 × ALU-20-120 batch with ~600 available; two `proposed` transfers of ~400 each (to CHC04 and CHC05). | First approval succeeds; second → 409 `REVALIDATION_FAILED`; reserved ≤ on_hand. |
 
 **Additional coverage seeded:** expired-but-on-hand batch (NV-CHC04 × ORS-SACH, expired D-3) · quarantined batch (NV-RH01 × RL-500-INF) · overdue confirmed shipment (NV-CHC05 × PCM-500-TAB, D-2 → `INBOUND_OVERDUE`) · `planned` shipment (not counted) · no supplier lead time (NV-CHC05 × MGS-500-INJ → `LEAD_TIME_UNKNOWN`) · AMX-250-SUS stocked at NV-DH02 (never offered for AMX-500-CAP needs) · history: 2 `received_simulated`, 1 `rejected`, 1 `approved` (reservation + conditional inbound), 1 `dispatched_simulated` (in-transit inbound to NV-CHC04 × PCM-500-TAB), all with matching movements and audit rows.
+
+## 4. Demand anomalies (D-052)
+
+Four generic pairs carry one deliberate spike and one drop each (`app/seed/scenarios.py::DEMAND_ANOMALIES`):
+the noisy quantity of the drop day is moved onto the spike day and the drop day becomes `0`.
+Both days lie in days-ago 8–30, so the 7-, 30- and 90-day window totals — and every forecast,
+risk level and pinned outcome above — are unchanged. Expected `/api/v1/anomalies` result: exactly
+these 8 rows (4 `DEMAND_SPIKE`, 4 `DEMAND_DROP`).
+
+| Facility | Medicine | Spike (days ago) | Drop (days ago) |
+|---|---|---|---|
+| NV-RH01 | ORS-SACH | 12 | 19 |
+| NV-DH03 | AMX-500-CAP | 9 | 23 |
+| NV-DH02 | IBU-400-TAB | 15 | 26 |
+| NV-CMS07 | FEF-TAB | 20 | 10 |

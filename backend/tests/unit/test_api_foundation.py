@@ -84,6 +84,9 @@ def test_meta_reports_fixed_business_date_and_no_unbuilt_features(client: TestCl
         "expiry": "fefo-projection-1.0.0",
         "redistribution": "redistribution-1.0.0",
         "procurement": "procurement-1.0.0",
+        "anomaly": "anomaly-mad-1.0.0",
+        "backtest": "backtest-rolling-1.0.0",
+        "equity": "equity-diagnostic-1.0.0",
     }
     assert "synthetic" in body["data_notice"]
 
