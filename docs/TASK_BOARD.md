@@ -8,8 +8,8 @@ Model/effort per `docs/MODEL_USAGE_PLAYBOOK.md`. Default: lead + at most one wor
 | ID | Milestone | Owner | Status | Depends on | Acceptance (summary) | Blockers |
 |---|---|---|---|---|---|---|
 | M0 | Audit + project lock | Lead | done | — | Contracts documented and committed on `main`; no workers started | — |
-| M1 | Full-stack foundation | Lead | ready | M0 | FE + BE start; Postgres reachable; `/health` ok; lint/type/test commands run; no secret needed | Docker Desktop must be running |
-| M2 | Schema, migrations, deterministic seed | Lead | planned | M1 | Seed idempotent, reconciles (I2, T8), all 10 scenarios present, tests pin outcomes | — |
+| M1 | Full-stack foundation | Lead | done | M0 | FE + BE start; Postgres reachable; `/health` ok; lint/type/test commands run; no secret needed | Docker Desktop must be running |
+| M2 | Schema, migrations, deterministic seed | Lead | ready | M1 | Seed idempotent, reconciles (I2, T8), all 10 scenarios present, tests pin outcomes | — |
 | M3 | Auth/RBAC + read APIs + app shell, facilities, inventory pages | Lead (API) + Worker B (UI) | planned | M2 | UI values from API; filters/pagination; scope enforced; keyboard/responsive | — |
 | M4 | Demand + projection + stockout forecast | Worker A (algorithms) → Lead (API) → Worker B (UI) | planned | M1 (algorithms), M3 (API/UI) | F/§6/S rules tested; no invalid dates; inbound dated; proposed not counted | — |
 | M5 | Expiry / FEFO + batch status change | Worker A → Lead → Worker B | planned | M4 | No double counting; ineligible never transferable; residual-based risk | — |
@@ -27,12 +27,12 @@ Worker A tickets are pure-function work against `DOMAIN_RULES.md`; they need onl
 
 | Ticket | Owner | Model/effort | Allowed files | Rules | Acceptance |
 |---|---|---|---|---|---|
-| WA-1 | Worker A | Sonnet / High | `backend/app/algorithms/{demand,projection,forecasting}.py`, `backend/tests/unit/test_{demand,projection,forecasting}.py` | F1–F8, §6, S1–S6, L1 | Edge cases 1–8, 17 of TEST_PLAN; `pytest tests/unit` exit 0; ruff + mypy clean |
+| WA-1 | Worker A | Sonnet / High | `backend/app/algorithms/{inventory,demand,projection,forecasting}.py`, `backend/tests/unit/test_{inventory,demand,projection,forecasting}.py` | B1–B3, Q1–Q5, Q9–Q12, F1–F8, §6, S1–S6, L1 | Edge cases 1–8, 17 of TEST_PLAN; `pytest tests/unit` exit 0; ruff + mypy clean |
 | WA-2 | Worker A | Sonnet / High | `algorithms/expiry.py`, `tests/unit/test_expiry.py` | E1–E6 | Cases 2, 7–9 |
 | WA-3 | Worker A | Sonnet / High | `algorithms/redistribution.py`, `tests/unit/test_redistribution.py` | R1–R8, B4 | Cases 9–14 |
 | WA-4 | Worker A | Sonnet / High | `algorithms/procurement.py`, `algorithms/strategies.py`, tests | PR1–PR10, ST1–ST3 | Cases 6, 16–19 |
 
-Worker A must not edit `algorithms/types.py`, `core/policy.py`, schemas, models, migrations or manifests — send a change request instead.
+Worker A must not edit `algorithms/{types,enums}.py`, `core/policy.py`, schemas, models, migrations or manifests — send a change request instead. Result types for WA-2…WA-4 are added to `algorithms/types.py` by the lead before each ticket starts.
 
 ## File ownership map (lead + one worker)
 
@@ -40,7 +40,7 @@ Worker A must not edit `algorithms/types.py`, `core/policy.py`, schemas, models,
 |---|---|
 | `CLAUDE.md`, `README.md`, `docs/**`, `prompts/**`, `scripts/**`, root config (`.gitignore`, `.env.example`, `docker-compose.yml`) | Lead |
 | `backend/requirements*.txt`, `backend/pyproject.toml`, `backend/alembic/**`, `backend/app/{main.py,core/**,db/**,models/**,schemas/**,repositories/**,api/**}` | Lead |
-| `backend/app/algorithms/types.py` | Lead |
+| `backend/app/algorithms/{types,enums}.py` | Lead |
 | `backend/app/algorithms/<assigned>.py` + matching `backend/tests/unit/test_<assigned>.py` | Worker A (per ticket) |
 | `backend/app/services/**`, `backend/tests/integration/**` | Lead (may assign a single service file per ticket) |
 | `frontend/package.json`, lockfile, `vite.config.ts`, `tsconfig*.json`, `src/app/**`, `src/components/{ui,layout}/**`, `src/types/api.ts`, `src/lib/**`, `src/styles/**` | Lead |

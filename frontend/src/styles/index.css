@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+
+/* Design tokens — implementation plan §10.2. Lead-owned. */
+@theme {
+  --color-canvas: #eef2f4;
+  --color-surface: #f8fafb;
+  --color-surface-muted: #e5ecef;
+  --color-sidebar: #172b3a;
+  --color-sidebar-active: #24465a;
+  --color-primary: #2d6b86;
+  --color-accent: #397d7a;
+  --color-ink: #1f2d36;
+  --color-ink-muted: #62727d;
+  --color-line: #d5dee3;
+  --color-critical: #b54747;
+  --color-warning: #b7791f;
+  --color-warning-ink: #8a5a12; /* text-safe variant of warning (contrast on light surfaces) */
+  --color-success: #2f765f;
+  --color-info: #477b9a;
+
+  --font-sans: Inter, 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --radius-card: 0.5rem;
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background-color: var(--color-canvas);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

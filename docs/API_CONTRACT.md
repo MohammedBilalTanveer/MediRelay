@@ -94,6 +94,7 @@ All enums (`Role`, `FacilityType`, `BatchStatus`, `TransferStatus`, …) are exa
 `GET /api/v1/meta` (public)
 ```ts
 { app_name: "MediRelay Sentinel"; version: string; demo_mode: boolean; business_date: ISODate;
+  business_date_fixed: boolean /* D-027: true when APP_BUSINESS_DATE pins the clock */;
   ai_provider_status: "available" | "not_configured";
   supported_scenario_types: ScenarioEventType[]; algorithm_versions: Record<string, string>;
   data_notice: string /* "All facilities, medicines and records are synthetic." */ }

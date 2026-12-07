@@ -26,3 +26,13 @@ Next action:
 - Files: CLAUDE.md, docs/*, prompts/*, scripts/verify_submission.sh, root config
 - Parallelism: none (M0 is lead-only by design)
 - Next action: M1 foundation (lead-only)
+
+### 2026-12-07 — M1 full-stack foundation
+- Model(s): Opus 5.5 (session model; no workers)
+- Active sessions: 1 (lead only)
+- Task IDs: M1
+- Usage before/after: not recorded
+- Files: backend app skeleton (core, db, schemas, api, algorithms enums/types), Alembic baseline, docker-compose, frontend scaffold + system status page, tests, docs
+- Tests run: backend pytest (unit + integration on Postgres), ruff, mypy; frontend typecheck, lint, format:check, vitest, build; live smoke test in the preview browser
+- Parallelism: none (M1 is lead-only by design)
+- Next action: M2 schema + seed (lead) — WA-1 can start in parallel

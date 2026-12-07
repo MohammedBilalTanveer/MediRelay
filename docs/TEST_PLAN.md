@@ -27,7 +27,7 @@ Windows paths shown (`.venv/Scripts/python`); on macOS/Linux use `.venv/bin/pyth
 | Seed demo data (M2) | `.venv/Scripts/python -m scripts.seed_demo_data` |
 | Run API | `.venv/Scripts/python -m uvicorn app.main:app --reload --port 8000` |
 
-Integration tests use `TEST_DATABASE_URL` (default `postgresql+psycopg://medirelay:medirelay@localhost:5433/medirelay_test`); the fixture creates/drops the schema. If the DB is unreachable, integration tests are **skipped with an explicit reason**, never silently passed — and a skipped run is reported as "not run".
+Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.env.example`; host `127.0.0.1:5433`, database name must end in `_test` or the run fails). Migration tests downgrade/upgrade the schema with Alembic. If the DB is unreachable, integration tests are **skipped with an explicit reason**, never silently passed — and a skipped run is reported as "not run".
 
 ### `frontend/`
 | Purpose | Command |
@@ -35,6 +35,7 @@ Integration tests use `TEST_DATABASE_URL` (default `postgresql+psycopg://medirel
 | Install | `npm ci` |
 | Type check | `npm run typecheck` |
 | Lint | `npm run lint` |
+| Format check | `npm run format:check` (Prettier) |
 | Unit/component tests | `npm run test` (Vitest, single run) |
 | Build | `npm run build` |
 | E2E (M11, needs backend + seeded DB) | `npm run e2e` (Playwright) |

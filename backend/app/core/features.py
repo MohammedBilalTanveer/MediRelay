@@ -1,0 +1,19 @@
+"""What is actually implemented, so `/api/v1/meta` never advertises unbuilt capabilities.
+
+Lead-owned. Update when a milestone's engine/endpoints are integrated and tested.
+"""
+
+from __future__ import annotations
+
+from app.algorithms.enums import AlgorithmVersion, ScenarioEventType
+
+# name -> version, only for engines that are wired to an API and tested.
+IMPLEMENTED_ALGORITHMS: dict[str, AlgorithmVersion] = {}
+
+# Scenario types are advertised only once the simulator (M9) is live.
+SUPPORTED_SCENARIO_TYPES: tuple[ScenarioEventType, ...] = ()
+
+DATA_NOTICE = (
+    "All facilities, medicines, routes, suppliers and records are synthetic. "
+    "Dispatch, receipt and ordering are simulated. No clinical advice is given."
+)

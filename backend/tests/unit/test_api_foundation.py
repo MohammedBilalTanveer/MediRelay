@@ -1,0 +1,167 @@
+"""M1 API foundation: health, meta, error shape, CORS, body limit, security headers."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import BaseModel
+
+from app.core.config import Settings
+from app.core.errors import ConflictError
+from app.main import create_app
+
+
+class FakeDatabase:
+    def __init__(self, healthy: bool) -> None:
+        self.healthy = healthy
+
+    def ping(self) -> bool:
+        return self.healthy
+
+    def dispose(self) -> None:
+        pass
+
+
+class _EchoBody(BaseModel):
+    password: str
+    quantity: int
+
+
+def _app(settings: Settings, *, healthy: bool = True) -> FastAPI:
+    app = create_app(settings, database=FakeDatabase(healthy))  # type: ignore[arg-type]
+
+    @app.post("/__test/echo")
+    def echo(body: _EchoBody) -> dict[str, int]:
+        return {"quantity": body.quantity}
+
+    @app.post("/__test/conflict")
+    def conflict() -> None:
+        raise ConflictError("Transfer is not in a state that allows this action.")
+
+    @app.get("/__test/boom")
+    def boom() -> None:
+        raise RuntimeError("secret internal detail")
+
+    return app
+
+
+@pytest.fixture
+def client(make_settings: Callable[..., Settings]) -> TestClient:
+    return TestClient(_app(make_settings()), raise_server_exceptions=False)
+
+
+def test_health_ok_when_database_reachable(client: TestClient) -> None:
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "database": "ok"}
+
+
+def test_health_degraded_returns_503(make_settings: Callable[..., Settings]) -> None:
+    client = TestClient(_app(make_settings(), healthy=False))
+    response = client.get("/health")
+    assert response.status_code == 503
+    assert response.json() == {"status": "degraded", "database": "unavailable"}
+
+
+def test_meta_reports_fixed_business_date_and_no_unbuilt_features(client: TestClient) -> None:
+    body = client.get("/api/v1/meta").json()
+    assert body["app_name"] == "MediRelay Sentinel"
+    assert body["business_date"] == "2026-12-07"
+    assert body["business_date_fixed"] is True
+    assert body["demo_mode"] is True
+    assert body["ai_provider_status"] == "not_configured"
+    # Nothing is advertised before it is implemented (plan §9.2).
+    assert body["supported_scenario_types"] == []
+    assert body["algorithm_versions"] == {}
+    assert "synthetic" in body["data_notice"]
+
+
+def test_meta_reports_ai_available_only_with_provider_and_key(
+    make_settings: Callable[..., Settings],
+) -> None:
+    settings = make_settings(llm_provider="anthropic", llm_api_key="test-key-not-real")
+    body = TestClient(_app(settings)).get("/api/v1/meta").json()
+    assert body["ai_provider_status"] == "available"
+    assert "test-key-not-real" not in str(body)
+
+
+def test_unknown_route_uses_contract_error_shape(client: TestClient) -> None:
+    response = client.get("/api/v1/does-not-exist")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NOT_FOUND"
+    assert set(response.json()["error"]) == {"code", "message", "details"}
+
+
+def test_validation_error_never_echoes_submitted_values(client: TestClient) -> None:
+    response = client.post(
+        "/__test/echo", json={"password": "hunter2-do-not-echo", "quantity": "many"}
+    )
+    assert response.status_code == 422
+    body = response.json()
+    assert body["error"]["code"] == "VALIDATION_ERROR"
+    assert body["error"]["details"]["errors"][0]["loc"] == ["body", "quantity"]
+    assert "hunter2-do-not-echo" not in response.text
+    assert "many" not in response.text
+
+
+def test_app_error_maps_to_status_and_code(client: TestClient) -> None:
+    response = client.post("/__test/conflict")
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "INVALID_STATE_TRANSITION"
+
+
+def test_unexpected_error_is_generic_500(client: TestClient) -> None:
+    response = client.get("/__test/boom")
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "INTERNAL_ERROR"
+    assert "secret internal detail" not in response.text
+
+
+def test_body_over_limit_rejected_with_413(make_settings: Callable[..., Settings]) -> None:
+    client = TestClient(_app(make_settings(max_request_body_bytes=1024)))
+    big = '{"password": "x", "quantity": 1, "pad": "' + "a" * 2048 + '"}'
+    response = client.post(
+        "/__test/echo", content=big, headers={"content-type": "application/json"}
+    )
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "PAYLOAD_TOO_LARGE"
+
+
+def test_streamed_body_over_limit_rejected_without_content_length(
+    make_settings: Callable[..., Settings],
+) -> None:
+    client = TestClient(_app(make_settings(max_request_body_bytes=1024)))
+
+    def chunks():  # type: ignore[no-untyped-def]
+        yield b'{"password": "x", "quantity": 1, "pad": "'
+        for _ in range(4):
+            yield b"a" * 512
+        yield b'"}'
+
+    response = client.post(
+        "/__test/echo", content=chunks(), headers={"content-type": "application/json"}
+    )
+    assert response.status_code == 413
+
+
+def test_cors_allows_only_configured_origin(client: TestClient) -> None:
+    allowed = client.get("/api/v1/meta", headers={"Origin": "http://localhost:5173"})
+    assert allowed.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    denied = client.get("/api/v1/meta", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in denied.headers
+
+
+def test_security_headers_present(client: TestClient) -> None:
+    headers = client.get("/health").headers
+    assert headers["x-content-type-options"] == "nosniff"
+    assert headers["x-frame-options"] == "DENY"
+    assert headers["referrer-policy"] == "no-referrer"
+
+
+def test_docs_disabled_in_production(make_settings: Callable[..., Settings]) -> None:
+    client = TestClient(_app(make_settings(app_env="production")))
+    assert client.get("/api/docs").status_code == 404
+    assert client.get("/api/openapi.json").status_code == 404

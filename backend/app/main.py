@@ -1,0 +1,79 @@
+"""FastAPI application factory."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import __version__
+from app.algorithms.types import Policy
+from app.api import health
+from app.api.v1 import api_router
+from app.core.clock import Clock, build_clock
+from app.core.config import Settings, get_settings
+from app.core.errors import register_error_handlers
+from app.core.middleware import BodySizeLimitMiddleware, SecurityHeadersMiddleware
+from app.core.policy import DEFAULT_POLICY
+from app.db.session import Database
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    database: Database | None = None,
+    clock: Clock | None = None,
+    policy: Policy | None = None,
+) -> FastAPI:
+    settings = settings or get_settings()
+    database = database or Database(
+        settings.database_url, connect_timeout_seconds=settings.database_connect_timeout_seconds
+    )
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        database.dispose()
+
+    app = FastAPI(
+        title="MediRelay Sentinel API",
+        version=__version__,
+        docs_url=None if settings.is_production else "/api/docs",
+        redoc_url=None,
+        openapi_url=None if settings.is_production else "/api/openapi.json",
+        lifespan=lifespan,
+    )
+    app.state.settings = settings
+    app.state.database = database
+    app.state.clock = clock or build_clock(settings)
+    app.state.policy = policy or DEFAULT_POLICY
+
+    # Middleware order: last added runs first.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_body_bytes)
+    app.add_middleware(SecurityHeadersMiddleware)
+
+    register_error_handlers(app)
+    app.include_router(health.router)
+    app.include_router(api_router, prefix="/api/v1")
+    return app
+
+
+def _configure_logging(level: str) -> None:
+    logging.basicConfig(
+        level=level.upper(), format="%(asctime)s %(levelname)s %(name)s %(message)s"
+    )
+
+
+_settings = get_settings()
+_configure_logging(_settings.log_level)
+app = create_app(_settings)

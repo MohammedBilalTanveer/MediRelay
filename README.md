@@ -2,7 +2,7 @@
 
 *Predict. Simulate. Optimise. Prevent.* — a medicine supply decision-support prototype for a **Regional Healthcare Supply Coordinator** (PromptWars × TCU: The Last-Mile Healthcare Crisis).
 
-> **Status: Milestone 0 complete (contracts frozen). No application code yet.** Features below are planned, not implemented. This README is updated at every milestone; nothing is claimed before it is built and tested.
+> **Status: Milestone 1 complete — full-stack foundation only.** The API serves `/health` and `/api/v1/meta`, the database is migrated to a baseline, and the web app shows a live system-status page. The supply features below are **planned, not implemented**. This README is updated at every milestone; nothing is claimed before it is built and tested.
 
 > **All data is synthetic.** Facilities, region, routes, suppliers, batches, consumption and users are fictional. This is not an EMR, clinical decision system or live dispatch system, and it gives no clinical advice.
 
@@ -24,5 +24,33 @@ React + TypeScript + Vite · FastAPI + Pydantic v2 + SQLAlchemy 2 + Alembic · P
 ## Project documents
 [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Domain rules](docs/DOMAIN_RULES.md) · [API contract](docs/API_CONTRACT.md) · [Test plan](docs/TEST_PLAN.md) · [Decisions](docs/DECISIONS.md) · [Seed data](docs/SEED_DATA_SPEC.md) · [Task board](docs/TASK_BOARD.md) · [Assumptions & limitations](docs/ASSUMPTIONS_AND_LIMITATIONS.md)
 
-## Local setup
-Added in Milestone 1 (backend, frontend and database start commands). Prerequisites: Python 3.12, Node 22, Docker Desktop.
+## Local setup (Windows / PowerShell)
+Prerequisites: Python 3.12, Node ≥ 22.12, Docker Desktop (running).
+
+1. Configuration — copy the template and replace every placeholder (the password in `POSTGRES_PASSWORD` must match the one inside `DATABASE_URL` and `TEST_DATABASE_URL`):
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+2. Database (PostgreSQL 17 on `127.0.0.1:5433`; the `medirelay_test` database is created on first start of a fresh volume):
+   ```powershell
+   docker compose up -d db
+   ```
+3. Backend (from `backend/`):
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\python -m pip install -r requirements-dev.txt
+   .venv\Scripts\python -m alembic upgrade head
+   .venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
+   ```
+4. Frontend (from `frontend/`), then open http://localhost:5173:
+   ```powershell
+   npm ci
+   npm run dev
+   ```
+
+No AI key is needed; the Copilot (M10) will fall back to deterministic mode.
+
+## Checks
+Backend (from `backend/`): `.venv\Scripts\python -m pytest -q` · `.venv\Scripts\python -m ruff check .` · `.venv\Scripts\python -m mypy app`
+Frontend (from `frontend/`): `npm run typecheck` · `npm run lint` · `npm run test` · `npm run build`
+Submission hygiene: `bash scripts/verify_submission.sh`. Details and the edge-case matrix: [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).

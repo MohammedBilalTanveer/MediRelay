@@ -24,7 +24,8 @@ backend/
 │   ├── schemas/              # Pydantic v2 API schemas = the contract in code
 │   ├── repositories/         # query functions; no business rules
 │   ├── algorithms/           # PURE domain calculations (no DB, no IO, no clock)
-│   │   ├── types.py          # frozen dataclasses: Lot, InboundEvent, DemandSeries, Policy…
+│   │   ├── enums.py          # DOMAIN_RULES §1 enums, ReasonCode registry, AlgorithmVersion
+│   │   ├── types.py          # frozen dataclasses: Policy, BatchState, InboundEvent, Lot… (D-031)
 │   │   ├── demand.py         # F1–F8
 │   │   ├── projection.py     # §6 single FEFO projection engine
 │   │   ├── forecasting.py    # S1–S6
@@ -52,14 +53,15 @@ api/v1 ──▶ services ──▶ algorithms (pure)
    │           ├──────▶ repositories ──▶ models ──▶ db
    └──▶ schemas, core            └──▶ core (clock, policy, errors)
 ```
-- `algorithms/` imports only the standard library and `algorithms/types.py`. Inputs include `as_of` and `Policy`.
+- `algorithms/` imports only the standard library and `algorithms/{types,enums}.py`. Inputs include `as_of` and `Policy`.
 - Routers contain no calculations and no SQL. Repositories contain no business rules.
 - Only `services/` opens transactions that mutate data. Every consequential mutation writes an audit row in the same transaction.
 - The assistant calls services through the tool allowlist only; it never imports repositories or sessions.
 
 ### Cross-cutting
 - **Clock:** `core/clock.py` exposes `Clock.today()`; production = UTC date, demo/test = `APP_BUSINESS_DATE`. Injected via FastAPI dependency.
-- **Policy:** `core/policy.py` frozen dataclass with `DOMAIN_RULES.md` §19 defaults; serialised into every analytics `meta.policy`.
+- **Policy:** frozen dataclass `algorithms/types.Policy` with `DOMAIN_RULES.md` §19 defaults; `core/policy.py` provides `DEFAULT_POLICY`, the dependency and the serialiser used for every analytics `meta.policy` (D-031).
+- **Feature registry:** `core/features.py` lists implemented algorithm versions and scenario types; `/meta` reports only these (D-032).
 - **Errors:** domain exceptions (`NotFound`, `Forbidden`, `InvalidStateTransition`, `RevalidationFailed`, …) mapped to the contract error shape in one handler. Unexpected errors → generic 500, details logged server-side only.
 - **Security:** Argon2id (`argon2-cffi`), HS256 JWT (`PyJWT`) 60-min tokens, CORS allowlist from `CORS_ORIGINS`, body-size limit middleware (1 MB), in-memory login/assistant rate limiting.
 - **Concurrency:** approval/dispatch/cancel use `SELECT … FOR UPDATE` on the transfer row then batch rows ordered by id; `SET LOCAL lock_timeout`. DB check constraints are the last line of defence.
@@ -123,7 +125,7 @@ Indexes (plan §6.2): `inventory_batches(facility_id, medicine_id)`, `inventory_
 | Python | 3.12 (local 3.12.5; Docker `python:3.12-slim`) |
 | Node | 22 LTS (local 22.13.0) |
 | Database | `postgres:17-alpine` via `docker-compose.yml`, host port **5433** (5432 is taken by a local Windows PostgreSQL service) |
-| Dev servers | backend `uvicorn app.main:app --reload --port 8000`; frontend Vite on 5173 proxying `/api` and `/health` to 8000 |
+| Dev servers | backend `uvicorn app.main:app --reload --port 8000`; frontend Vite on 5173 proxying `/api` and `/health` to `127.0.0.1:8000` (D-028) |
 | Config | `.env` (git-ignored) from `.env.example`; core app starts with no LLM key |
 | Demo date | `APP_BUSINESS_DATE=2026-12-07` when `DEMO_MODE=true` |
 

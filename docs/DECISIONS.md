@@ -33,6 +33,18 @@ Format: ID · date · status · decision · rationale. Contract changes after th
 | D-025 | Forecasts are computed on request in P0 (no `forecasts` cache); the table is reserved for P1 backtesting results. | Avoids stale-cache invalidation bugs; dataset is small. |
 | D-026 | Demo user password comes from `DEMO_USER_PASSWORD` in `.env` (placeholder in `.env.example`); seed refuses to run unless `DEMO_MODE=true`. | No real/default production password shipped (plan §13.3). |
 
+## Accepted (M1, 2026-12-07)
+
+| ID | Decision | Rationale |
+|---|---|---|
+| D-027 | Contract addition: `GET /api/v1/meta` returns `business_date_fixed: boolean` (true when `APP_BUSINESS_DATE` pins the clock). | The UI must label a fixed demo date honestly instead of implying it is today's date. |
+| D-028 | All local URLs use `127.0.0.1`, not `localhost` (DB URLs, Vite proxy target). Alembic and the app set a connect timeout. | On this machine `localhost` resolves to `::1` first; Docker publishes 5433 on IPv4 only, so connects hung with no timeout. |
+| D-029 | Dev dependency `httpx2==2.18.0` replaces `httpx`. | Starlette 1.x `TestClient` prefers `httpx2` and warns on `httpx`; same maintainers, test-only. |
+| D-030 | `jsdom` pinned to 28.1.0 and `react-router` to 7.18.7 (not the newest majors). | jsdom 31 / react-router 8 require Node ≥ 22.22; local Node is 22.13.0 (`npm` reported EBADENGINE). Revisit if Node is upgraded. |
+| D-031 | `Policy` (the §19 defaults dataclass) lives in `algorithms/types.py`; `core/policy.py` holds `DEFAULT_POLICY`, the public serialiser and the FastAPI dependency. Domain enums and `ReasonCode` live in `algorithms/enums.py`. | Algorithms must import only stdlib + `algorithms/{types,enums}.py`; defining Policy in `core/` would make pure code depend on the web layer. |
+| D-032 | `core/features.py` is the single registry of implemented algorithm versions and supported scenario types; `/meta` reports only what is registered (empty in M1). | Prevents advertising unbuilt features ("do not invent"). Each milestone registers its algorithm when it ships with tests. |
+| D-033 | Vitest uses `restoreMocks` + `unstubGlobals`; component tests stub `fetch` instead of adding MSW. | No extra dependency; per-test isolation. |
+
 ## Open questions
 
 | ID | Question | Safe default until answered |
@@ -43,4 +55,4 @@ Format: ID · date · status · decision · rationale. Contract changes after th
 | Q-4 | Project sits inside OneDrive; `node_modules`/`.venv` will be synced. | Accept for now; if sync causes file-lock errors during installs, pause OneDrive sync or move the repo outside OneDrive. |
 
 ## Process note
-- M0 was executed in a session running **Opus 5.5** (the user's session model). The playbook defaults the lead to Sonnet; switch with `/model` (or the app's model picker) for M1+ if following the playbook strictly.
+- M0 and M1 were executed in a session running **Opus 5.5** (the user's session model). The playbook defaults the lead to Sonnet; switch with the app's model picker if following the playbook strictly.

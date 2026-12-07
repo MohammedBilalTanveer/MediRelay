@@ -1,0 +1,6 @@
+# Development / test dependencies — pinned (DECISIONS D-016). Lead-owned.
+-r requirements.txt
+pytest==9.2.0
+httpx2==2.18.0  # Starlette 1.x TestClient prefers httpx2 (DECISIONS D-029)
+ruff==0.17.6
+mypy==2.4.1
