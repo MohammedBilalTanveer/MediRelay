@@ -11,12 +11,7 @@ import {
 } from '../../components/common/QueryState';
 import { labelize } from '../../components/common/labels';
 import { useStockoutRisks } from '../../lib/api/analytics';
-import {
-  DATA_QUALITY_STATUSES,
-  STOCKOUT_RISK_LEVELS,
-  type DataQualityStatus,
-  type StockoutRiskLevel,
-} from '../../types/api';
+import { STOCKOUT_RISK_LEVELS, type StockoutRiskLevel } from '../../types/api';
 import { formatDate } from '../../lib/format';
 import { StockoutTable } from './StockoutTable';
 
@@ -25,7 +20,6 @@ const PAGE_SIZE = 25;
 export function StockoutForecastsPage() {
   const [params, setParams] = useSearchParams();
   const riskLevel = params.get('risk_level') ?? '';
-  const quality = params.get('data_quality_status') ?? '';
   const rawHorizon = Number(params.get('horizon_days'));
   const horizon = rawHorizon >= 7 && rawHorizon <= 180 ? Math.round(rawHorizon) : 30;
   const page = Math.max(1, Number(params.get('page')) || 1);
@@ -42,7 +36,6 @@ export function StockoutForecastsPage() {
 
   const query = useStockoutRisks({
     risk_level: riskLevel as StockoutRiskLevel | '',
-    data_quality_status: quality as DataQualityStatus | '',
     horizon_days: horizon,
     page,
     page_size: PAGE_SIZE,
@@ -74,21 +67,6 @@ export function StockoutForecastsPage() {
             >
               <option value="">All levels</option>
               {STOCKOUT_RISK_LEVELS.map((value) => (
-                <option key={value} value={value}>
-                  {labelize(value)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Data quality
-            <select
-              value={quality}
-              onChange={(event) => update({ data_quality_status: event.target.value })}
-              className={fieldClass}
-            >
-              <option value="">Any quality</option>
-              {DATA_QUALITY_STATUSES.map((value) => (
                 <option key={value} value={value}>
                   {labelize(value)}
                 </option>

@@ -3,7 +3,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type {
   AnalyticsPage,
   DashboardSummary,
-  DataQualityStatus,
   ExpiryAssessmentStatus,
   ExpiryRiskLevel,
   ExpiryRiskRow,
@@ -23,7 +22,6 @@ export interface StockoutListParams {
   facility_id?: string;
   medicine_id?: string;
   risk_level?: StockoutRiskLevel | '';
-  data_quality_status?: DataQualityStatus | '';
   horizon_days?: number | '';
   page?: number;
   page_size?: number;
