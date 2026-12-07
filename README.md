@@ -2,7 +2,7 @@
 
 *Predict. Simulate. Optimise. Prevent.* — a medicine supply decision-support prototype for a **Regional Healthcare Supply Coordinator** (PromptWars × TCU: The Last-Mile Healthcare Crisis).
 
-> **Status: Milestone 1 complete — full-stack foundation only.** The API serves `/health` and `/api/v1/meta`, the database is migrated to a baseline, and the web app shows a live system-status page. The supply features below are **planned, not implemented**. This README is updated at every milestone; nothing is claimed before it is built and tested.
+> **Status: Milestone 2 complete — foundation, database schema and deterministic synthetic seed.** The API serves `/health` and `/api/v1/meta`; the web app shows a live system-status page. Pure algorithms for quantities, demand baseline, FEFO projection and stockout forecast exist with unit tests, but **no feature API or page uses them yet**. The supply features below are **planned, not implemented**. This README is updated at every milestone; nothing is claimed before it is built and tested.
 
 > **All data is synthetic.** Facilities, region, routes, suppliers, batches, consumption and users are fictional. This is not an EMR, clinical decision system or live dispatch system, and it gives no clinical advice.
 
@@ -40,6 +40,7 @@ Prerequisites: Python 3.12, Node ≥ 22.12, Docker Desktop (running).
    python -m venv .venv
    .venv\Scripts\python -m pip install -r requirements-dev.txt
    .venv\Scripts\python -m alembic upgrade head
+   .venv\Scripts\python -m scripts.seed_demo_data
    .venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
    ```
 4. Frontend (from `frontend/`), then open http://localhost:5173:

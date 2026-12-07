@@ -7,8 +7,11 @@ A skipped run must be reported as "not run", never as passed (TEST_PLAN §1).
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -58,3 +61,20 @@ def database(test_database_url: str) -> Iterator[Database]:
     db = Database(test_database_url)
     yield db
     db.dispose()
+
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+
+def alembic_config(url: str) -> Config:
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", url)
+    config.attributes["configure_logger"] = False
+    return config
+
+
+@pytest.fixture
+def migrated_database(database: Database, test_database_url: str) -> Database:
+    """The test database upgraded to the latest Alembic revision."""
+    command.upgrade(alembic_config(test_database_url), "head")
+    return database

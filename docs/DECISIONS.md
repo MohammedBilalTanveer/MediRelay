@@ -45,6 +45,17 @@ Format: ID · date · status · decision · rationale. Contract changes after th
 | D-032 | `core/features.py` is the single registry of implemented algorithm versions and supported scenario types; `/meta` reports only what is registered (empty in M1). | Prevents advertising unbuilt features ("do not invent"). Each milestone registers its algorithm when it ships with tests. |
 | D-033 | Vitest uses `restoreMocks` + `unstubGlobals`; component tests stub `fetch` instead of adding MSW. | No extra dependency; per-test isolation. |
 
+## Accepted (M2, 2026-12-07)
+
+| ID | Decision | Rationale |
+|---|---|---|
+| D-034 | `inventory_batches.storage_condition_status` and `consumption_records.source_type` are informational free text (seed: `within_range`, `synthetic_seed`); no rule reads them. The `forecasts` cache table is not created in P0 (D-025). | Plan §6.1 lists the columns without an enum; adding enums not in DOMAIN_RULES §1 would change the frozen contract. |
+| D-035 | Seed corrections to SEED_DATA_SPEC §2 (indicative state): the unavailable route is **NV-DH02 → NV-CHC05** (not DH03 → CHC05, which scenario 2 needs as a feasible donor route); routes exist between **all** facilities incl. the temporarily closed NV-PHC06; NV-PHC06 **has** cold storage (it holds insulin in scenario 6). | The spec's route line contradicted scenario 2's expected outcome; closed-facility routes keep the rejection reason specific (`DONOR_CLOSED_OR_INACTIVE`). |
+| D-036 | `argon2-cffi==25.1.0` added in M2 (demo user password hashes, Argon2id). PyJWT arrives with auth in M3. | Seeded users need real hashes; planned dependency per ARCHITECTURE §1. |
+| D-037 | Defence in depth in the schema: audit logs are append-only via a trigger rejecting UPDATE/DELETE; `CHECK (reviewed_by <> created_by)` on transfer and procurement proposals; `CHECK ((status = 'active') = (released_at IS NULL))` on reservations. | I5 and separation of duties (D-011) hold even if application code is wrong. TRUNCATE (demo re-seed) is still allowed. |
+| D-038 | Seed IDs are UUIDv5 of stable keys; opening balances are dated D−30 and equal current on-hand plus any later dispatches; consumption history is **not** posted as per-batch ledger movements. | Stable IDs across re-seeds (demo links, E2E); ledger reconciles (I2) without inventing batch-level consumption allocation. Documented as a limitation. |
+| D-039 | `app/repositories/analytics_inputs.py` (bulk DB → algorithm inputs) landed in M2 so seed outcomes are pinned against the real WA-1 engine. Seed history proposals carry `algorithm_version = "seed-history-1.0"` and evidence stating they were not engine-produced. | Pins scenario outcomes early; honest provenance for synthetic history. |
+
 ## Open questions
 
 | ID | Question | Safe default until answered |
@@ -55,4 +66,4 @@ Format: ID · date · status · decision · rationale. Contract changes after th
 | Q-4 | Project sits inside OneDrive; `node_modules`/`.venv` will be synced. | Accept for now; if sync causes file-lock errors during installs, pause OneDrive sync or move the repo outside OneDrive. |
 
 ## Process note
-- M0 and M1 were executed in a session running **Opus 5.5** (the user's session model). The playbook defaults the lead to Sonnet; switch with the app's model picker if following the playbook strictly.
+- M0–M2 were executed in a session running **Opus 5.5** (the user's session model). The playbook defaults the lead to Sonnet; switch with the app's model picker if following the playbook strictly. Worker A (WA-1) ran on Sonnet in an isolated worktree, per the playbook.

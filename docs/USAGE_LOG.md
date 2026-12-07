@@ -36,3 +36,13 @@ Next action:
 - Tests run: backend pytest (unit + integration on Postgres), ruff, mypy; frontend typecheck, lint, format:check, vitest, build; live smoke test in the preview browser
 - Parallelism: none (M1 is lead-only by design)
 - Next action: M2 schema + seed (lead) — WA-1 can start in parallel
+
+### 2026-12-07 — Wave 1: lead M2 + Worker A WA-1 (parallel)
+- Model(s): lead Opus 5.5 (session model); Worker A Sonnet (subagent, isolated git worktree)
+- Active sessions: 2 (lead + 1 worker)
+- Task IDs: M2, WA-1
+- Usage before/after: not recorded (subagent reported ~124k tokens, 26 tool calls, ~5 min)
+- Files integrated: WA-1 `algorithms/{inventory,demand,projection,forecasting}.py` + 4 unit test files (fast-forward 266799c); lead M2 schema, migration, seed, repository, tests
+- Tests run: worker reported unit suite 144 passed, ruff, mypy; lead re-ran the unit suite on `main` after the merge (144 passed) and the full M2 gate
+- Parallelism worth it? Yes: disjoint files, zero merge conflicts, and the lead used the merged engine to pin seed outcomes in the same milestone
+- Next action: M3 auth/RBAC + read APIs + app shell

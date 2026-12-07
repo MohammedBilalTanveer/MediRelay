@@ -1,40 +1,32 @@
-"""M1: PostgreSQL reachable, Alembic baseline applies and reverts, /health uses the real DB."""
+"""PostgreSQL reachable, every Alembic revision applies and reverts, /health uses the real DB."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from pathlib import Path
 
 from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import inspect, text
 
 from app.core.config import Settings
 from app.db.session import Database
 from app.main import create_app
+from tests.integration.conftest import alembic_config
 
-BACKEND_DIR = Path(__file__).resolve().parents[2]
-
-
-def _alembic_config(url: str) -> Config:
-    config = Config(str(BACKEND_DIR / "alembic.ini"))
-    config.set_main_option("sqlalchemy.url", url)
-    config.attributes["configure_logger"] = False
-    return config
+HEAD_REVISION = "0002_domain_schema"
 
 
 def test_database_ping(database: Database) -> None:
     assert database.ping() is True
 
 
-def test_alembic_baseline_upgrade_and_downgrade(database: Database, test_database_url: str) -> None:
-    config = _alembic_config(test_database_url)
+def test_alembic_upgrade_and_downgrade(database: Database, test_database_url: str) -> None:
+    config = alembic_config(test_database_url)
     command.downgrade(config, "base")
     command.upgrade(config, "head")
     with database.engine.connect() as connection:
         version = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert version == "0001_baseline"
+    assert version == HEAD_REVISION
 
     command.downgrade(config, "base")
     with database.engine.connect() as connection:

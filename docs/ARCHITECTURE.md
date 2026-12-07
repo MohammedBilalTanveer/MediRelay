@@ -39,7 +39,8 @@ backend/
 │   │                         # transfer_workflow.py, procurement_workflow.py, audit.py (transactions live here)
 │   ├── assistant/            # M10: adapter.py, tools.py (allowlist), fallback.py
 │   └── api/v1/               # thin routers: validate, authorise, delegate, serialise
-├── scripts/seed_demo_data.py # deterministic seed (M2), refuses unless DEMO_MODE=true
+├── app/seed/                # catalog.py, scenarios.py, builder.py (pure plan), loader.py (write + validate)
+├── scripts/seed_demo_data.py # CLI; refuses unless DEMO_MODE=true and DEMO_USER_PASSWORD >= 12 chars
 └── tests/
     ├── unit/                 # pure algorithm tests — no DB
     ├── integration/          # API + DB tests against real PostgreSQL (medirelay_test)
@@ -114,7 +115,7 @@ UUID primary keys, `created_at`/`updated_at` timestamptz where relevant, integer
 | `procurement_proposals` | `proposal_code` UNIQUE, `facility_id`, `medicine_id`, ➕`requested_quantity`, `recommended_quantity` NULL, `supplier_id` NULL, `estimated_lead_time_days` NULL, `status`, `reason_summary`, ➕`evidence` JSONB, `created_by`, `reviewed_by`, timestamps |
 | `scenario_runs` | `name`, `scenario_type` (first event type) , `input_parameters` JSONB, `baseline_snapshot` JSONB (compact), ➕`snapshot_sha256`, `simulation_results` JSONB, `algorithm_version`, `created_by`, `created_at` |
 | `forecasts` | Cache table, P1 backtesting only; P0 computes forecasts on request (no stale cache). |
-| `audit_logs` | `actor_user_id` NULL, `action`, `entity_type`, `entity_id`, `before_state` JSONB, `after_state` JSONB, `reason`, `created_at` — insert-only |
+| `audit_logs` | `actor_user_id` NULL, `action`, `entity_type`, `entity_id`, `before_state` JSONB, `after_state` JSONB, `reason`, `created_at` — insert-only (DB trigger rejects UPDATE/DELETE, D-037) |
 
 Indexes (plan §6.2): `inventory_batches(facility_id, medicine_id)`, `inventory_batches(expires_on)`, `consumption_records(facility_id, medicine_id, consumption_date)`, `incoming_shipments(facility_id, medicine_id, expected_arrival_date, status)`, `transfer_proposals(status, created_at)`, `audit_logs(entity_type, entity_id, created_at)`, `inventory_movements(inventory_batch_id, created_at)`.
 

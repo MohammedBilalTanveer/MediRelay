@@ -24,7 +24,7 @@ known-third-party = ["alembic"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-packages = ["app"]
+packages = ["app", "scripts"]
 
 [[tool.mypy.overrides]]
 module = ["alembic.*"]

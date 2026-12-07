@@ -71,7 +71,7 @@ Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.
 | 25 | Scenario deterministic + live inventory unchanged | SC6 | `test_scenario.py`, `tests/integration/test_simulations.py` |
 | 26 | Missing LLM key → fallback mode, app works | Plan §12.4 | `tests/integration/test_assistant.py` |
 | 27 | Assistant cannot call a non-allowlisted/mutating tool; prompt injection | Plan §12 | `test_assistant.py` |
-| 28 | Seed reconciles: on_hand = Σ movements, reserved = Σ active reservations | I2, T8 | `tests/integration/test_seed_integrity.py` |
+| 28 | Seed reconciles: on_hand = Σ movements, reserved = Σ active reservations | I2, T8 | `tests/integration/test_seed_scenarios.py`, `tests/unit/test_seed_builder.py` |
 
 ## 3. API integration tests (M3+)
 Status codes and schemas for every mounted route; 401 without token; 403 by role/scope; 404 unknown IDs; 422 invalid filters/bodies; error shape conformance; pagination bounds.

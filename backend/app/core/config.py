@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
     max_request_body_bytes: int = Field(default=1_048_576, ge=1024)
 
+    # Demo accounts (seed only). Never logged or returned by any endpoint.
+    demo_user_password: SecretStr | None = None
+
     # Optional AI Copilot (M10). Empty values mean deterministic fallback mode.
     llm_provider: str = ""
     llm_api_key: SecretStr | None = None
@@ -54,7 +57,7 @@ class Settings(BaseSettings):
             raise ValueError("CORS_ORIGINS must list explicit origins; '*' is not allowed")
         return value
 
-    @field_validator("llm_api_key", mode="before")
+    @field_validator("llm_api_key", "demo_user_password", mode="before")
     @classmethod
     def _empty_key_is_none(cls, value: object) -> object:
         return None if value == "" else value

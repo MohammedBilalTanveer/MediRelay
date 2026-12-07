@@ -7,7 +7,7 @@ Implemented in M2 by `backend/scripts/seed_demo_data.py`. Every name, place and 
 - Random noise (consumption only) uses `random.Random(20261207)`; iteration order is sorted by facility code, then medicine code, then date.
 - Seed is idempotent: it truncates demo tables in one transaction and re-inserts (refuses unless `DEMO_MODE=true`).
 - After seeding, `validate_seed()` asserts: on_hand = Σ movements per batch (I2); reserved = Σ active reservations (T8); no negative quantities; one consumption row per pair/date; every scenario below exists.
-- Exact quantities are finalised in M2 and the expected outcome of each scenario is pinned by tests (`tests/integration/test_seed_scenarios.py`). The **outcome column below is the contract**; quantities are indicative.
+- Exact quantities are final in `backend/app/seed/scenarios.py` (worked numbers in its docstring). Forecast outcomes are pinned by `tests/integration/test_seed_scenarios.py` (M2); expiry, redistribution, procurement and simulation outcomes are pinned when those engines land (M5, M6, M9). The **outcome column below is the contract**; quantities shown here are indicative.
 
 ## 2. Reference data
 
@@ -20,7 +20,7 @@ Implemented in M2 by `backend/scripts/seed_demo_data.py`. Every name, place and 
 | NV-DH03 | Westmere District Hospital | district_hospital | active | yes |
 | NV-CHC04 | Riverside Community Health Centre | community_health_centre | active | yes |
 | NV-CHC05 | Hillcrest Community Health Centre | community_health_centre | active | **no** |
-| NV-PHC06 | Lakeside Primary Clinic | primary_clinic | **temporarily_closed** | no |
+| NV-PHC06 | Lakeside Primary Clinic | primary_clinic | **temporarily_closed** | yes (D-035) |
 | NV-CMS07 | Northvale Central Medical Store | central_store | active | yes |
 
 **Medicines (20)** — each row is one canonical presentation (M1):
@@ -28,7 +28,7 @@ AMX-500-CAP amoxicillin 500 mg capsule · AMX-250-SUS amoxicillin 250 mg/5 mL su
 
 **Suppliers (4):** SUP-A Northvale Pharma Distributors (lead ~14 d) · SUP-B Meridian Medical Supplies (~21 d) · SUP-C Coldline Biologicals (cold chain, ~10 d, pack 10, MOQ 50) · SUP-D Harbor Generics (**inactive**).
 
-**Routes:** directed routes between active facilities, 1–3 transit days, synthetic `distance_km`, cold-chain capable except routes touching NV-CHC05; NV-DH03 → NV-CHC05 is `unavailable`.
+**Routes:** directed routes between all 7 facilities (42), 1–3 transit days from synthetic `distance_km`, cold-chain capable except routes touching NV-CHC05; **NV-DH02 → NV-CHC05** is `unavailable` (D-035).
 
 **Users (password from `DEMO_USER_PASSWORD`, emails on reserved `.test` TLD):** `coordinator@medirelay.test` (regional_coordinator) · `approver@medirelay.test` (approver) · `admin@medirelay.test` (admin) · `pharmacist.riverside@medirelay.test` (facility_pharmacist, NV-CHC04) · `pharmacist.eastbrook@medirelay.test` (facility_pharmacist, NV-DH02).
 

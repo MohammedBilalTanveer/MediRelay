@@ -9,8 +9,8 @@ Model/effort per `docs/MODEL_USAGE_PLAYBOOK.md`. Default: lead + at most one wor
 |---|---|---|---|---|---|---|
 | M0 | Audit + project lock | Lead | done | — | Contracts documented and committed on `main`; no workers started | — |
 | M1 | Full-stack foundation | Lead | done | M0 | FE + BE start; Postgres reachable; `/health` ok; lint/type/test commands run; no secret needed | Docker Desktop must be running |
-| M2 | Schema, migrations, deterministic seed | Lead | ready | M1 | Seed idempotent, reconciles (I2, T8), all 10 scenarios present, tests pin outcomes | — |
-| M3 | Auth/RBAC + read APIs + app shell, facilities, inventory pages | Lead (API) + Worker B (UI) | planned | M2 | UI values from API; filters/pagination; scope enforced; keyboard/responsive | — |
+| M2 | Schema, migrations, deterministic seed | Lead | done | M1 | Seed idempotent, reconciles (I2, T8), all 10 scenarios present, tests pin outcomes | — |
+| M3 | Auth/RBAC + read APIs + app shell, facilities, inventory pages | Lead (API) + Worker B (UI) | ready | M2 | UI values from API; filters/pagination; scope enforced; keyboard/responsive | — |
 | M4 | Demand + projection + stockout forecast | Worker A (algorithms) → Lead (API) → Worker B (UI) | planned | M1 (algorithms), M3 (API/UI) | F/§6/S rules tested; no invalid dates; inbound dated; proposed not counted | — |
 | M5 | Expiry / FEFO + batch status change | Worker A → Lead → Worker B | planned | M4 | No double counting; ineligible never transferable; residual-based risk | — |
 | M6 | Redistribution + strategies baseline + procurement | Worker A → Lead → Worker B | planned | M4, M5 | R/ST/PR rules tested; donor never below protected; late ≠ preventive | — |
@@ -22,6 +22,8 @@ Model/effort per `docs/MODEL_USAGE_PLAYBOOK.md`. Default: lead + at most one wor
 | M12 | Submission freeze | Lead | planned | M11 | Remote has only `main`; < 10 MB; clean clone works | GitHub repo (Q-1) |
 
 ## Wave 1 tickets (start after M1 is committed)
+
+Status: **WA-1 done** (fast-forwarded into `main` as 266799c, 144 unit tests green; worktree and branch deleted). WA-2…WA-4 pending.
 
 Worker A tickets are pure-function work against `DOMAIN_RULES.md`; they need only `algorithms/types.py` (created by the lead in M1) and the test runner. They can run in parallel with the lead's M2 (different files).
 

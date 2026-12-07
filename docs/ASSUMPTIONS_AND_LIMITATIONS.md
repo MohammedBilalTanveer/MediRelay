@@ -12,6 +12,7 @@
 - Transport times are synthetic route attributes in whole days plus a 1-day handling policy. No real routing, traffic or vehicle capacity.
 - A procurement order is assumed to be placed on the business date; arrival = business date + lead time. Unknown lead time → no arrival date is shown.
 - No cost, price or budget data exists, so no strategy is ranked on cost.
+- Seeded inventory ledger: each batch starts with an `opening_balance` movement dated D−30 (current on-hand plus later dispatches); daily consumption is recorded in `consumption_records` but not posted as per-batch ledger movements (D-038).
 - Protected (reserve) stock = demand over replenishment lead time + safety buffer. A central store with near-zero issue history therefore protects little stock; this is by design and visible in the evidence.
 
 ## Product limitations
