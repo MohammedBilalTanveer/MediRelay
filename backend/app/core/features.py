@@ -8,7 +8,10 @@ from __future__ import annotations
 from app.algorithms.enums import AlgorithmVersion, ScenarioEventType
 
 # name -> version, only for engines that are wired to an API and tested.
-IMPLEMENTED_ALGORITHMS: dict[str, AlgorithmVersion] = {}
+IMPLEMENTED_ALGORITHMS: dict[str, AlgorithmVersion] = {
+    "projection": AlgorithmVersion.PROJECTION,  # M4
+    "stockout_forecast": AlgorithmVersion.FORECAST,  # M4
+}
 
 # Scenario types are advertised only once the simulator (M9) is live.
 SUPPORTED_SCENARIO_TYPES: tuple[ScenarioEventType, ...] = ()

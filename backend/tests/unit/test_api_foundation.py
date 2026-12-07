@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
+from app.api.deps import DemoActions
 from app.core.config import Settings
 from app.core.errors import ConflictError
 from app.main import create_app
@@ -72,10 +73,15 @@ def test_meta_reports_fixed_business_date_and_no_unbuilt_features(client: TestCl
     assert body["business_date"] == "2026-12-07"
     assert body["business_date_fixed"] is True
     assert body["demo_mode"] is True
+    assert body["app_mode"] == "demo"
+    assert body["demo_actions_enabled"] is True
     assert body["ai_provider_status"] == "not_configured"
     # Nothing is advertised before it is implemented (plan §9.2).
     assert body["supported_scenario_types"] == []
-    assert body["algorithm_versions"] == {}
+    assert body["algorithm_versions"] == {
+        "projection": "projection-1.0.0",
+        "stockout_forecast": "forecast-baseline-1.0.0",
+    }
     assert "synthetic" in body["data_notice"]
 
 
@@ -162,6 +168,23 @@ def test_security_headers_present(client: TestClient) -> None:
 
 
 def test_docs_disabled_in_production(make_settings: Callable[..., Settings]) -> None:
-    client = TestClient(_app(make_settings(app_env="production", jwt_secret_key="x" * 40)))
+    client = TestClient(_app(make_settings(app_env="production")))
     assert client.get("/api/docs").status_code == 404
     assert client.get("/api/openapi.json").status_code == 404
+
+
+def test_demo_guard_blocks_mutations_outside_demo_mode(
+    make_settings: Callable[..., Settings],
+) -> None:
+    """No-login boundary (D-044): state-changing routes need APP_MODE=demo."""
+    for mode, expected in (("demo", 200), ("readonly", 403)):
+        app = _app(make_settings(app_mode=mode))
+
+        @app.post("/__test/mutate", dependencies=[DemoActions])
+        def mutate() -> dict[str, bool]:
+            return {"ok": True}
+
+        response = TestClient(app).post("/__test/mutate")
+        assert response.status_code == expected
+        if expected == 403:
+            assert response.json()["error"]["code"] == "DEMO_ACTIONS_DISABLED"

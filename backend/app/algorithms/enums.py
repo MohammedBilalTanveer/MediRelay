@@ -21,11 +21,20 @@ class AlgorithmVersion(StrEnum):
     SCENARIO = "scenario-1.0.0"
 
 
-class Role(StrEnum):
-    REGIONAL_COORDINATOR = "regional_coordinator"
-    FACILITY_PHARMACIST = "facility_pharmacist"
-    APPROVER = "approver"
-    ADMIN = "admin"
+class ActorType(StrEnum):
+    """Static audit attribution (no-login demo, D-044). Never a verified identity."""
+
+    DEMO_OPERATOR = "demo_operator"
+    SYSTEM = "system"
+    SEED = "seed"
+
+
+class CreatedSource(StrEnum):
+    """Where a proposal or scenario run originated (D-044)."""
+
+    DEMO_UI = "demo_ui"
+    ASSISTANT_READ_ONLY = "assistant_read_only"
+    SEED = "seed"
 
 
 class FacilityType(StrEnum):

@@ -21,7 +21,9 @@ def meta(request: Request, clock: Annotated[Clock, Depends(get_clock)]) -> MetaR
     return MetaResponse(
         app_name="MediRelay Sentinel",
         version=__version__,
-        demo_mode=settings.demo_mode,
+        demo_mode=settings.app_mode == "demo",
+        app_mode=settings.app_mode,
+        demo_actions_enabled=settings.demo_actions_enabled,
         business_date=clock.today(),
         business_date_fixed=clock.is_fixed,
         ai_provider_status="available" if settings.ai_provider_configured else "not_configured",

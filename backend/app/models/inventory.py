@@ -71,7 +71,7 @@ class InventoryMovement(UuidPrimaryKey, CreatedAt, Base):
     quantity_delta: Mapped[int] = mapped_column(Integer, nullable=False)
     reference_type: Mapped[str | None] = mapped_column(String(32))
     reference_id: Mapped[uuid.UUID | None] = mapped_column()
-    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    actor_label: Mapped[str | None] = mapped_column(String(64))  # static demo label (D-044)
     business_date: Mapped[date] = mapped_column(Date, nullable=False)
 
 

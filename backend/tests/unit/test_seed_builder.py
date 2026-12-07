@@ -25,12 +25,10 @@ def test_ids_are_stable_and_dates_follow_the_business_date() -> None:
         assert row["on_hand_quantity"] == batches[row["id"]]["on_hand_quantity"]
 
 
-def test_no_passwords_or_real_domains_in_plan() -> None:
+def test_no_account_tables_in_plan() -> None:
     plan = build_seed_plan(D)
-    for user in plan.rows["users"]:
-        assert "password_hash" not in user
-        assert user["email"] == user["email"].lower()
-        assert user["email"].endswith("@medirelay.test")
+    assert "users" not in plan.rows
+    assert "roles" not in plan.rows
 
 
 def test_consumption_history_window_and_uniqueness() -> None:
@@ -123,10 +121,13 @@ def test_received_batches_keep_identity_t7() -> None:
         assert donor["facility_id"] != batch["facility_id"]
 
 
-def test_history_respects_separation_of_duties() -> None:
+def test_history_uses_static_demo_attribution() -> None:
     plan = build_seed_plan(D)
     for proposal in plan.rows["transfer_proposals"]:
-        assert proposal["reviewed_by"] != proposal["created_by"]
+        assert proposal["created_source"] == "seed"
+        expected = "Demo Operator — simulated" if proposal["reviewed_at"] else None
+        assert proposal["reviewed_by_label"] == expected
+    assert {row["actor_type"] for row in plan.rows["audit_logs"]} == {"seed"}
     actions = Counter(row["action"] for row in plan.rows["audit_logs"])
     assert actions["TRANSFER_PROPOSED"] == 7
     assert actions["TRANSFER_REJECTED"] == 1

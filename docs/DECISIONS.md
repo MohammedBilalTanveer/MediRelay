@@ -65,6 +65,14 @@ Format: ID · date · status · decision · rationale. Contract changes after th
 | D-042 | Login rate limiting is an in-memory sliding window per (lower-cased email, client IP): 5 failures / 300 s → 429 `RATE_LIMITED`, reset on success. Unknown emails spend an Argon2 verify against a dummy hash. | Meets API_CONTRACT §3.2 without new infrastructure; resets on restart and is per-process (documented limitation). |
 | D-043 | Read-API scope: pharmacist list endpoints silently filter to their facility; explicit other-facility IDs (path or `facility_id` query) return 403 `FACILITY_SCOPE_VIOLATION`; absent records 404 first. Medicines are a shared catalogue readable by every role. Facility `risk_counts` is `null` for a facility with no stock/consumption pairs. | Implements the §2 matrix footnote; avoids reporting zero risk where nothing was assessed. |
 
+## Accepted (v4 no-login correction, 2026-12-07)
+
+| ID | Decision | Rationale |
+|---|---|---|
+| D-044 | **No login (v4 spec).** Removed: auth endpoints, JWT (PyJWT), password hashing (argon2-cffi), login rate limiting, role/permission matrix, facility-scoped identity, `users`/`roles` tables and every user foreign key. Forward migration `0003_remove_auth` (0002 stays as history). Attribution is static demo metadata: `audit_logs.actor_type/actor_label`, proposals `created_source/reviewed_by_label`, `inventory_movements.actor_label`, `scenario_runs.created_source`. `APP_MODE=demo\|readonly` replaces `DEMO_MODE`; state-changing routes use the `DemoActions` dependency → 403 `DEMO_ACTIONS_DISABLED` outside demo. Supersedes D-012, D-036 (argon2 part), D-041, D-042, D-043 and the role parts of DOMAIN_RULES T3–T7, PW2–PW5, I4. | User switched to the v4 no-login spec (IMPLEMENTATION_PLAN §13, §19). The app is a public synthetic demo; approvals are simulated operator actions, not identity-authorised. |
+| D-045 | Recalled → available is not allowed at all (was admin-only). Identity-based separation of duties is replaced by explicit confirmation + server revalidation. | Without identities there is no admin; refusing un-recall is the safe default. |
+| D-046 | Worker A review (WA-R1) fix: the projection engine uses a 1e-12 tolerance for Decimal rounding dust and expiry floors units after quantising to 1e-9, so a rounded ADC cannot report a stockout one day early. | Off-by-one at exact cover boundaries (S2) found and regression-tested. |
+
 ## Open questions
 
 | ID | Question | Safe default until answered |

@@ -28,7 +28,8 @@ Mirrored exactly in DB check constraints, Pydantic enums and `frontend/src/types
 
 | Enum | Values |
 |---|---|
-| `role` | `regional_coordinator`, `facility_pharmacist`, `approver`, `admin` |
+| `actor_type` | `demo_operator`, `system`, `seed` |
+| `created_source` | `demo_ui`, `assistant_read_only`, `seed` |
 | `facility_type` | `regional_hospital`, `district_hospital`, `community_health_centre`, `primary_clinic`, `central_store` |
 | `facility_status` | `active`, `temporarily_closed`, `inactive` |
 | `storage_requirement` | `room_temperature`, `cold_chain` |
@@ -192,11 +193,11 @@ Request: `recipient_facility_id`, `medicine_id`, `horizon_days` H (7–90, defau
 |---|---|
 | T1 | Transitions: create → `proposed` (P0 API never creates `draft`; value reserved). `proposed → approved | rejected | cancelled`; `approved → dispatched_simulated | cancelled`; `dispatched_simulated → received_simulated`. Terminal: `rejected`, `cancelled`, `received_simulated`. Anything else → 409 `INVALID_STATE_TRANSITION`, no side effects. Repeating a transition is rejected the same way (no double effects). |
 | T2 | **Create** re-runs R4 for the named donor and batch items: batch belongs to donor, M3, B4, item ≤ batch available, Σ ≤ donor surplus (incl. R4.10), Σ ≤ recipient addressable gap, item ≤ absorbable. Failure → 422 `PROPOSAL_VALIDATION_FAILED` with reason codes. Creation does **not** reserve. Stores evidence snapshot, `decision_summary`, `algorithm_version`. Audit `TRANSFER_PROPOSED`. |
-| T3 | **Approve** (approver/admin; never the creator → 403 `SELF_APPROVAL_FORBIDDEN`), one transaction: lock transfer row `FOR UPDATE`, status must be `proposed`; lock item batches `FOR UPDATE ORDER BY id`; re-run all T2 checks on current data → failure 409 `REVALIDATION_FAILED` (status unchanged); insert `stock_reservations` (`active`) per item and increment `batch.reserved_quantity`; set `approved`, `reviewed_by`, `reviewed_at`; audit `TRANSFER_APPROVED` + `RESERVATION_CREATED`; commit. Lock wait > `lock_timeout_ms` → 409 `CONCURRENT_MODIFICATION` ("inventory changed; refresh and review again"). |
-| T4 | **Reject** (approver/admin): `proposed → rejected`, reason required (3–500 chars). No reservations exist. Audit `TRANSFER_REJECTED`. |
-| T5 | **Cancel** (creator, approver, admin): `proposed | approved → cancelled`, reason required; from `approved` release reservations (`released`, `released_at`, decrement `reserved_quantity`). Audit `TRANSFER_CANCELLED` (+ `RESERVATION_RELEASED`). |
-| T6 | **Dispatch (simulated)** (approver/admin, or pharmacist of the donor facility): `approved → dispatched_simulated`. Lock batches; each batch must still be `available` and not expired on D else 409 `REVALIDATION_FAILED`; reservation `active → consumed`; `on_hand -= qty`, `reserved -= qty`; movement `transfer_dispatch` (−qty); `dispatched_at`; `expected_arrival_date = D + route.transit_days`. Audit `TRANSFER_DISPATCHED_SIMULATED`. |
-| T7 | **Receive (simulated)** (approver/admin, or pharmacist of the recipient): `dispatched_simulated → received_simulated`. Per item: if the recipient has a batch with the same (medicine, batch_number) it must have the same `expires_on` (else 409 `BATCH_IDENTITY_CONFLICT`) and `on_hand += qty`; else create a batch with the same batch number, expiry and manufacture date, `source_reference = proposal_code`. Movement `transfer_receipt` (+qty). Audit `TRANSFER_RECEIVED_SIMULATED`. Not date-gated (simulation). |
+| T3 | **Simulated approve** (demo action, `APP_MODE=demo` else 403 `DEMO_ACTIONS_DISABLED`; D-044), one transaction: lock transfer row `FOR UPDATE`, status must be `proposed`; lock item batches `FOR UPDATE ORDER BY id`; re-run all T2 checks on current data → failure 409 `REVALIDATION_FAILED` (status unchanged); insert `stock_reservations` (`active`) per item and increment `batch.reserved_quantity`; set `approved`, `reviewed_by_label = "Demo Operator — simulated"`, `reviewed_at`; audit `TRANSFER_APPROVED` + `RESERVATION_CREATED`; commit. Lock wait > `lock_timeout_ms` → 409 `CONCURRENT_MODIFICATION` ("inventory changed; refresh and review again"). |
+| T4 | **Simulated reject** (demo action): `proposed → rejected`, reason required (3–500 chars). No reservations exist. Audit `TRANSFER_REJECTED`. |
+| T5 | **Cancel** (demo action): `proposed | approved → cancelled`, reason required; from `approved` release reservations (`released`, `released_at`, decrement `reserved_quantity`). Audit `TRANSFER_CANCELLED` (+ `RESERVATION_RELEASED`). |
+| T6 | **Dispatch (simulated)** (demo action): `approved → dispatched_simulated`. Lock batches; each batch must still be `available` and not expired on D else 409 `REVALIDATION_FAILED`; reservation `active → consumed`; `on_hand -= qty`, `reserved -= qty`; movement `transfer_dispatch` (−qty); `dispatched_at`; `expected_arrival_date = D + route.transit_days`. Audit `TRANSFER_DISPATCHED_SIMULATED`. |
+| T7 | **Receive (simulated)** (demo action): `dispatched_simulated → received_simulated`. Per item: if the recipient has a batch with the same (medicine, batch_number) it must have the same `expires_on` (else 409 `BATCH_IDENTITY_CONFLICT`) and `on_hand += qty`; else create a batch with the same batch number, expiry and manufacture date, `source_reference = proposal_code`. Movement `transfer_receipt` (+qty). Audit `TRANSFER_RECEIVED_SIMULATED`. Not date-gated (simulation). |
 | T8 | Invariants: `0 <= reserved_quantity <= on_hand_quantity` (DB check); `batch.reserved_quantity = Σ active reservations` (tested); one active reservation per (transfer, batch) (partial unique index). |
 
 ## 14. Procurement workflow
@@ -204,10 +205,10 @@ Request: `recipient_facility_id`, `medicine_id`, `horizon_days` H (7–90, defau
 | ID | Rule |
 |---|---|
 | PW1 | `proposed → approved | rejected | cancelled`; `approved → ordered_simulated | cancelled`; `ordered_simulated → received_simulated`. Other transitions → 409 `INVALID_STATE_TRANSITION`. |
-| PW2 | Create (coordinator, admin, pharmacist for own facility): quantity ≥ 1; stores the engine recommendation + evidence; warning `QUANTITY_DIFFERS_FROM_RECOMMENDATION` if different. Audit `PROCUREMENT_PROPOSED`. |
-| PW3 | Approve/reject: approver/admin, never the creator. Reject/cancel need a reason. |
-| PW4 | Order (simulated, approver/admin): requires a supplier with known lead time; creates an `incoming_shipments` row (`confirmed`, `expected_arrival_date = D + lead_time`, `reference_code = proposal_code`). From then on it is Q9 inbound. |
-| PW5 | Receive (simulated, approver/admin or pharmacist of the facility): body `{batch_number, expires_on > D, manufactured_on?}`; shipment → `received`; new batch; movement `procurement_receipt` (+qty). |
+| PW2 | Create (demo action, `created_source = demo_ui`): quantity ≥ 1; stores the engine recommendation + evidence; warning `QUANTITY_DIFFERS_FROM_RECOMMENDATION` if different. Audit `PROCUREMENT_PROPOSED`. |
+| PW3 | Simulated approve/reject (demo action). Reject/cancel need a reason. |
+| PW4 | Order (simulated demo action): requires a supplier with known lead time; creates an `incoming_shipments` row (`confirmed`, `expected_arrival_date = D + lead_time`, `reference_code = proposal_code`). From then on it is Q9 inbound. |
+| PW5 | Receive (simulated demo action): body `{batch_number, expires_on > D, manufactured_on?}`; shipment → `received`; new batch; movement `procurement_receipt` (+qty). |
 | PW6 | Every transition writes an audit record. |
 
 ## 15. Inventory ledger and batch status
@@ -217,7 +218,7 @@ Request: `recipient_facility_id`, `medicine_id`, `horizon_days` H (7–90, defau
 | I1 | Every change to `on_hand_quantity` writes an `inventory_movements` row (`batch_id`, `movement_type`, `quantity_delta`, `reference_type`, `reference_id`, `actor_user_id`, `business_date`, `created_at`). |
 | I2 | Invariant: `batch.on_hand_quantity = Σ quantity_delta` of its movements. The seed writes `opening_balance` movements. |
 | I3 | Reservations and status changes are not movements; they are audited (`RESERVATION_*`, `BATCH_STATUS_CHANGED`). |
-| I4 | Batch status change (approver/admin, pharmacist for own facility) requires a reason. Returning a `recalled` batch to `available` is admin-only. |
+| I4 | Batch status change (demo action) requires a reason. Returning a `recalled` batch to `available` is not allowed (409 `INVALID_STATE_TRANSITION`). |
 | I5 | Audit logs are append-only through application code; no API edits or deletes them. |
 
 ## 16. Scenario simulation (`scenario-1.0.0`, P1)

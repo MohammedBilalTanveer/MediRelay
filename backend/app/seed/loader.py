@@ -10,7 +10,8 @@ from typing import Any
 from sqlalchemy import insert, text
 from sqlalchemy.orm import Session
 
-from app.core.security import hash_password
+from app.algorithms.enums import ActorType
+from app.core.demo import SYSTEM_ACTOR_LABEL
 from app.models import Base
 from app.seed import scenarios
 from app.seed.builder import TABLE_ORDER, SeedPlan, build_seed_plan, seed_id
@@ -31,16 +32,13 @@ class SeedSummary:
     counts: Mapping[str, int]
 
 
-def load_seed(session: Session, business_date: date, demo_password: str) -> SeedSummary:
+def load_seed(session: Session, business_date: date) -> SeedSummary:
     """Replace all demo data with the deterministic plan for `business_date`; commit on success.
 
     The caller is responsible for the demo-mode guard. The whole load runs in one transaction:
     any failure (including validation) rolls everything back.
     """
     plan = build_seed_plan(business_date)
-    password_hash = hash_password(demo_password)
-    for user in plan.rows["users"]:
-        user["password_hash"] = password_hash
     try:
         session.execute(text(f"TRUNCATE TABLE {', '.join(SEEDED_TABLES)} RESTART IDENTITY"))
         for table_name in TABLE_ORDER:
@@ -52,7 +50,8 @@ def load_seed(session: Session, business_date: date, demo_password: str) -> Seed
             [
                 {
                     "id": seed_id("audit", f"seed|{business_date}"),
-                    "actor_user_id": None,
+                    "actor_type": ActorType.SYSTEM.value,
+                    "actor_label": SYSTEM_ACTOR_LABEL,
                     "action": "DEMO_DATA_SEEDED",
                     "entity_type": "system",
                     "entity_id": None,
@@ -61,7 +60,7 @@ def load_seed(session: Session, business_date: date, demo_password: str) -> Seed
                         "business_date": business_date.isoformat(),
                         "counts": plan.counts(),
                     },
-                    "reason": "Deterministic synthetic demo seed (DEMO_MODE=true).",
+                    "reason": "Deterministic synthetic demo seed (APP_MODE=demo).",
                 }
             ],
         )

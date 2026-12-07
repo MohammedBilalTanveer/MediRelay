@@ -13,7 +13,7 @@ from app.algorithms.enums import (
     StockoutRiskLevel,
 )
 from app.schemas.common import ApiModel
-from app.schemas.refs import AnalyticsMeta, FacilityRef, MedicineRef, RiskCounts, UserRef
+from app.schemas.refs import AnalyticsMeta, FacilityRef, MedicineRef, RiskCounts
 
 
 class FacilitySummary(FacilityRef):
@@ -94,7 +94,7 @@ class Movement(ApiModel):
     reference_id: uuid.UUID | None
     business_date: date
     created_at: datetime
-    actor: UserRef | None
+    actor_label: str | None  # static demo label, never a verified identity (D-044)
 
 
 class BatchDetail(BatchRow):

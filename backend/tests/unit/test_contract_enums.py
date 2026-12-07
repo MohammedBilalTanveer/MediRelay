@@ -35,7 +35,7 @@ DOC_ENUMS = _doc_enums()
 
 
 def test_doc_enum_table_was_parsed() -> None:
-    assert len(DOC_ENUMS) == 21
+    assert len(DOC_ENUMS) == 22  # role removed, actor_type + created_source added (D-044)
 
 
 @pytest.mark.parametrize("doc_name", sorted(DOC_ENUMS))

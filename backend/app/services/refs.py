@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from app.algorithms.enums import FacilityStatus, FacilityType, Role, StorageRequirement
-from app.models import Facility, Medicine, User
-from app.schemas.refs import FacilityRef, MedicineRef, UserRef
+from app.algorithms.enums import FacilityStatus, FacilityType, StorageRequirement
+from app.models import Facility, Medicine
+from app.schemas.refs import FacilityRef, MedicineRef
 
 
 def facility_ref(f: Facility) -> FacilityRef:
@@ -28,7 +28,3 @@ def medicine_ref(m: Medicine) -> MedicineRef:
         base_unit=m.base_unit,
         storage_requirement=StorageRequirement(m.storage_requirement),
     )
-
-
-def user_ref(u: User) -> UserRef:
-    return UserRef(id=u.id, display_name=u.display_name, role=Role(u.role.code))

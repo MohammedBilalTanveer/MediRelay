@@ -22,6 +22,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.algorithms.enums import (
+    ActorType,
+    CreatedSource,
     ProcurementStatus,
     ReservationStatus,
     ScenarioEventType,
@@ -32,7 +34,7 @@ from app.models._common import CreatedAt, Timestamps, UuidPrimaryKey, enum_check
 
 
 class TransferProposal(UuidPrimaryKey, Timestamps, Base):
-    """Transfer between facilities; state machine T1, approval T3 (never by its creator)."""
+    """Transfer between facilities; state machine T1, simulated approval (D-044)."""
 
     __tablename__ = "transfer_proposals"
     __table_args__ = (
@@ -40,9 +42,7 @@ class TransferProposal(UuidPrimaryKey, Timestamps, Base):
         CheckConstraint("donor_facility_id <> recipient_facility_id", name="distinct_facilities"),
         CheckConstraint("proposed_quantity > 0", name="quantity_positive"),
         CheckConstraint("estimated_transport_days >= 0", name="transport_days_nonneg"),
-        CheckConstraint(
-            "reviewed_by IS NULL OR reviewed_by <> created_by", name="separation_of_duties"
-        ),
+        enum_check("created_source", CreatedSource),
         Index("ix_transfer_proposals_status_created", "status", "created_at"),
     )
 
@@ -67,8 +67,9 @@ class TransferProposal(UuidPrimaryKey, Timestamps, Base):
     notes: Mapped[str | None] = mapped_column(Text)
     status_reason: Mapped[str | None] = mapped_column(Text)
     algorithm_version: Mapped[str] = mapped_column(String(48), nullable=False)
-    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
-    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_source: Mapped[str] = mapped_column(String(32), nullable=False)
+    # Static label such as "Demo Operator — simulated"; never a verified identity (D-044).
+    reviewed_by_label: Mapped[str | None] = mapped_column(String(64))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -131,7 +132,7 @@ class StockReservation(UuidPrimaryKey, CreatedAt, Base):
 
 
 class ProcurementProposal(UuidPrimaryKey, Timestamps, Base):
-    """Procurement request; state machine PW1, approval never by its creator (PW3)."""
+    """Procurement request; state machine PW1, simulated approval (D-044)."""
 
     __tablename__ = "procurement_proposals"
     __table_args__ = (
@@ -145,9 +146,7 @@ class ProcurementProposal(UuidPrimaryKey, Timestamps, Base):
             "estimated_lead_time_days IS NULL OR estimated_lead_time_days > 0",
             name="lead_time_positive",
         ),
-        CheckConstraint(
-            "reviewed_by IS NULL OR reviewed_by <> created_by", name="separation_of_duties"
-        ),
+        enum_check("created_source", CreatedSource),
         Index("ix_procurement_proposals_status_created", "status", "created_at"),
     )
 
@@ -165,8 +164,9 @@ class ProcurementProposal(UuidPrimaryKey, Timestamps, Base):
     )
     status_reason: Mapped[str | None] = mapped_column(Text)
     algorithm_version: Mapped[str] = mapped_column(String(48), nullable=False)
-    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
-    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_source: Mapped[str] = mapped_column(String(32), nullable=False)
+    # Static label such as "Demo Operator — simulated"; never a verified identity (D-044).
+    reviewed_by_label: Mapped[str | None] = mapped_column(String(64))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -177,9 +177,11 @@ class AuditLog(UuidPrimaryKey, CreatedAt, Base):
     __table_args__ = (
         Index("ix_audit_logs_entity", "entity_type", "entity_id", "created_at"),
         Index("ix_audit_logs_created", "created_at"),
+        enum_check("actor_type", ActorType),
     )
 
-    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    actor_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    actor_label: Mapped[str] = mapped_column(String(64), nullable=False)
     action: Mapped[str] = mapped_column(String(64), nullable=False)
     entity_type: Mapped[str] = mapped_column(String(32), nullable=False)
     entity_id: Mapped[uuid.UUID | None] = mapped_column()
@@ -192,7 +194,10 @@ class ScenarioRun(UuidPrimaryKey, CreatedAt, Base):
     """Stored what-if run (SC5). Never linked to live inventory mutations."""
 
     __tablename__ = "scenario_runs"
-    __table_args__ = (enum_check("scenario_type", ScenarioEventType),)
+    __table_args__ = (
+        enum_check("scenario_type", ScenarioEventType),
+        enum_check("created_source", CreatedSource),
+    )
 
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     scenario_type: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -201,4 +206,4 @@ class ScenarioRun(UuidPrimaryKey, CreatedAt, Base):
     snapshot_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     simulation_results: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     algorithm_version: Mapped[str] = mapped_column(String(48), nullable=False)
-    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_source: Mapped[str] = mapped_column(String(32), nullable=False)

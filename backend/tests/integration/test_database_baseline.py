@@ -13,7 +13,7 @@ from app.db.session import Database
 from app.main import create_app
 from tests.integration.conftest import alembic_config
 
-HEAD_REVISION = "0002_domain_schema"
+HEAD_REVISION = "0003_remove_auth"
 
 
 def test_database_ping(database: Database) -> None:

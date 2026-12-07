@@ -17,15 +17,13 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from app.algorithms.enums import InboundClassification, StockoutRiskLevel
 from app.algorithms.forecasting import forecast_stockout, select_supplier_option
 from app.algorithms.types import Policy, StockoutForecast
-from app.core.security import verify_password
 from app.db.session import Database
-from app.models import Facility, Medicine, User
+from app.models import Facility, Medicine
 from app.repositories.analytics_inputs import PairInputs, load_pair_inputs
 from app.seed.loader import load_seed
 from tests.integration.conftest import alembic_config
 
 D = date(2026, 12, 7)
-TEST_PASSWORD = "integration-demo-password"
 
 FINGERPRINT_SQL = """
 SELECT md5(string_agg(x, '|' ORDER BY x)) FROM (
@@ -49,7 +47,7 @@ def seeded_db(test_database_url: str) -> Iterator[Database]:
     command.upgrade(alembic_config(test_database_url), "head")
     db = Database(test_database_url)
     with db.session() as session:
-        load_seed(session, D, TEST_PASSWORD)
+        load_seed(session, D)
     yield db
     db.dispose()
 
@@ -92,7 +90,6 @@ def test_reference_counts(seeded_db: Database) -> None:
     assert _scalar(seeded_db, "SELECT count(*) FROM facilities") == 7
     assert _scalar(seeded_db, "SELECT count(*) FROM medicines") == 20
     assert _scalar(seeded_db, "SELECT count(*) FROM suppliers") == 4
-    assert _scalar(seeded_db, "SELECT count(*) FROM users") == 5
     assert _scalar(seeded_db, "SELECT count(*) FROM transport_routes") == 42
     assert _scalar(seeded_db, "SELECT count(*) FROM transfer_proposals") == 7
     assert _scalar(seeded_db, "SELECT count(*) FROM incoming_shipments") == 8
@@ -132,31 +129,39 @@ def test_reservations_reconcile_t8(seeded_db: Database) -> None:
 def test_seed_is_idempotent_and_deterministic(seeded_db: Database) -> None:
     before = _scalar(seeded_db, FINGERPRINT_SQL)
     with seeded_db.session() as session:
-        summary = load_seed(session, D, TEST_PASSWORD)
+        summary = load_seed(session, D)
     assert _scalar(seeded_db, FINGERPRINT_SQL) == before
     assert summary.counts["facilities"] == 7
     assert summary.counts["audit_logs"] == _scalar(seeded_db, "SELECT count(*) FROM audit_logs")
 
 
-def test_demo_users(seeded_db: Database) -> None:
-    with seeded_db.session() as session:
-        users = {u.email: u for u in session.scalars(select(User))}
-    assert set(users) == {
-        "coordinator@medirelay.test",
-        "approver@medirelay.test",
-        "admin@medirelay.test",
-        "pharmacist.riverside@medirelay.test",
-        "pharmacist.eastbrook@medirelay.test",
-    }
-    for user in users.values():
-        assert user.password_hash.startswith("$argon2id$")
-        assert verify_password(user.password_hash, TEST_PASSWORD)
-        assert not verify_password(user.password_hash, "wrong-password")
-    riverside = users["pharmacist.riverside@medirelay.test"]
-    assert riverside.role.code == "facility_pharmacist"
-    assert riverside.facility is not None
-    assert riverside.facility.code == "NV-CHC04"
-    assert users["coordinator@medirelay.test"].facility_id is None
+def test_no_auth_schema_and_static_attribution(seeded_db: Database) -> None:
+    """No-login demo (D-044): no users/roles tables; attribution is static demo metadata."""
+    tables = _scalar(
+        seeded_db,
+        "SELECT count(*) FROM information_schema.tables "
+        "WHERE table_schema = 'public' AND table_name IN ('users', 'roles')",
+    )
+    assert tables == 0
+    assert (
+        _scalar(
+            seeded_db,
+            "SELECT count(*) FROM audit_logs WHERE actor_type <> 'seed' AND actor_type <> 'system'",
+        )
+        == 0
+    )
+    assert (
+        _scalar(seeded_db, "SELECT count(*) FROM transfer_proposals WHERE created_source <> 'seed'")
+        == 0
+    )
+    assert (
+        _scalar(
+            seeded_db,
+            "SELECT count(DISTINCT reviewed_by_label) FROM transfer_proposals "
+            "WHERE reviewed_at IS NOT NULL",
+        )
+        == 1
+    )
 
 
 def test_audit_log_is_append_only(seeded_db: Database) -> None:
@@ -170,13 +175,13 @@ def test_audit_log_is_append_only(seeded_db: Database) -> None:
     assert _scalar(seeded_db, "SELECT count(*) FROM audit_logs WHERE reason = 'tampered'") == 0
 
 
-def test_database_enforces_separation_of_duties(seeded_db: Database) -> None:
+def test_database_rejects_unknown_actor_type(seeded_db: Database) -> None:
     with seeded_db.session() as session:
-        with pytest.raises(IntegrityError, match="separation_of_duties"):
+        with pytest.raises(IntegrityError, match="actor_type_valid"):
             session.execute(
                 text(
-                    "UPDATE transfer_proposals SET reviewed_by = created_by "
-                    "WHERE proposal_code = 'TRF-2026-0006'"
+                    "INSERT INTO audit_logs (id, actor_type, actor_label, action, entity_type) "
+                    "VALUES (gen_random_uuid(), 'admin', 'x', 'X', 'system')"
                 )
             )
         session.rollback()

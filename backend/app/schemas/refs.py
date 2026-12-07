@@ -8,7 +8,7 @@ from typing import Generic, TypeVar
 
 from pydantic import Field
 
-from app.algorithms.enums import FacilityStatus, FacilityType, Role, StorageRequirement
+from app.algorithms.enums import FacilityStatus, FacilityType, StorageRequirement
 from app.schemas.common import ApiModel
 
 T = TypeVar("T")
@@ -41,12 +41,6 @@ class MedicineRef(ApiModel):
     route: str
     base_unit: str
     storage_requirement: StorageRequirement
-
-
-class UserRef(ApiModel):
-    id: uuid.UUID
-    display_name: str
-    role: Role
 
 
 class RiskCounts(ApiModel):

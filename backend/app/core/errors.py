@@ -37,11 +37,6 @@ class AppError(Exception):
         self.details = details or {}
 
 
-class UnauthenticatedError(AppError):
-    status_code = 401
-    default_code = "UNAUTHENTICATED"
-
-
 class ForbiddenError(AppError):
     status_code = 403
     default_code = "FORBIDDEN"
@@ -70,7 +65,6 @@ class RateLimitedError(AppError):
 
 
 _HTTP_STATUS_CODES: dict[int, str] = {
-    401: "UNAUTHENTICATED",
     403: "FORBIDDEN",
     404: "NOT_FOUND",
     405: "METHOD_NOT_ALLOWED",

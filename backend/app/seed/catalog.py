@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.algorithms.enums import FacilityStatus, FacilityType, Role, StorageRequirement
+from app.algorithms.enums import FacilityStatus, FacilityType, StorageRequirement
 
 REGION = "Northvale (synthetic)"
 
@@ -147,32 +147,6 @@ SUPPLIERS: tuple[SupplierSeed, ...] = (
 # Inactive SUP-D still has (shorter) lead-time rows for these medicines; L1 must skip them.
 INACTIVE_SUPPLIER_MEDICINES = ("AMX-500-CAP", "PCM-500-TAB")
 
-
-@dataclass(frozen=True, slots=True)
-class UserSeed:
-    email: str
-    display_name: str
-    role: Role
-    facility_code: str | None
-
-
-USERS: tuple[UserSeed, ...] = (
-    UserSeed("coordinator@medirelay.test", "Regional Coordinator (demo)",
-             Role.REGIONAL_COORDINATOR, None),
-    UserSeed("approver@medirelay.test", "Supply Approver (demo)", Role.APPROVER, None),
-    UserSeed("admin@medirelay.test", "System Administrator (demo)", Role.ADMIN, None),
-    UserSeed("pharmacist.riverside@medirelay.test", "Riverside Pharmacist (demo)",
-             Role.FACILITY_PHARMACIST, "NV-CHC04"),
-    UserSeed("pharmacist.eastbrook@medirelay.test", "Eastbrook Pharmacist (demo)",
-             Role.FACILITY_PHARMACIST, "NV-DH02"),
-)  # fmt: skip
-
-ROLE_NAMES: dict[Role, str] = {
-    Role.REGIONAL_COORDINATOR: "Regional supply coordinator",
-    Role.FACILITY_PHARMACIST: "Facility pharmacist",
-    Role.APPROVER: "Supply approver",
-    Role.ADMIN: "Administrator",
-}
 
 # Synthetic symmetric distances (km). Transit days: <= 35 km -> 1, <= 80 km -> 2, else 3.
 DISTANCES_KM: dict[frozenset[str], int] = {

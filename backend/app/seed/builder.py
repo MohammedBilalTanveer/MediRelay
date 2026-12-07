@@ -15,14 +15,17 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from app.algorithms.enums import (
+    ActorType,
     BatchStatus,
     ConsumptionDataStatus,
+    CreatedSource,
     MovementType,
     ReservationStatus,
     RouteStatus,
     SupplierStatus,
     TransferStatus,
 )
+from app.core.demo import DEMO_OPERATOR_LABEL, SEED_ACTOR_LABEL
 from app.seed import catalog, scenarios
 from app.seed.scenarios import BatchSpec, PairSpec
 
@@ -36,9 +39,7 @@ DISPATCH_HANDLING_DAYS = 1  # DOMAIN_RULES §19 default (R4.5)
 SEED_ALGORITHM_VERSION = "seed-history-1.0"
 SOURCE_TYPE = "synthetic_seed"
 TABLE_ORDER = (
-    "roles",
     "facilities",
-    "users",
     "medicines",
     "suppliers",
     "supplier_lead_times",
@@ -77,7 +78,6 @@ class SeedPlan:
     rows: dict[str, list[dict[str, Any]]] = field(
         default_factory=lambda: {table: [] for table in TABLE_ORDER}
     )
-    user_ids: dict[str, uuid.UUID] = field(default_factory=dict)
     facility_ids: dict[str, uuid.UUID] = field(default_factory=dict)
     medicine_ids: dict[str, uuid.UUID] = field(default_factory=dict)
     batch_rows: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -110,10 +110,6 @@ class _Builder:
 
     # -- reference data --------------------------------------------------------------------
     def reference(self) -> None:
-        for role, name in catalog.ROLE_NAMES.items():
-            self.rows["roles"].append(
-                {"id": seed_id("role", role.value), "code": role.value, "name": name}
-            )
         for f in catalog.FACILITIES:
             fid = seed_id("facility", f.code)
             self.plan.facility_ids[f.code] = fid
@@ -129,21 +125,6 @@ class _Builder:
                     "priority_tier": f.priority_tier,
                     "has_cold_chain_storage": f.has_cold_chain_storage,
                     "status": f.status.value,
-                }
-            )
-        for u in catalog.USERS:
-            uid = seed_id("user", u.email)
-            self.plan.user_ids[u.email] = uid
-            self.rows["users"].append(
-                {
-                    "id": uid,
-                    "email": u.email,
-                    "display_name": u.display_name,
-                    "role_id": seed_id("role", u.role.value),
-                    "facility_id": (
-                        self.plan.facility_ids[u.facility_code] if u.facility_code else None
-                    ),
-                    "is_active": True,
                 }
             )
         for m in catalog.MEDICINES:
@@ -384,7 +365,6 @@ class _Builder:
         for event in scenarios.BATCH_STATUS_EVENTS:
             row = self.plan.batch_rows[_batch_key(event.facility, event.medicine, event.batch_key)]
             self._audit(
-                self.plan.user_ids[event.actor],
                 "BATCH_STATUS_CHANGED",
                 "inventory_batch",
                 row["id"],
@@ -400,8 +380,6 @@ class _Builder:
         ]
         transit = self.route_transit(spec.donor, spec.recipient)
         tid = seed_id("transfer", spec.code)
-        creator = self.plan.user_ids[spec.created_by]
-        approver = self.plan.user_ids[scenarios.APPROVER]
         created_at = self.at(spec.created_days_ago, 9)
         status = spec.status
         reviewed_at = (
@@ -445,8 +423,8 @@ class _Builder:
                 "notes": None,
                 "status_reason": spec.status_reason,
                 "algorithm_version": SEED_ALGORITHM_VERSION,
-                "created_by": creator,
-                "reviewed_by": approver if reviewed_at is not None else None,
+                "created_source": CreatedSource.SEED.value,
+                "reviewed_by_label": DEMO_OPERATOR_LABEL if reviewed_at is not None else None,
                 "reviewed_at": reviewed_at,
                 "dispatched_at": dispatched_at,
                 "received_at": received_at,
@@ -464,7 +442,6 @@ class _Builder:
             }
         )
         self._audit(
-            creator,
             "TRANSFER_PROPOSED",
             "transfer_proposal",
             tid,
@@ -475,7 +452,6 @@ class _Builder:
         )
         if status is TransferStatus.REJECTED:
             self._audit(
-                approver,
                 "TRANSFER_REJECTED",
                 "transfer_proposal",
                 tid,
@@ -488,7 +464,6 @@ class _Builder:
         if reviewed_at is None:
             return
         self._audit(
-            approver,
             "TRANSFER_APPROVED",
             "transfer_proposal",
             tid,
@@ -515,7 +490,6 @@ class _Builder:
         if active:
             donor_row["reserved_quantity"] += spec.quantity
         self._audit(
-            approver,
             "RESERVATION_CREATED",
             "stock_reservation",
             rid,
@@ -533,12 +507,11 @@ class _Builder:
             self.day(-spec.dispatched_days_ago),
             "transfer_proposal",
             tid,
-            approver,
+            SEED_ACTOR_LABEL,
             f"dispatch|{spec.code}",
             dispatched_at,
         )
         self._audit(
-            approver,
             "TRANSFER_DISPATCHED_SIMULATED",
             "transfer_proposal",
             tid,
@@ -548,7 +521,6 @@ class _Builder:
             dispatched_at,
         )
         self._audit(
-            approver,
             "RESERVATION_CONSUMED",
             "stock_reservation",
             rid,
@@ -578,12 +550,11 @@ class _Builder:
             self.day(-spec.received_days_ago),
             "transfer_proposal",
             tid,
-            approver,
+            SEED_ACTOR_LABEL,
             f"receipt|{spec.code}",
             received_at,
         )
         self._audit(
-            approver,
             "TRANSFER_RECEIVED_SIMULATED",
             "transfer_proposal",
             tid,
@@ -601,7 +572,7 @@ class _Builder:
         business_date: date,
         reference_type: str | None,
         reference_id: uuid.UUID | None,
-        actor: uuid.UUID | None,
+        actor_label: str | None,
         key: str,
         created_at: datetime | None = None,
     ) -> None:
@@ -613,7 +584,7 @@ class _Builder:
                 "quantity_delta": delta,
                 "reference_type": reference_type,
                 "reference_id": reference_id,
-                "actor_user_id": actor,
+                "actor_label": actor_label,
                 "business_date": business_date,
                 "created_at": created_at or datetime.combine(business_date, time(6), tzinfo=UTC),
             }
@@ -621,7 +592,6 @@ class _Builder:
 
     def _audit(
         self,
-        actor: uuid.UUID | None,
         action: str,
         entity_type: str,
         entity_id: uuid.UUID | None,
@@ -634,7 +604,8 @@ class _Builder:
         self.rows["audit_logs"].append(
             {
                 "id": seed_id("audit", f"{index}|{action}|{entity_id}"),
-                "actor_user_id": actor,
+                "actor_type": ActorType.SEED.value,
+                "actor_label": SEED_ACTOR_LABEL,
                 "action": action,
                 "entity_type": entity_type,
                 "entity_id": entity_id,

@@ -12,10 +12,9 @@ from sqlalchemy import Select, UnaryExpression, or_, select
 from app.algorithms.enums import BatchStatus, MovementType, ReservationStatus
 from app.algorithms.inventory import is_expired, is_usable
 from app.algorithms.types import BatchState
-from app.api.deps import ClockDep, CurrentUserDep, DbSession
+from app.api.deps import ClockDep, DbSession
 from app.api.pagination import PageDep, count_rows
 from app.core.errors import NotFoundError
-from app.core.permissions import Permission
 from app.models import (
     Facility,
     InventoryBatch,
@@ -23,11 +22,10 @@ from app.models import (
     Medicine,
     StockReservation,
     TransferProposal,
-    User,
 )
 from app.schemas.inventory import BatchDetail, BatchRow, Movement, Reservation
 from app.schemas.refs import Page
-from app.services.refs import facility_ref, medicine_ref, user_ref
+from app.services.refs import facility_ref, medicine_ref
 
 router = APIRouter(prefix="/inventory", tags=["inventory"])
 
@@ -83,7 +81,6 @@ def _base() -> Select[InventoryBatch, Facility, Medicine]:
 
 @router.get("", response_model=Page[BatchRow])
 def list_batches(
-    current: CurrentUserDep,
     session: DbSession,
     clock: ClockDep,
     paging: PageDep,
@@ -94,15 +91,10 @@ def list_batches(
     search: Annotated[str | None, Query(max_length=100)] = None,
     sort: SortKey = "expires_on",
 ) -> Page[BatchRow]:
-    current.require(Permission.NETWORK_READ)
     as_of = clock.today()
     stmt = _base()
     if facility_id is not None:
-        current.ensure_facility(facility_id)
         stmt = stmt.where(InventoryBatch.facility_id == facility_id)
-    scope = current.facility_scope()
-    if scope is not None:
-        stmt = stmt.where(InventoryBatch.facility_id.in_(scope))
     if medicine_id is not None:
         stmt = stmt.where(InventoryBatch.medicine_id == medicine_id)
     if status is not None:
@@ -131,15 +123,11 @@ def list_batches(
 
 
 @router.get("/batches/{batch_id}", response_model=BatchDetail)
-def get_batch(
-    batch_id: uuid.UUID, current: CurrentUserDep, session: DbSession, clock: ClockDep
-) -> BatchDetail:
-    current.require(Permission.NETWORK_READ)
+def get_batch(batch_id: uuid.UUID, session: DbSession, clock: ClockDep) -> BatchDetail:
     found = session.execute(_base().where(InventoryBatch.id == batch_id)).one_or_none()
     if found is None:
         raise NotFoundError("Batch not found.")
     batch, facility, medicine = found
-    current.ensure_facility(facility.id)
 
     reservations = [
         Reservation(
@@ -167,11 +155,10 @@ def get_batch(
             reference_id=mv.reference_id,
             business_date=mv.business_date,
             created_at=mv.created_at,
-            actor=user_ref(actor) if actor is not None else None,
+            actor_label=mv.actor_label,
         )
-        for mv, actor in session.execute(
-            select(InventoryMovement, User)
-            .outerjoin(User, User.id == InventoryMovement.actor_user_id)
+        for mv in session.scalars(
+            select(InventoryMovement)
             .where(InventoryMovement.inventory_batch_id == batch.id)
             .order_by(InventoryMovement.created_at.desc(), InventoryMovement.id.desc())
             .limit(MOVEMENT_LIMIT)

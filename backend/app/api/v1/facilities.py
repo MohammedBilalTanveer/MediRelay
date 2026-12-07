@@ -1,4 +1,4 @@
-"""Facilities (API_CONTRACT §3.4). Pharmacists see only their own facility."""
+"""Facilities (API_CONTRACT §3.4). Public read-only demo data (no login, D-044)."""
 
 from __future__ import annotations
 
@@ -13,10 +13,9 @@ from sqlalchemy.orm import InstrumentedAttribute
 from app.algorithms.enums import AlgorithmVersion, FacilityStatus, FacilityType
 from app.algorithms.inventory import is_usable
 from app.algorithms.types import DomainWarning
-from app.api.deps import ClockDep, CurrentUserDep, DbSession, PolicyDep
+from app.api.deps import ClockDep, DbSession, PolicyDep
 from app.api.pagination import PageDep, count_rows
 from app.core.errors import NotFoundError
-from app.core.permissions import Permission
 from app.models import Facility, InventoryBatch, Medicine, TransferProposal
 from app.repositories.analytics_inputs import OPEN_TRANSFER_STATUSES
 from app.schemas.inventory import (
@@ -56,7 +55,6 @@ def _load(session: DbSession, facility_id: uuid.UUID) -> Facility:
 
 @router.get("", response_model=Page[FacilitySummary])
 def list_facilities(
-    current: CurrentUserDep,
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
@@ -66,11 +64,7 @@ def list_facilities(
     status: FacilityStatus | None = None,
     region: Annotated[str | None, Query(max_length=80)] = None,
 ) -> Page[FacilitySummary]:
-    current.require(Permission.NETWORK_READ)
     stmt = select(Facility).order_by(Facility.code)
-    scope = current.facility_scope()
-    if scope is not None:
-        stmt = stmt.where(Facility.id.in_(scope))
     if search:
         stmt = stmt.where(
             or_(
@@ -105,14 +99,11 @@ def list_facilities(
 @router.get("/{facility_id}", response_model=FacilityDetail)
 def get_facility(
     facility_id: uuid.UUID,
-    current: CurrentUserDep,
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
 ) -> FacilityDetail:
-    current.require(Permission.NETWORK_READ)
     facility = _load(session, facility_id)
-    current.ensure_facility(facility.id)
     counts = risk_counts_by_facility(
         forecast_pairs(session, clock.today(), policy, facility_ids=[facility.id])
     )
@@ -141,15 +132,12 @@ def get_facility(
 @router.get("/{facility_id}/inventory-summary", response_model=FacilityInventorySummary)
 def inventory_summary(
     facility_id: uuid.UUID,
-    current: CurrentUserDep,
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
 ) -> FacilityInventorySummary:
     """Per-medicine Q1-Q5 quantities and stockout risk. Units are never summed across medicines."""
-    current.require(Permission.NETWORK_READ)
     facility = _load(session, facility_id)
-    current.ensure_facility(facility.id)
     as_of = clock.today()
     forecasts = forecast_pairs(session, as_of, policy, facility_ids=[facility.id])
     medicines = {

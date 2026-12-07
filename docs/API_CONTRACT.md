@@ -1,4 +1,4 @@
-# MediRelay Sentinel — API Contract (FROZEN v1.0, 2026-12-07)
+# MediRelay Sentinel — API Contract (FROZEN v1.1 no-login, 2026-12-07)
 
 **Status:** Frozen. Changes need a `docs/DECISIONS.md` entry approved by the lead.
 **Source of truth in code:** Pydantic schemas in `backend/app/schemas/` (lead-owned), mirrored in `frontend/src/types/api.ts` (lead-owned). Formulas and enums: `docs/DOMAIN_RULES.md`.
@@ -10,7 +10,7 @@
 
 - Base path `/api/v1` (except `GET /health`). JSON only. Max request body 1 MB (413 `PAYLOAD_TOO_LARGE`).
 - IDs: opaque UUID strings. Dates `YYYY-MM-DD`; timestamps ISO 8601 UTC (`...Z`).
-- Auth: `Authorization: Bearer <JWT>` on every `/api/v1` route except `POST /auth/login` and `GET /meta`.
+- **No login (v4, D-044):** there is no authentication, account, token or role. Every read route is public demo data. State-changing demo actions need `APP_MODE=demo` (else 403 `DEMO_ACTIONS_DISABLED`) and are attributed to the static label `Demo Operator — simulated`.
 - Quantities: integers in the medicine's `base_unit`. Rates: numbers rounded to 2 dp.
 - Never returned: password hashes, secrets, stack traces, raw SQL.
 
@@ -22,13 +22,12 @@ type ErrorResponse = { error: { code: ErrorCode; message: string; details: Recor
 
 | HTTP | `code` | When |
 |---|---|---|
-| 401 | `UNAUTHENTICATED` / `INVALID_CREDENTIALS` / `TOKEN_EXPIRED` | Missing/invalid token; bad login |
-| 403 | `FORBIDDEN` / `FACILITY_SCOPE_VIOLATION` / `SELF_APPROVAL_FORBIDDEN` | Role or facility scope denies the action |
-| 404 | `NOT_FOUND` | Absent record. A record that exists but is outside a pharmacist's facility scope returns 403 `FACILITY_SCOPE_VIOLATION` (IDs are random UUIDs, so enumeration risk is negligible). |
+| 403 | `DEMO_ACTIONS_DISABLED` | A state-changing demo action while `APP_MODE` is not `demo` |
+| 404 | `NOT_FOUND` | Absent record. |
 | 409 | `INVALID_STATE_TRANSITION` / `REVALIDATION_FAILED` / `CONCURRENT_MODIFICATION` / `BATCH_IDENTITY_CONFLICT` | State machine / concurrency / revalidation |
 | 413 | `PAYLOAD_TOO_LARGE` | Body > 1 MB |
 | 422 | `VALIDATION_ERROR` / `PROPOSAL_VALIDATION_FAILED` | Invalid request data / business validation at creation |
-| 429 | `RATE_LIMITED` | Login or assistant rate limit |
+| 429 | `RATE_LIMITED` | Assistant rate limit (per client IP) |
 | 500 | `INTERNAL_ERROR` | Unexpected; generic message only |
 
 `REVALIDATION_FAILED` and `PROPOSAL_VALIDATION_FAILED` put `{"reason_codes": [...], "failed_checks": [{"check": str, "reason_code": str, "detail": str}]}` in `details`.
@@ -55,7 +54,7 @@ type AnalyticsMeta = {
 type FacilityRef = { id: UUID; code: string; name: string; facility_type: FacilityType; status: FacilityStatus };
 type MedicineRef = { id: UUID; code: string; name: string; strength: string; dosage_form: string;
                      route: string; base_unit: string; storage_requirement: StorageRequirement };
-type UserRef = { id: UUID; display_name: string; role: Role };
+type ActorLabel = string;  // static demo attribution, e.g. "Demo Operator — simulated"; never a verified identity (D-044)
 type RiskCounts = { critical: number; high: number; medium: number; low: number; unknown: number };
 ```
 
@@ -63,25 +62,13 @@ All enums (`Role`, `FacilityType`, `BatchStatus`, `TransferStatus`, …) are exa
 
 ---
 
-## 2. Role and scope matrix
+## 2. Demo boundary (replaces the role matrix, D-044)
 
-| Capability | regional_coordinator | facility_pharmacist | approver | admin |
-|---|---|---|---|---|
-| Read network-wide data | ✓ | own facility only¹ | ✓ | ✓ |
-| Redistribution options / optimise | ✓ | recipient = own facility | ✓ | ✓ |
-| Create transfer proposal | ✓ | own facility is donor or recipient | — | ✓ |
-| Approve / reject transfer or procurement | — | — | ✓ (not own proposals) | ✓ (not own proposals) |
-| Cancel transfer / procurement | creator | creator | ✓ | ✓ |
-| Dispatch-simulated transfer | — | donor facility | ✓ | ✓ |
-| Receive-simulated transfer / procurement | — | recipient / own facility | ✓ | ✓ |
-| Create procurement proposal | ✓ | own facility | — | ✓ |
-| Order-simulated procurement | — | — | ✓ | ✓ |
-| Change batch status | — | own facility (not recalled→available) | ✓ (not recalled→available) | ✓ |
-| Run / view simulations | ✓ | view only | ✓ | ✓ |
-| Audit logs | ✓ | — | ✓ | ✓ |
-| Assistant | ✓ | own-facility scope | ✓ | ✓ |
-
-¹ List endpoints silently filter to the pharmacist's facility; explicit requests for another facility's ID return 403 `FACILITY_SCOPE_VIOLATION`. Redistribution candidate rows show other facilities' candidate quantities only (no full inventories).
+- No accounts, login, JWT, roles, RBAC or facility-scoped identity exist. Facility selection is a data filter only.
+- All read endpoints are public and serve only the seeded synthetic dataset.
+- State-changing endpoints (simulated approve/reject/cancel/dispatch/receive, procurement order/receive, batch status, scenario runs, demo reset) require `APP_MODE=demo`; otherwise 403 `DEMO_ACTIONS_DISABLED`. Every one requires explicit UI confirmation and is revalidated server-side.
+- Audit rows carry `actor_type` (`demo_operator` | `system` | `seed`) and `actor_label`; proposals carry `created_source` and `reviewed_by_label`.
+- The assistant is read-only.
 
 ---
 
@@ -93,24 +80,17 @@ All enums (`Role`, `FacilityType`, `BatchStatus`, `TransferStatus`, …) are exa
 
 `GET /api/v1/meta` (public)
 ```ts
-{ app_name: "MediRelay Sentinel"; version: string; demo_mode: boolean; business_date: ISODate;
+{ app_name: "MediRelay Sentinel"; version: string; demo_mode: boolean; app_mode: "demo" | "readonly";
+  demo_actions_enabled: boolean; business_date: ISODate;
   business_date_fixed: boolean /* D-027: true when APP_BUSINESS_DATE pins the clock */;
   ai_provider_status: "available" | "not_configured";
   supported_scenario_types: ScenarioEventType[]; algorithm_versions: Record<string, string>;
   data_notice: string /* "All facilities, medicines and records are synthetic." */ }
 ```
 
-### 3.2 Auth `[M3]`
+### 3.2 Auth — removed (D-044)
 
-`POST /api/v1/auth/login` body `{ email: string; password: string }` →
-```ts
-{ access_token: string; token_type: "bearer"; expires_at: ISODateTime; user: CurrentUser }
-type CurrentUser = { id: UUID; email: string; display_name: string; role: Role;
-                     facility: FacilityRef | null; permissions: string[] };
-```
-401 `INVALID_CREDENTIALS` (same message for unknown email and wrong password); 429 after 5 failures / 5 min per email+IP.
-
-`GET /api/v1/auth/me` → `CurrentUser`. No logout endpoint: tokens are short-lived (60 min) and discarded client-side (D-012).
+There are no auth endpoints. `/api/v1/auth/*` returns 404.
 
 ### 3.3 Dashboard `[M3 counts, M4/M5 risk fields]`
 
@@ -123,7 +103,7 @@ type CurrentUser = { id: UUID; email: string; display_name: string; role: Role;
   critical_items: StockoutRiskRow[];      // top 10 by S6 order
   facility_health: { facility: FacilityRef; risk_counts: RiskCounts }[];
   upcoming_expiry: ExpiryRiskRow[];       // top 10 by residual risk
-  recent_activity: AuditLogEntry[] }      // 5 newest; [] if role lacks audit access
+  recent_activity: AuditLogEntry[] }      // 5 newest
 ```
 No unit totals across medicines (C8).
 
@@ -170,7 +150,7 @@ type BatchRow = { id: UUID; facility: FacilityRef; medicine: MedicineRef; batch_
 type Reservation = { id: UUID; transfer_proposal_id: UUID; proposal_code: string; quantity: number;
                      status: ReservationStatus; created_at: ISODateTime; released_at: ISODateTime | null };
 type Movement = { id: UUID; movement_type: MovementType; quantity_delta: number; reference_type: string | null;
-                  reference_id: UUID | null; business_date: ISODate; created_at: ISODateTime; actor: UserRef | null };
+                  reference_id: UUID | null; business_date: ISODate; created_at: ISODateTime; actor_label: ActorLabel | null };
 ```
 `POST /api/v1/inventory/batches/{batch_id}/status` `[M5]` body `{ status: BatchStatus; reason: string /*3–500*/ }` → `BatchRow`. Audit `BATCH_STATUS_CHANGED`.
 
@@ -269,7 +249,7 @@ type DonorCandidate = { donor: FacilityRef; status: "feasible" | "rejected"; is_
 type TransferSummary = { id: UUID; proposal_code: string; donor: FacilityRef; recipient: FacilityRef;
   medicine: MedicineRef; status: TransferStatus; proposed_quantity: number;
   estimated_transport_days: number; proposed_arrival_date: ISODate; expected_arrival_date: ISODate | null;
-  created_by: UserRef; created_at: ISODateTime; reviewed_by: UserRef | null; reviewed_at: ISODateTime | null };
+  created_source: CreatedSource; created_at: ISODateTime; reviewed_by_label: ActorLabel | null; reviewed_at: ISODateTime | null };
 type TransferDetail = TransferSummary & {
   items: { id: UUID; inventory_batch_id: UUID; batch_number: string; quantity: number; expiry_date_at_proposal: ISODate }[];
   decision_summary: string; evidence: DonorCandidate; algorithm_version: string; notes: string | null;
@@ -300,7 +280,7 @@ type ProcurementProposal = { id: UUID; proposal_code: string; facility: Facility
   status: ProcurementStatus; requested_quantity: number; recommended_quantity: number | null;
   supplier: { id; code; name } | null; estimated_lead_time_days: number | null; reason_summary: string;
   evidence: ProcurementRecommendation; shipment_id: UUID | null;
-  created_by: UserRef; created_at: ISODateTime; reviewed_by: UserRef | null; reviewed_at: ISODateTime | null;
+  created_source: CreatedSource; created_at: ISODateTime; reviewed_by_label: ActorLabel | null; reviewed_at: ISODateTime | null;
   history: AuditLogEntry[] };
 ```
 `POST /api/v1/procurement/{proposal_id}/approve` `{ comment? }` · `/reject` `{ reason }` · `/cancel` `{ reason }` · `/order-simulated` `{}` · `/receive-simulated` `{ batch_number; expires_on; manufactured_on? }` → `ProcurementProposal`
@@ -333,7 +313,7 @@ type ScenarioEvent =
 → 201 `ScenarioRun`. `GET /api/v1/simulations?page=` → `Page<ScenarioRunSummary>` · `GET /api/v1/simulations/{scenario_id}` → `ScenarioRun`
 ```ts
 type ScenarioRunSummary = { id: UUID; name: string; as_of: ISODate; event_types: ScenarioEventType[];
-                            created_by: UserRef; created_at: ISODateTime };
+                            created_source: CreatedSource; created_at: ISODateTime };
 type ScenarioRun = ScenarioRunSummary & { events: ScenarioEvent[]; horizon_days: number; algorithm_version: string;
   snapshot_sha256: string; live_inventory_unchanged: true; simulation_label: "SIMULATION ONLY — live inventory unchanged" };
 ```
@@ -367,14 +347,14 @@ type AssistantTool = "get_network_summary" | "get_stockout_risks" | "get_facilit
   | "find_redistribution_options" | "compare_supply_strategies" | "get_procurement_plan"
   | "run_scenario_simulation" | "explain_recommendation";
 ```
-No tool approves, rejects, dispatches, receives, cancels or writes inventory. 429 `RATE_LIMITED` (20 requests / 5 min / user).
+No tool approves, rejects, dispatches, receives, cancels or writes inventory. 429 `RATE_LIMITED` (20 requests / 5 min / client IP).
 
 ### 3.16 Audit `[M7]`
 
-`GET /api/v1/audit-logs?entity_type=&entity_id=&action=&actor_user_id=&from=&to=&page=&page_size=` → `Page<AuditLogEntry>` (newest first)
+`GET /api/v1/audit-logs?entity_type=&entity_id=&action=&actor_type=&from=&to=&page=&page_size=` → `Page<AuditLogEntry>` (newest first)
 ```ts
-type AuditLogEntry = { id: UUID; actor: UserRef | null; action: string; entity_type: string; entity_id: UUID;
+type AuditLogEntry = { id: UUID; actor_type: ActorType; actor_label: ActorLabel; action: string; entity_type: string; entity_id: UUID;
   before_state: Record<string, unknown> | null; after_state: Record<string, unknown> | null;
   reason: string | null; created_at: ISODateTime };
 ```
-Audit actions: `TRANSFER_PROPOSED`, `TRANSFER_APPROVED`, `TRANSFER_REJECTED`, `TRANSFER_CANCELLED`, `TRANSFER_DISPATCHED_SIMULATED`, `TRANSFER_RECEIVED_SIMULATED`, `RESERVATION_CREATED`, `RESERVATION_RELEASED`, `RESERVATION_CONSUMED`, `PROCUREMENT_PROPOSED`, `PROCUREMENT_APPROVED`, `PROCUREMENT_REJECTED`, `PROCUREMENT_CANCELLED`, `PROCUREMENT_ORDERED_SIMULATED`, `PROCUREMENT_RECEIVED_SIMULATED`, `BATCH_STATUS_CHANGED`, `SCENARIO_RUN_CREATED`, `LOGIN_FAILED_SUMMARY`. No write/delete endpoints exist.
+Audit actions: `TRANSFER_PROPOSED`, `TRANSFER_APPROVED`, `TRANSFER_REJECTED`, `TRANSFER_CANCELLED`, `TRANSFER_DISPATCHED_SIMULATED`, `TRANSFER_RECEIVED_SIMULATED`, `RESERVATION_CREATED`, `RESERVATION_RELEASED`, `RESERVATION_CONSUMED`, `PROCUREMENT_PROPOSED`, `PROCUREMENT_APPROVED`, `PROCUREMENT_REJECTED`, `PROCUREMENT_CANCELLED`, `PROCUREMENT_ORDERED_SIMULATED`, `PROCUREMENT_RECEIVED_SIMULATED`, `BATCH_STATUS_CHANGED`, `SCENARIO_RUN_CREATED`, `DEMO_DATA_SEEDED`, `DEMO_DATA_RESET`. No write/delete endpoints exist.

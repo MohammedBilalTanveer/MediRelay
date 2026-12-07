@@ -33,6 +33,8 @@ class MetaResponse(ApiModel):
     app_name: Literal["MediRelay Sentinel"]
     version: str
     demo_mode: bool
+    app_mode: Literal["demo", "readonly"]
+    demo_actions_enabled: bool
     business_date: date
     business_date_fixed: bool
     ai_provider_status: Literal["available", "not_configured"]

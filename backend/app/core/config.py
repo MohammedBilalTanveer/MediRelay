@@ -7,12 +7,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-MIN_JWT_SECRET_LENGTH = 32
-PLACEHOLDER_SECRETS = frozenset({"replace-with-a-long-random-string", "change-me"})
 
 
 class Settings(BaseSettings):
@@ -26,7 +24,8 @@ class Settings(BaseSettings):
     )
 
     app_env: Literal["development", "test", "production"] = "development"
-    demo_mode: bool = False
+    # No-login demo boundary (D-044): state-changing demo actions run only when APP_MODE=demo.
+    app_mode: Literal["demo", "readonly"] = "demo"
     # Fixed business date for deterministic demo/test calculations (DECISIONS D-004).
     app_business_date: date | None = None
     log_level: str = "INFO"
@@ -36,15 +35,6 @@ class Settings(BaseSettings):
 
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
     max_request_body_bytes: int = Field(default=1_048_576, ge=1024)
-
-    # Authentication (D-012): HS256 access tokens. Production requires a strong secret.
-    jwt_secret_key: SecretStr | None = None
-    jwt_expires_minutes: int = Field(default=60, ge=5, le=24 * 60)
-    login_max_failures: int = Field(default=5, ge=1, le=100)
-    login_failure_window_seconds: int = Field(default=300, ge=10, le=86_400)
-
-    # Demo accounts (seed only). Never logged or returned by any endpoint.
-    demo_user_password: SecretStr | None = None
 
     # Optional AI Copilot (M10). Empty values mean deterministic fallback mode.
     llm_provider: str = ""
@@ -65,25 +55,19 @@ class Settings(BaseSettings):
             raise ValueError("CORS_ORIGINS must list explicit origins; '*' is not allowed")
         return value
 
-    @field_validator("llm_api_key", "demo_user_password", "jwt_secret_key", mode="before")
+    @field_validator("llm_api_key", mode="before")
     @classmethod
     def _empty_key_is_none(cls, value: object) -> object:
         return None if value == "" else value
 
-    @model_validator(mode="after")
-    def _production_requires_strong_secret(self) -> Settings:
-        if self.app_env == "production":
-            secret = self.jwt_secret_key.get_secret_value() if self.jwt_secret_key else ""
-            if len(secret) < MIN_JWT_SECRET_LENGTH or secret in PLACEHOLDER_SECRETS:
-                raise ValueError(
-                    f"JWT_SECRET_KEY must be set to a random value of at least "
-                    f"{MIN_JWT_SECRET_LENGTH} characters in production"
-                )
-        return self
-
     @property
     def ai_provider_configured(self) -> bool:
         return bool(self.llm_provider and self.llm_api_key)
+
+    @property
+    def demo_actions_enabled(self) -> bool:
+        """True only for APP_MODE=demo; mutations/reset are disabled otherwise."""
+        return self.app_mode == "demo"
 
     @property
     def is_production(self) -> bool:

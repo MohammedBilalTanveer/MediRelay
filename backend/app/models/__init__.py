@@ -13,11 +13,9 @@ from app.models.inventory import (
 from app.models.reference import (
     Facility,
     Medicine,
-    RoleRecord,
     Supplier,
     SupplierLeadTime,
     TransportRoute,
-    User,
 )
 from app.models.workflow import (
     AuditLog,
@@ -38,7 +36,6 @@ __all__ = [
     "InventoryMovement",
     "Medicine",
     "ProcurementProposal",
-    "RoleRecord",
     "ScenarioRun",
     "StockReservation",
     "Supplier",
@@ -46,5 +43,4 @@ __all__ = [
     "TransferItem",
     "TransferProposal",
     "TransportRoute",
-    "User",
 ]

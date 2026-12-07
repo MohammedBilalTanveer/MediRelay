@@ -1,4 +1,4 @@
-"""The seed CLI refuses to run outside demo mode or without a strong demo password."""
+"""The seed CLI refuses to run outside APP_MODE=demo or in production (D-044)."""
 
 from __future__ import annotations
 
@@ -12,17 +12,7 @@ from app.core.config import Settings
 
 @pytest.mark.parametrize(
     "overrides",
-    [
-        {"demo_mode": False, "demo_user_password": "a-long-enough-password"},
-        {
-            "app_env": "production",
-            "demo_user_password": "a-long-enough-password",
-            "jwt_secret_key": "j" * 40,
-        },
-        {"demo_user_password": None},
-        {"demo_user_password": ""},
-        {"demo_user_password": "short"},
-    ],
+    [{"app_mode": "readonly"}, {"app_env": "production"}],
 )
 def test_seed_refuses_unsafe_configuration(
     monkeypatch: pytest.MonkeyPatch,
@@ -38,6 +28,4 @@ def test_seed_refuses_unsafe_configuration(
 
     monkeypatch.setattr(seed_cli, "load_seed", _never)
     assert seed_cli.main() == 2
-    err = capsys.readouterr().err
-    assert err.startswith("Refusing to seed")
-    assert "a-long-enough-password" not in err
+    assert capsys.readouterr().err.startswith("Refusing to seed")

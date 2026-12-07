@@ -169,38 +169,32 @@ class TransferSpec:
     quantity: int
     status: TransferStatus
     created_days_ago: int
-    created_by: str
     reviewed_days_ago: int | None = None
     dispatched_days_ago: int | None = None
     received_days_ago: int | None = None
     status_reason: str | None = None
 
 
-COORDINATOR = "coordinator@medirelay.test"
-APPROVER = "approver@medirelay.test"
-ADMIN = "admin@medirelay.test"
-PHARMACIST_RIVERSIDE = "pharmacist.riverside@medirelay.test"
-
 TRANSFERS: tuple[TransferSpec, ...] = (
     TransferSpec("TRF-2026-0001", "NV-CMS07", "NV-DH03", "IBU-400-TAB", "A", 300,
-                 TransferStatus.RECEIVED_SIMULATED, 24, COORDINATOR,
+                 TransferStatus.RECEIVED_SIMULATED, 24,
                  reviewed_days_ago=23, dispatched_days_ago=21, received_days_ago=19),
     TransferSpec("TRF-2026-0002", "NV-RH01", "NV-CHC05", "ORS-SACH", "A", 200,
-                 TransferStatus.RECEIVED_SIMULATED, 14, COORDINATOR,
+                 TransferStatus.RECEIVED_SIMULATED, 14,
                  reviewed_days_ago=13, dispatched_days_ago=12, received_days_ago=10),
     TransferSpec("TRF-2026-0003", "NV-DH02", "NV-CHC04", "OMP-20-CAP", "A", 150,
-                 TransferStatus.REJECTED, 8, PHARMACIST_RIVERSIDE, reviewed_days_ago=7,
+                 TransferStatus.REJECTED, 8, reviewed_days_ago=7,
                  status_reason="Physical count at the recipient showed sufficient stock "
                  "(synthetic history)."),
     TransferSpec("TRF-2026-0004", "NV-CMS07", "NV-CHC04", "INS-HUM-100", "A", 300,
-                 TransferStatus.APPROVED, 2, COORDINATOR, reviewed_days_ago=1),
+                 TransferStatus.APPROVED, 2, reviewed_days_ago=1),
     TransferSpec("TRF-2026-0005", "NV-CMS07", "NV-CHC04", "PCM-500-TAB", "A", 500,
-                 TransferStatus.DISPATCHED_SIMULATED, 4, COORDINATOR,
+                 TransferStatus.DISPATCHED_SIMULATED, 4,
                  reviewed_days_ago=3, dispatched_days_ago=1),
     TransferSpec("TRF-2026-0006", "NV-CMS07", "NV-CHC04", "ALU-20-120", "A", 400,
-                 TransferStatus.PROPOSED, 1, COORDINATOR),
+                 TransferStatus.PROPOSED, 1),
     TransferSpec("TRF-2026-0007", "NV-CMS07", "NV-CHC05", "ALU-20-120", "A", 400,
-                 TransferStatus.PROPOSED, 1, COORDINATOR),
+                 TransferStatus.PROPOSED, 1),
 )  # fmt: skip
 
 
@@ -211,13 +205,12 @@ class BatchStatusEventSpec:
     batch_key: str
     new_status: BatchStatus
     days_ago: int
-    actor: str
     reason: str
 
 
 BATCH_STATUS_EVENTS: tuple[BatchStatusEventSpec, ...] = (
-    BatchStatusEventSpec("NV-DH02", "SAL-100-INH", "R", BatchStatus.RECALLED, 5, APPROVER,
+    BatchStatusEventSpec("NV-DH02", "SAL-100-INH", "R", BatchStatus.RECALLED, 5,
                          "Manufacturer recall notice for this batch (synthetic)."),
-    BatchStatusEventSpec("NV-RH01", "RL-500-INF", "Q", BatchStatus.QUARANTINED, 2, APPROVER,
+    BatchStatusEventSpec("NV-RH01", "RL-500-INF", "Q", BatchStatus.QUARANTINED, 2,
                          "Damaged outer packaging under inspection (synthetic)."),
 )  # fmt: skip

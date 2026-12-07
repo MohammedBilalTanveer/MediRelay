@@ -1,4 +1,4 @@
-"""Reference data: roles, users, facilities, medicines, suppliers, lead times, routes."""
+"""Reference data: facilities, medicines, suppliers, lead times, routes."""
 
 from __future__ import annotations
 
@@ -23,21 +23,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.algorithms.enums import (
     FacilityStatus,
     FacilityType,
-    Role,
     RouteStatus,
     StorageRequirement,
     SupplierStatus,
 )
 from app.db.base import Base
 from app.models._common import Timestamps, UuidPrimaryKey, enum_check
-
-
-class RoleRecord(UuidPrimaryKey, Base):
-    __tablename__ = "roles"
-    __table_args__ = (enum_check("code", Role),)
-
-    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
-    name: Mapped[str] = mapped_column(String(64), nullable=False)
 
 
 class Facility(UuidPrimaryKey, Timestamps, Base):
@@ -59,21 +50,6 @@ class Facility(UuidPrimaryKey, Timestamps, Base):
     priority_tier: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     has_cold_chain_storage: Mapped[bool] = mapped_column(Boolean, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False)
-
-
-class User(UuidPrimaryKey, Timestamps, Base):
-    __tablename__ = "users"
-    __table_args__ = (CheckConstraint("email = lower(email)", name="email_lowercase"),)
-
-    email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    display_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    role_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("roles.id"), nullable=False)
-    facility_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("facilities.id"))
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=true())
-
-    role: Mapped[RoleRecord] = relationship(lazy="joined")
-    facility: Mapped[Facility | None] = relationship(lazy="joined")
 
 
 class Medicine(UuidPrimaryKey, Timestamps, Base):
