@@ -170,7 +170,10 @@ function renderAt(path: string) {
 
 describe('CrisisLabPage', () => {
   it('shows the simulation-only banner and an empty history', async () => {
-    stubApi({ ...lists(), 'GET /api/v1/simulations': { items: [], total: 0, page: 1, page_size: 20 } });
+    stubApi({
+      ...lists(),
+      'GET /api/v1/simulations': { items: [], total: 0, page: 1, page_size: 20 },
+    });
     renderAt('/simulations');
     expect(screen.getByText(SIMULATION_LABEL)).toBeInTheDocument();
     expect(await screen.findByText('No scenarios yet')).toBeInTheDocument();
@@ -270,7 +273,9 @@ describe('ScenarioDetailPage', () => {
     await userEvent.click(within(changes).getByRole('button', { name: 'Propose transfer' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/re-runs the live redistribution check/)).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Create simulated proposal' }));
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Create simulated proposal' }),
+    );
 
     expect(await screen.findByRole('link', { name: 'TR-0009' })).toHaveAttribute(
       'href',
