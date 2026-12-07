@@ -378,7 +378,7 @@ export function InventoryPage() {
                         className={detailsButton}
                         onClick={() => setSelected(batch)}
                       >
-                        Details
+                        Details{' '}
                         <span className="sr-only">
                           {' '}
                           for batch {batch.batch_number}, {batch.medicine.name}

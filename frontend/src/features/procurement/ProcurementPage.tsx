@@ -189,7 +189,7 @@ function CreateProposalControl({ row }: { row: ProcurementRecommendation }) {
           setOpen(true);
         }}
       >
-        Create proposal
+        Create proposal{' '}
         <span className="sr-only">
           {' '}
           for {row.facility.name}, {row.medicine.name}
@@ -450,7 +450,7 @@ export function ProcurementPage() {
                             className={secondaryButton}
                             onClick={() => setSelected(row)}
                           >
-                            Breakdown
+                            Breakdown{' '}
                             <span className="sr-only">
                               {' '}
                               for {row.facility.name}, {row.medicine.name}
@@ -465,7 +465,7 @@ export function ProcurementPage() {
                               title="No order is recommended for this row"
                               className={primaryButton}
                             >
-                              Create proposal
+                              Create proposal{' '}
                               <span className="sr-only">
                                 {' '}
                                 for {row.facility.name}, {row.medicine.name} (not available)

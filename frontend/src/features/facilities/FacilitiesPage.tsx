@@ -1,5 +1,4 @@
-import { useSearchParams } from 'react-router';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import {
   Card,
@@ -20,7 +19,8 @@ import {
   UpdatingIndicator,
 } from '../../components/common/QueryState';
 import { labelize } from '../../components/common/labels';
-import { RiskBadge } from '../../components/common/RiskBadge';
+import { StockHealthBar, StockHealthLegend } from '../../components/common/StockHealthBar';
+import { WidgetHeader } from '../../components/common/WidgetPanel';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { useFacilities } from '../../lib/api/inventory';
 import {
@@ -34,18 +34,24 @@ import {
 
 const PAGE_SIZE = 25;
 
-function RiskCountsCell({ counts }: { counts: FacilitySummary['risk_counts'] }) {
-  if (counts === null) return <span className="text-ink-muted">Not assessed</span>;
-  return (
-    <ul className="flex flex-wrap gap-1" aria-label="Stockout risk counts">
-      {STOCKOUT_RISK_LEVELS.map((level) => (
-        <li key={level} className="flex items-center gap-1">
-          <RiskBadge level={level} />
-          <span className="tabular text-xs text-ink-muted">{counts[level]}</span>
-        </li>
-      ))}
-    </ul>
+function StockHealthCell({ counts }: { counts: FacilitySummary['risk_counts'] }) {
+  if (counts === null) return <StockHealthBar counts={null} />;
+  const parts = STOCKOUT_RISK_LEVELS.filter((level) => counts[level] > 0).map(
+    (level) => `${counts[level]} ${level}`,
   );
+  return (
+    <div className="min-w-32 space-y-1">
+      <StockHealthBar counts={counts} />
+      <div className="tabular text-xs text-ink-muted">
+        {parts.length > 0 ? parts.join(' · ') : 'No medicines monitored'}
+      </div>
+    </div>
+  );
+}
+
+function monitored(counts: FacilitySummary['risk_counts']): string {
+  if (counts === null) return 'Unknown';
+  return String(STOCKOUT_RISK_LEVELS.reduce((sum, level) => sum + counts[level], 0));
 }
 
 export function FacilitiesPage() {
@@ -53,6 +59,7 @@ export function FacilitiesPage() {
   const search = params.get('search') ?? '';
   const facilityType = params.get('facility_type') ?? '';
   const status = params.get('status') ?? '';
+  const region = params.get('region') ?? '';
   const page = Math.max(1, Number(params.get('page')) || 1);
 
   function update(changes: Record<string, string>) {
@@ -65,26 +72,37 @@ export function FacilitiesPage() {
     setParams(next, { replace: true });
   }
 
+  // Region options come from the unfiltered facility list; filtering itself is done by the API.
+  const allFacilities = useFacilities({ page_size: 100 });
+  const regions = Array.from(new Set(allFacilities.data?.items.map((f) => f.region) ?? [])).sort();
   const query = useFacilities({
     search,
     facility_type: facilityType as FacilityType | '',
     status: status as FacilityStatus | '',
+    region,
     page,
     page_size: PAGE_SIZE,
   });
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader
         title="Facilities"
-        description="Hospitals, clinics and stores in the regional network. All locations are synthetic."
+        description="Monitor healthcare facility capacity, medicine availability and stock health across the regional network."
       />
       <Card label="Facilities">
+        <div className="space-y-2 border-b border-line px-4 py-3">
+          <WidgetHeader
+            title="Facility network"
+            description="Stock health shows facility-medicine pairs by stockout risk. All locations are synthetic."
+          />
+          <StockHealthLegend />
+        </div>
         <form
           role="search"
           aria-label="Filter facilities"
           onSubmit={(event) => event.preventDefault()}
-          className="flex flex-wrap items-end gap-3 border-b border-line p-4"
+          className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] items-end gap-3 border-b border-line p-4"
         >
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Search
@@ -95,6 +113,21 @@ export function FacilitiesPage() {
               placeholder="Name or code"
               className={fieldClass}
             />
+          </label>
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
+            Region
+            <select
+              value={region}
+              onChange={(event) => update({ region: event.target.value })}
+              className={fieldClass}
+            >
+              <option value="">All regions</option>
+              {regions.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
           </label>
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Facility type
@@ -126,7 +159,17 @@ export function FacilitiesPage() {
               ))}
             </select>
           </label>
-          <UpdatingIndicator active={query.isFetching && !query.isPending} />
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              disabled={!(search || facilityType || status || region)}
+              onClick={() => update({ search: '', facility_type: '', status: '', region: '' })}
+              className="whitespace-nowrap rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm font-medium text-ink hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Reset filters
+            </button>
+            <UpdatingIndicator active={query.isFetching && !query.isPending} />
+          </div>
         </form>
 
         {query.isPending ? (
@@ -167,7 +210,16 @@ export function FacilitiesPage() {
                     Status
                   </th>
                   <th scope="col" className={thClass}>
-                    Stockout risk (medicines)
+                    Stock health
+                  </th>
+                  <th scope="col" className={thNumClass}>
+                    Medicines monitored
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Synthetic location
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Actions
                   </th>
                 </tr>
               </thead>
@@ -196,7 +248,16 @@ export function FacilitiesPage() {
                       />
                     </td>
                     <td className={tdClass}>
-                      <RiskCountsCell counts={facility.risk_counts} />
+                      <StockHealthCell counts={facility.risk_counts} />
+                    </td>
+                    <td className={tdNumClass}>{monitored(facility.risk_counts)}</td>
+                    <td className={`${tdClass} tabular whitespace-nowrap text-xs`}>
+                      {facility.latitude.toFixed(2)}, {facility.longitude.toFixed(2)}
+                    </td>
+                    <td className={`${tdClass} whitespace-nowrap`}>
+                      <Link to={`/facilities/${facility.id}`} className={linkClass}>
+                        View details <span className="sr-only">for {facility.name}</span>
+                      </Link>
                     </td>
                   </tr>
                 ))}

@@ -94,6 +94,29 @@ describe('FacilitiesPage', () => {
     );
   });
 
+  it('shows stock health as a bar with a text alternative and a legend', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse({ items: [FACILITY, UNASSESSED], total: 2, page: 1, page_size: 25 }),
+        ),
+      ),
+    );
+    renderWithProviders(<FacilitiesPage />, '/facilities');
+    expect(
+      await screen.findByRole('img', {
+        name: 'Stock health: 3 critical, 1 high, 0 medium, 7 low, 2 unknown',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Legend' })).toBeInTheDocument();
+    expect(screen.getByText('3 critical · 1 high · 7 low · 2 unknown')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /View details for Northgate/ })).toHaveAttribute(
+      'href',
+      '/facilities/f1',
+    );
+  });
+
   it('shows an empty state', async () => {
     vi.stubGlobal(
       'fetch',
