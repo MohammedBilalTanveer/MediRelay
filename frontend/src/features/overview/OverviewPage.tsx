@@ -105,7 +105,7 @@ export function OverviewPage() {
         )}
       </Section>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
         <Section title="Facility health">
           {data.facility_health.length === 0 ? (
             <EmptyState title="No facilities to show." />
