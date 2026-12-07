@@ -116,7 +116,7 @@ export function FacilityPanel({
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         to={`/transfers/${t.transfer_id}`}
-                        className="font-medium text-primary underline-offset-2 hover:underline"
+                        className="font-medium text-primary-ink underline-offset-2 hover:underline"
                       >
                         {t.proposal_code}
                       </Link>
@@ -164,7 +164,7 @@ export function FacilityPanel({
                     {edge.transit_days} d{edge.cold_chain_capable ? ' · cold' : ''}
                   </td>
                   <td
-                    className={`py-1 text-right ${edge.status === 'available' ? '' : 'font-medium text-critical'}`}
+                    className={`py-1 text-right ${edge.status === 'available' ? '' : 'font-medium text-critical-ink'}`}
                   >
                     {edge.status === 'available' ? 'Available' : 'Unavailable'}
                   </td>

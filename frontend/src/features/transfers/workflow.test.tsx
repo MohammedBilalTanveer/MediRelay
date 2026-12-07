@@ -196,6 +196,7 @@ describe('navigation', () => {
   it('lists the required items in order', () => {
     expect(NAV_ITEMS.map((i) => i.label)).toEqual([
       'Overview',
+      'Digital Twin',
       'Facilities',
       'Inventory',
       'Stockout Forecasts',

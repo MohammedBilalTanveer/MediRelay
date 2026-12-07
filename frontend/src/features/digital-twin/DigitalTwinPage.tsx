@@ -335,7 +335,7 @@ export function DigitalTwinPage() {
                             type="button"
                             aria-pressed={isSel}
                             onClick={() => setSelectedId(n.facility.id)}
-                            className="text-left font-medium text-primary underline-offset-2 hover:underline"
+                            className="text-left font-medium text-primary-ink underline-offset-2 hover:underline"
                           >
                             {n.facility.name}
                           </button>
