@@ -1,5 +1,6 @@
 import { useFacilities, useMedicines } from '../../lib/api/inventory';
 import { fieldClass } from './DataTable';
+import { medicineLabel } from './labels';
 
 /** Facility + medicine selects driven by the API lists (used by the analytics pages). */
 export function FacilityMedicineFilters({
@@ -40,7 +41,7 @@ export function FacilityMedicineFilters({
           <option value="">All medicines</option>
           {medicines.data?.items.map((m) => (
             <option key={m.id} value={m.id}>
-              {m.name} {m.strength}
+              {medicineLabel(m)}
             </option>
           ))}
         </select>

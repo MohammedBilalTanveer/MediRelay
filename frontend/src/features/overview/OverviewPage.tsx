@@ -24,7 +24,7 @@ import {
 import { PageHeader } from '../../components/common/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../../components/common/QueryState';
 import { ExpiryRiskBadge } from '../../components/common/RiskBadge';
-import { labelize } from '../../components/common/labels';
+import { labelize, medicineLabel } from '../../components/common/labels';
 import { useDashboardSummary } from '../../lib/api/analytics';
 import { formatDate, formatQuantity } from '../../lib/format';
 import { STOCKOUT_RISK_LEVELS } from '../../types/api';
@@ -246,9 +246,7 @@ export function OverviewPage() {
                       </Link>
                       <span className="block text-xs text-ink-muted">{row.facility.name}</span>
                     </td>
-                    <td className={tdClass}>
-                      {row.medicine.name} {row.medicine.strength}
-                    </td>
+                    <td className={tdClass}>{medicineLabel(row.medicine)}</td>
                     <td className={tdClass}>{formatDate(row.expires_on)}</td>
                     <td className={tdNumClass}>
                       {row.projected_residual_at_expiry === null

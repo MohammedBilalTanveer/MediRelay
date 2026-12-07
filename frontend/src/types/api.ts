@@ -770,3 +770,93 @@ export interface StrategyComparison {
   recommended_plan_code: StrategyCode | null;
   solver: { type: 'deterministic_baseline'; status: 'completed' };
 }
+
+// --- Simulations / Crisis Lab (API_CONTRACT §3.14, D-054) ---
+
+export const SIMULATION_LABEL = 'SIMULATION ONLY — live inventory unchanged';
+
+export type ScenarioEvent =
+  | { type: 'demand_surge'; facility_id: UUID; medicine_id: UUID; multiplier: number }
+  | { type: 'supplier_delay'; shipment_id: UUID; delay_days: number }
+  | { type: 'facility_outage'; facility_id: UUID }
+  | { type: 'batch_recall'; batch_id: UUID }
+  | {
+      type: 'route_disruption';
+      route_id: UUID;
+      mode: 'unavailable' | 'delay';
+      extra_days?: number | null;
+    };
+
+export interface ScenarioRunCreate {
+  name: string;
+  horizon_days?: number;
+  events: ScenarioEvent[];
+}
+
+export interface ScenarioRunSummary {
+  id: UUID;
+  name: string;
+  as_of: ISODate;
+  event_types: ScenarioEventType[];
+  created_source: CreatedSource;
+  created_at: ISODateTime;
+}
+
+export interface ScenarioRun extends ScenarioRunSummary {
+  events: ScenarioEvent[];
+  horizon_days: number;
+  algorithm_version: string;
+  snapshot_sha256: string;
+  results_sha256: string;
+  live_inventory_unchanged: true;
+  simulation_label: typeof SIMULATION_LABEL;
+}
+
+export interface ScenarioRecommendedAction {
+  type: 'redistribution' | 'procurement' | 'none';
+  donor: FacilityRef | null;
+  quantity: number | null;
+}
+
+export interface ScenarioChangedPair {
+  facility: FacilityRef;
+  medicine: MedicineRef;
+  baseline_risk: StockoutRiskLevel;
+  scenario_risk: StockoutRiskLevel;
+  baseline_stockout_date: ISODate | null;
+  scenario_stockout_date: ISODate | null;
+  recommended_action: ScenarioRecommendedAction;
+  baseline_recommended_action: ScenarioRecommendedAction;
+  baseline_days_of_cover: number | null;
+  scenario_days_of_cover: number | null;
+  baseline_unmet_units: number;
+  scenario_unmet_units: number;
+  baseline_expiry_residual_units: number;
+  scenario_expiry_residual_units: number;
+}
+
+export interface ScenarioPerMedicine {
+  medicine: MedicineRef;
+  baseline_unmet_units: number;
+  scenario_unmet_units: number;
+  baseline_expiry_residual_units: number;
+  scenario_expiry_residual_units: number;
+  baseline_procurement_units: number;
+  scenario_procurement_units: number;
+}
+
+export interface ScenarioComparison {
+  meta: AnalyticsMeta;
+  simulation_label: typeof SIMULATION_LABEL;
+  summary: { pairs_evaluated: number; changed_pairs: number; newly_critical_or_high: number };
+  risk_counts: { baseline: RiskCounts; scenario: RiskCounts };
+  per_medicine: ScenarioPerMedicine[];
+  facility_effects: { facility: FacilityRef; baseline: RiskCounts; scenario: RiskCounts }[];
+  changed_pairs: ScenarioChangedPair[];
+}
+
+export interface ScenarioProposalCreate {
+  recipient_facility_id: UUID;
+  medicine_id: UUID;
+  donor_facility_id: UUID;
+}

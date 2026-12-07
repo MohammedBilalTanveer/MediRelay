@@ -23,6 +23,7 @@ import { useBacktest } from '../../lib/api/insights';
 import { formatDate } from '../../lib/format';
 import { useUpdateParams } from '../../lib/useUpdateParams';
 import type { BacktestMethod, BacktestMethodCode } from '../../types/api';
+import { medicineLabel } from '../../components/common/labels';
 
 const PAGE_SIZE = 25;
 
@@ -188,7 +189,7 @@ export function BacktestPage() {
                           to={`/forecasts/${encodeURIComponent(pair.facility.id)}/${encodeURIComponent(pair.medicine.id)}`}
                           className={linkClass}
                         >
-                          {pair.medicine.name} {pair.medicine.strength}
+                          {medicineLabel(pair.medicine)}
                         </Link>
                       </td>
                       <td className={tdNumClass}>{fmt(pair.mae)}</td>

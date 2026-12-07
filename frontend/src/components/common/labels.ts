@@ -10,3 +10,15 @@ export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
   return 'Unexpected error while contacting the API.';
 }
+
+/**
+ * Display name of a medicine. Catalogue names usually already contain the strength
+ * ("Amoxicillin 500 mg capsule"), so the strength is appended only when it is missing.
+ */
+export function medicineLabel(medicine: { name: string; strength: string }): string {
+  const strength = medicine.strength.trim();
+  if (!strength || medicine.name.toLowerCase().includes(strength.toLowerCase())) {
+    return medicine.name;
+  }
+  return `${medicine.name} ${strength}`;
+}

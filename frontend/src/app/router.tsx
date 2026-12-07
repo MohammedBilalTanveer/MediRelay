@@ -19,6 +19,8 @@ import { ProposalDetailPage } from '../features/procurement/ProposalDetailPage';
 import { ProposalsPage } from '../features/procurement/ProposalsPage';
 import { RecipientOptionsPage } from '../features/redistribution/RecipientOptionsPage';
 import { RedistributionPage } from '../features/redistribution/RedistributionPage';
+import { CrisisLabPage } from '../features/simulations/CrisisLabPage';
+import { ScenarioDetailPage } from '../features/simulations/ScenarioDetailPage';
 import { TransferDetailPage } from '../features/transfers/TransferDetailPage';
 import { TransfersPage } from '../features/transfers/TransfersPage';
 import { SystemStatusPage } from '../features/system-status/SystemStatusPage';
@@ -44,6 +46,8 @@ export const appRoutes: RouteObject[] = [
   { path: 'procurement', element: <ProcurementPage /> },
   { path: 'procurement/proposals', element: <ProposalsPage /> },
   { path: 'procurement/proposals/:proposalId', element: <ProposalDetailPage /> },
+  { path: 'simulations', element: <CrisisLabPage /> },
+  { path: 'simulations/:scenarioId', element: <ScenarioDetailPage /> },
   { path: 'transfers', element: <TransfersPage /> },
   { path: 'transfers/:transferId', element: <TransferDetailPage /> },
   { path: 'activity', element: <ActivityPage /> },

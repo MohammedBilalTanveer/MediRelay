@@ -11,6 +11,7 @@ import {
 import { DataQualityBadge, RiskBadge } from '../../components/common/RiskBadge';
 import { formatDate, formatQuantity } from '../../lib/format';
 import type { StockoutRiskRow } from '../../types/api';
+import { medicineLabel } from '../../components/common/labels';
 
 function forecastPath(row: StockoutRiskRow): string {
   return `/forecasts/${encodeURIComponent(row.facility.id)}/${encodeURIComponent(row.medicine.id)}`;
@@ -51,7 +52,7 @@ export function StockoutTable({ rows, caption }: { rows: StockoutRiskRow[]; capt
             <td className={tdClass}>{row.facility.name}</td>
             <td className={tdClass}>
               <Link to={forecastPath(row)} className={linkClass}>
-                {row.medicine.name} {row.medicine.strength}
+                {medicineLabel(row.medicine)}
               </Link>
             </td>
             <td className={tdNumClass}>

@@ -8,7 +8,7 @@ import { ErrorState, LoadingState } from '../../components/common/QueryState';
 import { reasonText } from '../../components/common/reasonCodes';
 import { HistoryTimeline, ProcurementStatusBadge } from '../../components/common/workflowUi';
 import { formatDateTime, useDemoActions } from '../../lib/workflow';
-import { labelize } from '../../components/common/labels';
+import { labelize, medicineLabel } from '../../components/common/labels';
 import type { ApiError } from '../../lib/api/client';
 import { useMeta } from '../../lib/api/system';
 import { useProposal, useProposalAction } from '../../lib/api/workflow';
@@ -131,7 +131,7 @@ export function ProposalDetailPage() {
       </p>
       <PageHeader
         title={`Procurement ${p.proposal_code}`}
-        description={`${p.medicine.name} ${p.medicine.strength} for ${p.facility.name}`}
+        description={`${medicineLabel(p.medicine)} for ${p.facility.name}`}
       />
 
       <Card label="Actions">

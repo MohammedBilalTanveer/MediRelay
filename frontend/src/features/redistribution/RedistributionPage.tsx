@@ -24,6 +24,7 @@ import { useCreateTransfer } from '../../lib/api/workflow';
 import { formatDate, formatQuantity } from '../../lib/format';
 import { StrategyComparison } from './StrategyComparison';
 import type { DonorCandidate, RedistributionRecipient } from '../../types/api';
+import { medicineLabel } from '../../components/common/labels';
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -403,7 +404,7 @@ export function RedistributionPage() {
               <option value="">Select a medicine</option>
               {medicines.data?.items.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.name} {m.strength}
+                  {medicineLabel(m)}
                 </option>
               ))}
             </select>

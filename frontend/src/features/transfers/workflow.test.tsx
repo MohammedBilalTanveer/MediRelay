@@ -206,6 +206,7 @@ describe('navigation', () => {
       'Redistribution',
       'Procurement',
       'Resource equity',
+      'Crisis Lab',
       'Approvals',
       'Activity & Audit',
       'System status',

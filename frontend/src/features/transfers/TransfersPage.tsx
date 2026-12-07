@@ -18,7 +18,7 @@ import {
   LoadingState,
   UpdatingIndicator,
 } from '../../components/common/QueryState';
-import { labelize } from '../../components/common/labels';
+import { labelize, medicineLabel } from '../../components/common/labels';
 import { TransferStatusBadge } from '../../components/common/workflowUi';
 import { useFacilities } from '../../lib/api/inventory';
 import { useTransfers } from '../../lib/api/workflow';
@@ -144,9 +144,7 @@ export function TransfersPage() {
                         {t.proposal_code}
                       </Link>
                     </td>
-                    <td className={tdClass}>
-                      {t.medicine.name} {t.medicine.strength}
-                    </td>
+                    <td className={tdClass}>{medicineLabel(t.medicine)}</td>
                     <td className={tdClass}>{t.donor.name}</td>
                     <td className={tdClass}>{t.recipient.name}</td>
                     <td className={tdNumClass}>

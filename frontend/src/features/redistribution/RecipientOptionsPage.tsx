@@ -15,6 +15,7 @@ import { reasonText } from '../../components/common/reasonCodes';
 import { useRecipientOptions } from '../../lib/api/decisions';
 import { formatDate, formatQuantity } from '../../lib/format';
 import { CandidateBadges } from './RedistributionPage';
+import { medicineLabel } from '../../components/common/labels';
 
 export function RecipientOptionsPage() {
   const { batchId = '' } = useParams();
@@ -48,7 +49,7 @@ export function RecipientOptionsPage() {
         <dl className="grid grid-cols-2 gap-4 p-4 md:grid-cols-5">
           {[
             ['Batch', batch.batch_number],
-            ['Medicine', `${batch.medicine.name} ${batch.medicine.strength}`],
+            ['Medicine', `${medicineLabel(batch.medicine)}`],
             ['Held at', batch.facility.name],
             ['Expires on', `${formatDate(batch.expires_on)} (${batch.days_to_expiry} days)`],
             ['Available', `${formatQuantity(batch.available_quantity)} ${unit}`],

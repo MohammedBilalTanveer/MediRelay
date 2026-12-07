@@ -14,7 +14,7 @@ import {
 import { PageHeader } from '../../components/common/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../../components/common/QueryState';
 import { StatusBadge } from '../../components/common/StatusBadge';
-import { labelize } from '../../components/common/labels';
+import { labelize, medicineLabel } from '../../components/common/labels';
 import { reasonText } from '../../components/common/reasonCodes';
 import { HistoryTimeline, TransferStatusBadge } from '../../components/common/workflowUi';
 import { formatDateTime, useDemoActions } from '../../lib/workflow';
@@ -132,7 +132,7 @@ export function TransferDetailPage() {
       </p>
       <PageHeader
         title={`Transfer ${t.proposal_code}`}
-        description={`${t.medicine.name} ${t.medicine.strength}: ${t.donor.name} to ${t.recipient.name}`}
+        description={`${medicineLabel(t.medicine)}: ${t.donor.name} to ${t.recipient.name}`}
       />
 
       <Card label="Actions">

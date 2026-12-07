@@ -24,6 +24,7 @@ import { useAnomalies } from '../../lib/api/insights';
 import { formatDate } from '../../lib/format';
 import { useUpdateParams } from '../../lib/useUpdateParams';
 import type { AnomalyRow } from '../../types/api';
+import { medicineLabel } from '../../components/common/labels';
 
 const PAGE_SIZE = 25;
 
@@ -148,7 +149,7 @@ export function AnomaliesPage() {
                         to={`/forecasts/${encodeURIComponent(row.facility.id)}/${encodeURIComponent(row.medicine.id)}`}
                         className={linkClass}
                       >
-                        {row.medicine.name} {row.medicine.strength}
+                        {medicineLabel(row.medicine)}
                       </Link>
                     </td>
                     <td className={tdNumClass}>{row.observed_quantity}</td>

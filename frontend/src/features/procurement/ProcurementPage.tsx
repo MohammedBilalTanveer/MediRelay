@@ -21,7 +21,7 @@ import {
   UpdatingIndicator,
 } from '../../components/common/QueryState';
 import { StatusBadge, type StatusTone } from '../../components/common/StatusBadge';
-import { labelize } from '../../components/common/labels';
+import { labelize, medicineLabel } from '../../components/common/labels';
 import { ActionButton } from '../../components/common/workflowUi';
 import { useDemoActions } from '../../lib/workflow';
 import { useProcurementRecommendations } from '../../lib/api/decisions';
@@ -116,7 +116,7 @@ function CreateProposalControl({ row }: { row: ProcurementRecommendation }) {
       <ConfirmDialog
         open={open}
         title="Create procurement proposal"
-        description={`Propose an order of ${row.medicine.name} ${row.medicine.strength} for ${row.facility.name}. The API stores the recommendation as evidence.`}
+        description={`Propose an order of ${medicineLabel(row.medicine)} for ${row.facility.name}. The API stores the recommendation as evidence.`}
         confirmLabel="Create proposal (simulated)"
         reason="optional"
         reasonLabel="Justification"
@@ -238,7 +238,7 @@ export function ProcurementPage() {
               <option value="">All medicines</option>
               {medicines.data?.items.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.name} {m.strength}
+                  {medicineLabel(m)}
                 </option>
               ))}
             </select>
@@ -317,9 +317,7 @@ export function ProcurementPage() {
                     <Fragment key={key}>
                       <tr>
                         <td className={tdClass}>{row.facility.name}</td>
-                        <td className={tdClass}>
-                          {row.medicine.name} {row.medicine.strength}
-                        </td>
+                        <td className={tdClass}>{medicineLabel(row.medicine)}</td>
                         <td className={tdClass}>
                           <StatusBadge
                             tone={STATUS_TONE[row.recommendation_status]}

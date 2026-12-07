@@ -14,7 +14,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { ErrorState, LoadingState } from '../../components/common/QueryState';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { DataQualityBadge, RiskBadge } from '../../components/common/RiskBadge';
-import { labelize } from '../../components/common/labels';
+import { labelize, medicineLabel } from '../../components/common/labels';
 import { useStockoutDetail } from '../../lib/api/analytics';
 import { formatDate, formatQuantity } from '../../lib/format';
 import { ConsumptionHistoryChart, ProjectionChart } from './ForecastCharts';
@@ -59,7 +59,7 @@ export function StockoutDetailPage() {
         </Link>
       </p>
       <PageHeader
-        title={`${d.medicine.name} ${d.medicine.strength} — ${d.facility.name}`}
+        title={`${medicineLabel(d.medicine)} — ${d.facility.name}`}
         description={`As of ${formatDate(d.meta.as_of)} · horizon ${d.horizon_days} days (effective ${d.effective_horizon_days})`}
         actions={
           <div className="flex flex-wrap gap-2">

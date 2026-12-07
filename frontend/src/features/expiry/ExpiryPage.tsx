@@ -18,7 +18,7 @@ import {
   LoadingState,
   UpdatingIndicator,
 } from '../../components/common/QueryState';
-import { labelize } from '../../components/common/labels';
+import { labelize, medicineLabel } from '../../components/common/labels';
 import { ExpiryRiskBadge } from '../../components/common/RiskBadge';
 import { useExpiryRisks } from '../../lib/api/analytics';
 import { formatDate, formatQuantity } from '../../lib/format';
@@ -182,9 +182,7 @@ export function ExpiryPage() {
                       </Link>
                     </td>
                     <td className={tdClass}>{row.facility.name}</td>
-                    <td className={tdClass}>
-                      {row.medicine.name} {row.medicine.strength}
-                    </td>
+                    <td className={tdClass}>{medicineLabel(row.medicine)}</td>
                     <td className={tdClass}>{formatDate(row.expires_on)}</td>
                     <td className={tdNumClass}>{row.days_to_expiry}</td>
                     <td className={tdNumClass}>

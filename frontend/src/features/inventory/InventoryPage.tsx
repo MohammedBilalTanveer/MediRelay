@@ -18,7 +18,7 @@ import {
   LoadingState,
   UpdatingIndicator,
 } from '../../components/common/QueryState';
-import { labelize } from '../../components/common/labels';
+import { labelize, medicineLabel } from '../../components/common/labels';
 import { BatchStatusBadge } from '../../components/common/RiskBadge';
 import { useBatches, useFacilities, useMedicines } from '../../lib/api/inventory';
 import { formatDate, formatQuantity } from '../../lib/format';
@@ -111,7 +111,7 @@ export function InventoryPage() {
               <option value="">All medicines</option>
               {medicines.data?.items.map((medicine) => (
                 <option key={medicine.id} value={medicine.id}>
-                  {medicine.name} {medicine.strength}
+                  {medicineLabel(medicine)}
                 </option>
               ))}
             </select>

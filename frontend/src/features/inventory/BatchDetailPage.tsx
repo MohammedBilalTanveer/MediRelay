@@ -14,7 +14,7 @@ import {
 import { ConfirmDialog, SuccessMessage } from '../../components/common/ConfirmDialog';
 import { PageHeader } from '../../components/common/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../../components/common/QueryState';
-import { labelize } from '../../components/common/labels';
+import { labelize, medicineLabel } from '../../components/common/labels';
 import { BatchStatusBadge } from '../../components/common/RiskBadge';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { ActionButton } from '../../components/common/workflowUi';
@@ -172,7 +172,7 @@ export function BatchDetailPage() {
       </p>
       <PageHeader
         title={`Batch ${b.batch_number}`}
-        description={`${b.medicine.name} ${b.medicine.strength} at ${b.facility.name}`}
+        description={`${medicineLabel(b.medicine)} at ${b.facility.name}`}
       />
 
       <Card label="Batch facts">

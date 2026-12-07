@@ -18,7 +18,7 @@ import {
   LoadingState,
   UpdatingIndicator,
 } from '../../components/common/QueryState';
-import { labelize } from '../../components/common/labels';
+import { labelize, medicineLabel } from '../../components/common/labels';
 import { ProcurementStatusBadge } from '../../components/common/workflowUi';
 import { useFacilities } from '../../lib/api/inventory';
 import { useProposals } from '../../lib/api/workflow';
@@ -154,9 +154,7 @@ export function ProposalsPage() {
                       </Link>
                     </td>
                     <td className={tdClass}>{p.facility.name}</td>
-                    <td className={tdClass}>
-                      {p.medicine.name} {p.medicine.strength}
-                    </td>
+                    <td className={tdClass}>{medicineLabel(p.medicine)}</td>
                     <td className={tdNumClass}>
                       {formatQuantity(p.requested_quantity)} {p.medicine.base_unit}
                     </td>
