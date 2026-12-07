@@ -228,10 +228,10 @@ function SceneContent({ data, selectedId, onSelect, reducedMotion, command }: Tw
         mieDirectionalG={0.82}
       />
       <fog attach="fog" args={['#d6dfe4', extent * 2.2, extent * 5.2]} />
-      <hemisphereLight args={['#e3ecf2', '#6f7c5f', 0.55]} />
+      <hemisphereLight args={['#e3ecf2', '#6f7c5f', 0.4]} />
       <directionalLight
         position={SUN}
-        intensity={2.6}
+        intensity={3.1}
         color="#fff4e6"
         castShadow
         shadow-mapSize={[4096, 4096]}
@@ -245,7 +245,7 @@ function SceneContent({ data, selectedId, onSelect, reducedMotion, command }: Tw
         shadow-camera-far={1200}
       />
       {/* Procedural environment for glass/water reflections — nothing is downloaded. */}
-      <Environment resolution={256} frames={1}>
+      <Environment resolution={256} frames={1} environmentIntensity={0.38}>
         <Lightformer
           form="rect"
           intensity={1.6}
@@ -340,7 +340,7 @@ export default function TwinScene(props: TwinSceneProps) {
           }}
           onCreated={({ gl }) => {
             gl.toneMapping = THREE.ACESFilmicToneMapping;
-            gl.toneMappingExposure = 0.95;
+            gl.toneMappingExposure = 1.0;
           }}
           onPointerMissed={() => props.onSelect(null)}
         >
