@@ -1,4 +1,5 @@
 import { formatDate } from './format';
+import { BATCH_STATUSES, type BatchStatus } from '../types/api';
 import { useMeta } from './api/system';
 
 export const READONLY_REASON = 'Demo actions are disabled (read-only mode)';
@@ -16,4 +17,13 @@ export function formatDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return `${formatDate(iso.slice(0, 10))} ${iso.slice(11, 16)} UTC`;
+}
+
+/**
+ * Statuses a batch may be changed to (DOMAIN_RULES I4, D-045). A recalled batch can never
+ * return to available; it is treated as terminal here so it cannot be routed back indirectly.
+ */
+export function allowedBatchStatuses(current: BatchStatus): BatchStatus[] {
+  if (current === 'recalled') return [];
+  return BATCH_STATUSES.filter((status) => status !== current);
 }

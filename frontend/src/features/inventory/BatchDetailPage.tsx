@@ -1,23 +1,29 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 
 import {
   Card,
   DataTable,
+  fieldClass,
   linkClass,
   tdClass,
   tdNumClass,
   thClass,
   thNumClass,
 } from '../../components/common/DataTable';
+import { ConfirmDialog, SuccessMessage } from '../../components/common/ConfirmDialog';
 import { PageHeader } from '../../components/common/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../../components/common/QueryState';
 import { labelize } from '../../components/common/labels';
 import { BatchStatusBadge } from '../../components/common/RiskBadge';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { ActionButton } from '../../components/common/workflowUi';
 import type { ApiError } from '../../lib/api/client';
 import { useBatch } from '../../lib/api/inventory';
+import { useChangeBatchStatus } from '../../lib/api/workflow';
+import { allowedBatchStatuses, useDemoActions } from '../../lib/workflow';
 import { formatDate, formatQuantity } from '../../lib/format';
+import type { BatchRow, BatchStatus } from '../../types/api';
 import { describeExpiry } from './expiry';
 
 function batchErrorMessage(error: ApiError): string | undefined {
@@ -42,6 +48,91 @@ function formatDateTime(iso: string): string {
 
 function signed(value: number): string {
   return value > 0 ? `+${formatQuantity(value)}` : formatQuantity(value);
+}
+
+function ChangeStatusControl({ batch }: { batch: BatchRow }) {
+  const options = allowedBatchStatuses(batch.status);
+  const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState<BatchStatus | ''>('');
+  const [notice, setNotice] = useState<string | null>(null);
+  const mutation = useChangeBatchStatus(batch.id);
+  const demo = useDemoActions();
+
+  return (
+    <Card label="Change status">
+      <h2 className="border-b border-line px-4 py-3 text-base font-semibold">Change status</h2>
+      <div className="space-y-3 p-4">
+        {notice ? <SuccessMessage>{notice}</SuccessMessage> : null}
+        {options.length === 0 ? (
+          <p className="text-sm text-ink-muted">
+            A recalled batch can never return to available stock, so no status change is offered.
+          </p>
+        ) : (
+          <>
+            <ActionButton
+              disabledReason={demo.reason}
+              onClick={() => {
+                setNotice(null);
+                setTarget('');
+                setOpen(true);
+              }}
+            >
+              Change status (simulated)
+            </ActionButton>
+            <p className="text-xs text-ink-muted">
+              {demo.enabled
+                ? 'Simulated: excluded statuses remove the batch from usable stock immediately. No real stock is touched.'
+                : demo.reason}
+            </p>
+          </>
+        )}
+      </div>
+      <ConfirmDialog
+        open={open}
+        title="Change batch status"
+        description={`Batch ${batch.batch_number} is currently ${labelize(batch.status).toLowerCase()}.`}
+        confirmLabel="Change status (simulated)"
+        reason="required"
+        extraValid={target !== ''}
+        pending={mutation.isPending}
+        error={mutation.error}
+        onClose={() => {
+          setOpen(false);
+          mutation.reset();
+        }}
+        onConfirm={(reason) => {
+          if (target === '' || !reason) return;
+          mutation.mutate(
+            { status: target, reason },
+            {
+              onSuccess: (updated) => {
+                setOpen(false);
+                setNotice(
+                  `Batch status changed to ${labelize(updated.status).toLowerCase()} (simulated).`,
+                );
+              },
+            },
+          );
+        }}
+      >
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          New status
+          <select
+            value={target}
+            onChange={(e) => setTarget(e.target.value as BatchStatus | '')}
+            className={fieldClass}
+          >
+            <option value="">Select a status</option>
+            {options.map((status) => (
+              <option key={status} value={status}>
+                {labelize(status)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </ConfirmDialog>
+    </Card>
+  );
 }
 
 export function BatchDetailPage() {
@@ -128,6 +219,8 @@ export function BatchDetailPage() {
           <Fact label="Source reference">{b.source_reference ?? '—'}</Fact>
         </dl>
       </Card>
+
+      <ChangeStatusControl batch={b} />
 
       <Card label="Reservations">
         <h2 className="border-b border-line px-4 py-3 text-base font-semibold">Reservations</h2>

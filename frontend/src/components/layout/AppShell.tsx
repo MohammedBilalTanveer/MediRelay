@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router';
 
 import { useMeta } from '../../lib/api/system';
 import { formatDate } from '../../lib/format';
+import { ResetDemoControl } from './ResetDemoControl';
 import { NAV_ITEMS, type NavItem } from './navItems';
 
 export function AppShell({ navItems = NAV_ITEMS }: { navItems?: NavItem[] }) {
@@ -71,6 +72,7 @@ export function AppShell({ navItems = NAV_ITEMS }: { navItems?: NavItem[] }) {
           </p>
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <span className="text-ink-muted">Regional Supply Operations</span>
+            <ResetDemoControl />
             <span
               role="status"
               className="rounded-md border border-warning/50 bg-warning/10 px-2.5 py-1 text-xs font-semibold tracking-wide text-warning-ink"
