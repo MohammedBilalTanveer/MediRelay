@@ -101,6 +101,35 @@ describe('InventoryPage', () => {
     );
   });
 
+  it('Details opens a left drawer for the right batch and Escape closes it', async () => {
+    const other: BatchRow = { ...BATCH, id: 'b2', batch_number: 'LOT-888' };
+    const base = inventoryFetch([BATCH, other]);
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith('/api/v1/inventory/batches/b2')) {
+        return Promise.resolve(jsonResponse({ ...other, reservations: [], movements: [] }));
+      }
+      return base(input);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithProviders(<InventoryPage />, '/inventory');
+    const buttons = await screen.findAllByRole('button', { name: /Details/ });
+    expect(buttons).toHaveLength(2);
+    await userEvent.click(buttons[1]!);
+    const dialog = await screen.findByRole('dialog', { name: 'Batch LOT-888' });
+    expect(dialog.className).toContain('left-0');
+    expect(
+      (await within(dialog).findAllByText('Not recorded', { selector: 'dd' }))[0],
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/inventory/batches/b2', expect.anything());
+    expect(within(dialog).getByRole('link', { name: 'Open full batch page' })).toHaveAttribute(
+      'href',
+      '/inventory/batches/b2',
+    );
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('shows the empty state', async () => {
     vi.stubGlobal('fetch', inventoryFetch([]));
     renderWithProviders(<InventoryPage />, '/inventory');
