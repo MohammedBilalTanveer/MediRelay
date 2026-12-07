@@ -32,7 +32,7 @@ class SeedSummary:
     counts: Mapping[str, int]
 
 
-def load_seed(session: Session, business_date: date) -> SeedSummary:
+def load_seed(session: Session, business_date: date, *, commit: bool = True) -> SeedSummary:
     """Replace all demo data with the deterministic plan for `business_date`; commit on success.
 
     The caller is responsible for the demo-mode guard. The whole load runs in one transaction:
@@ -65,7 +65,8 @@ def load_seed(session: Session, business_date: date) -> SeedSummary:
             ],
         )
         counts = validate_seed(session, plan)
-        session.commit()
+        if commit:
+            session.commit()
     except Exception:
         session.rollback()
         raise

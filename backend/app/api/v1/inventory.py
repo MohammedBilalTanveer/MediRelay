@@ -12,7 +12,7 @@ from sqlalchemy import Select, UnaryExpression, or_, select
 from app.algorithms.enums import BatchStatus, MovementType, ReservationStatus
 from app.algorithms.inventory import is_expired, is_usable
 from app.algorithms.types import BatchState
-from app.api.deps import ClockDep, DbSession
+from app.api.deps import ClockDep, DbSession, DemoActions, PolicyDep
 from app.api.pagination import PageDep, count_rows
 from app.core.errors import NotFoundError
 from app.models import (
@@ -25,6 +25,8 @@ from app.models import (
 )
 from app.schemas.inventory import BatchDetail, BatchRow, Movement, Reservation
 from app.schemas.refs import Page
+from app.schemas.workflow import BatchStatusBody
+from app.services.batch_status import change_batch_status
 from app.services.refs import facility_ref, medicine_ref
 
 router = APIRouter(prefix="/inventory", tags=["inventory"])
@@ -169,3 +171,17 @@ def get_batch(batch_id: uuid.UUID, session: DbSession, clock: ClockDep) -> Batch
         reservations=reservations,
         movements=movements,
     )
+
+
+@router.post("/batches/{batch_id}/status", response_model=BatchRow, dependencies=[DemoActions])
+def set_batch_status(
+    batch_id: uuid.UUID,
+    body: BatchStatusBody,
+    session: DbSession,
+    clock: ClockDep,
+    policy: PolicyDep,
+) -> BatchRow:
+    """Audited status change (I4); recalled batches cannot return to available (D-045)."""
+    change_batch_status(session, clock, policy, batch_id, body.status, body.reason)
+    batch, facility, medicine = session.execute(_base().where(InventoryBatch.id == batch_id)).one()
+    return _row(batch, facility, medicine, clock.today())

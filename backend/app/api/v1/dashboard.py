@@ -12,7 +12,6 @@ from fastapi import APIRouter, Query
 from sqlalchemy import func, or_, select
 
 from app.algorithms.enums import (
-    ActorType,
     AlgorithmVersion,
     ExpiryRiskLevel,
     ProcurementStatus,
@@ -24,13 +23,13 @@ from app.api.deps import ClockDep, DbSession, PolicyDep
 from app.core.errors import NotFoundError
 from app.models import AuditLog, Facility, Medicine, ProcurementProposal, TransferProposal
 from app.schemas.dashboard import (
-    AuditLogEntry,
     DashboardKpis,
     DashboardSummary,
     ExpiryRiskRow,
     FacilityHealth,
 )
 from app.services import stockout
+from app.services.audit import audit_entry
 from app.services.expiry import expiry_rows
 from app.services.forecasting import analytics_meta, forecast_pairs, risk_counts
 from app.services.refs import load_refs
@@ -40,21 +39,6 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 TOP_N = 10
 RECENT_N = 5
 AT_RISK = (ExpiryRiskLevel.HIGH, ExpiryRiskLevel.MEDIUM)
-
-
-def audit_entry(row: AuditLog) -> AuditLogEntry:
-    return AuditLogEntry(
-        id=row.id,
-        actor_type=ActorType(row.actor_type),
-        actor_label=row.actor_label,
-        action=row.action,
-        entity_type=row.entity_type,
-        entity_id=row.entity_id,
-        before_state=row.before_state,
-        after_state=row.after_state,
-        reason=row.reason,
-        created_at=row.created_at,
-    )
 
 
 @router.get("/summary", response_model=DashboardSummary)
