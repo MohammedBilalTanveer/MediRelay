@@ -1,4 +1,4 @@
-"""Version 1 API router. Routers are thin: validate, authorise, delegate, serialise."""
+"""Version 1 API router. routers are thin: validate, delegate, serialise."""
 
 from fastapi import APIRouter
 
@@ -10,6 +10,7 @@ from app.api.v1 import (
     inventory,
     medicines,
     meta,
+    network,
     procurement,
     redistribution,
 )
@@ -24,3 +25,4 @@ api_router.include_router(expiry.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(redistribution.router)
 api_router.include_router(procurement.router)
+api_router.include_router(network.router)
