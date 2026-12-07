@@ -4,9 +4,8 @@ Algorithms import only the standard library, `app.algorithms.enums` and this mod
 Rule IDs (F5, Q9, …) refer to docs/DOMAIN_RULES.md. Quantities are `int` base units (C1);
 rates and projected quantities are `Decimal` (C2). All IDs are opaque strings.
 
-Scope: shared vocabulary + Wave 1 ticket WA-1 (demand, projection, forecast). Result types
-for expiry, redistribution, procurement and strategies are added by the lead before
-tickets WA-2..WA-4 start.
+Scope: shared vocabulary, WA-1 (demand, projection, forecast) and WA-2 (expiry). Result types
+for redistribution, procurement and strategies are added by the lead before WA-3/WA-4 start.
 """
 
 from __future__ import annotations
@@ -21,6 +20,8 @@ from app.algorithms.enums import (
     BatchStatus,
     ConsumptionDataStatus,
     DataQualityStatus,
+    ExpiryAssessmentStatus,
+    ExpiryRiskLevel,
     InboundClassification,
     InboundSourceType,
     ReasonCode,
@@ -334,3 +335,43 @@ class StockoutForecast:
     reason_codes: tuple[ReasonCode, ...]
     warnings: tuple[DomainWarning, ...]
     algorithm_version: AlgorithmVersion = AlgorithmVersion.FORECAST
+
+
+# ---------------------------------------------------------------------------
+# Expiry intelligence (E1-E6) - ticket WA-2
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class BatchExpiryAssessment:
+    """E2/E3/E4 for one listed batch. Quantities are int base units (floor per C3)."""
+
+    batch_id: str
+    batch_number: str
+    status: BatchStatus
+    expires_on: date | None
+    days_to_expiry: int | None  # (expires_on - as_of).days; <= 0 when already expired
+    on_hand: int
+    reserved: int
+    available: int
+    projected_consumed_before_expiry: int | None  # None unless assessed
+    projected_residual_at_expiry: int | None  # expired: on_hand; demand_unknown: None
+    assessment_status: ExpiryAssessmentStatus
+    risk_level: ExpiryRiskLevel | None  # assessed batches only
+    is_write_off_candidate: bool  # E3 expired
+    reason_codes: tuple[ReasonCode, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ExpiryAssessment:
+    """Expiry exposure for one facility + medicine (fefo-projection-1.0.0)."""
+
+    as_of: date
+    window_days: int
+    demand: DemandBaseline
+    projection: ProjectionResult | None  # None when adjusted_adc is undefined (P3)
+    batches: tuple[BatchExpiryAssessment, ...]  # E1 listing, ordered by (expires_on, number)
+    total_projected_residual: int | None  # sum over assessed batches; None if demand unknown
+    reason_codes: tuple[ReasonCode, ...]
+    warnings: tuple[DomainWarning, ...]
+    algorithm_version: AlgorithmVersion = AlgorithmVersion.EXPIRY
