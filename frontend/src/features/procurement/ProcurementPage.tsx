@@ -1,15 +1,17 @@
-import { Fragment } from 'react';
-import { useSearchParams } from 'react-router';
+import { Fragment, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import {
   Card,
   DataTable,
   fieldClass,
+  linkClass,
   tdClass,
   tdNumClass,
   thClass,
   thNumClass,
 } from '../../components/common/DataTable';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Pagination } from '../../components/common/Pagination';
 import {
@@ -20,8 +22,11 @@ import {
 } from '../../components/common/QueryState';
 import { StatusBadge, type StatusTone } from '../../components/common/StatusBadge';
 import { labelize } from '../../components/common/labels';
+import { ActionButton } from '../../components/common/workflowUi';
+import { useDemoActions } from '../../lib/workflow';
 import { useProcurementRecommendations } from '../../lib/api/decisions';
 import { useFacilities, useMedicines } from '../../lib/api/inventory';
+import { useCreateProposal } from '../../lib/api/workflow';
 import { formatDate, formatQuantity } from '../../lib/format';
 import {
   PROCUREMENT_RECOMMENDATION_STATUSES,
@@ -84,6 +89,81 @@ function Trail({ row }: { row: ProcurementRecommendation }) {
   );
 }
 
+function CreateProposalControl({ row }: { row: ProcurementRecommendation }) {
+  const [open, setOpen] = useState(false);
+  const [quantity, setQuantity] = useState(String(row.suggested_order_quantity ?? ''));
+  const navigate = useNavigate();
+  const demo = useDemoActions();
+  const mutation = useCreateProposal();
+  const parsed = Number(quantity);
+  const valid = Number.isInteger(parsed) && parsed >= 1;
+  return (
+    <>
+      <ActionButton
+        variant="primary"
+        disabledReason={demo.reason}
+        onClick={() => {
+          setQuantity(String(row.suggested_order_quantity ?? ''));
+          setOpen(true);
+        }}
+      >
+        Create procurement proposal
+        <span className="sr-only">
+          {' '}
+          for {row.facility.name}, {row.medicine.name}
+        </span>
+      </ActionButton>
+      <ConfirmDialog
+        open={open}
+        title="Create procurement proposal"
+        description={`Propose an order of ${row.medicine.name} ${row.medicine.strength} for ${row.facility.name}. The API stores the recommendation as evidence.`}
+        confirmLabel="Create proposal (simulated)"
+        reason="optional"
+        reasonLabel="Justification"
+        extraValid={valid}
+        pending={mutation.isPending}
+        error={mutation.error}
+        onClose={() => {
+          setOpen(false);
+          mutation.reset();
+        }}
+        onConfirm={(justification) =>
+          mutation.mutate(
+            {
+              facility_id: row.facility.id,
+              medicine_id: row.medicine.id,
+              quantity: parsed,
+              ...(row.supplier ? { supplier_id: row.supplier.id } : {}),
+              ...(justification ? { justification } : {}),
+            },
+            {
+              onSuccess: (created) => {
+                setOpen(false);
+                void navigate(`/procurement/proposals/${encodeURIComponent(created.id)}`);
+              },
+            },
+          )
+        }
+      >
+        <div className="space-y-3">
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Quantity ({row.medicine.base_unit})
+            <input
+              type="number"
+              min={1}
+              step={1}
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              className={fieldClass}
+            />
+          </label>
+          <p className="text-sm">Supplier: {row.supplier?.name ?? 'None recommended'}</p>
+        </div>
+      </ConfirmDialog>
+    </>
+  );
+}
+
 export function ProcurementPage() {
   const [params, setParams] = useSearchParams();
   const facilityId = params.get('facility_id') ?? '';
@@ -115,6 +195,11 @@ export function ProcurementPage() {
     <div>
       <PageHeader
         title="Procurement recommendations"
+        actions={
+          <Link to="/procurement/proposals" className={linkClass}>
+            View procurement proposals
+          </Link>
+        }
         description={
           query.data
             ? `Order recommendations calculated by the API as of ${formatDate(query.data.meta.as_of)}.`
@@ -219,6 +304,9 @@ export function ProcurementPage() {
                   <th scope="col" className={thClass}>
                     Calculation
                   </th>
+                  <th scope="col" className={thClass}>
+                    Action
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -273,6 +361,13 @@ export function ProcurementPage() {
                               <Trail row={row} />
                             </div>
                           </details>
+                        </td>
+                        <td className={tdClass}>
+                          {row.recommendation_status === 'order_recommended' ? (
+                            <CreateProposalControl row={row} />
+                          ) : (
+                            '—'
+                          )}
                         </td>
                       </tr>
                     </Fragment>

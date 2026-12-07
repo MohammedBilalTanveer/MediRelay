@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useState, type ReactNode } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import {
   Card,
@@ -11,14 +11,18 @@ import {
   thClass,
   thNumClass,
 } from '../../components/common/DataTable';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { PageHeader } from '../../components/common/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '../../components/common/QueryState';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { reasonText } from '../../components/common/reasonCodes';
+import { ActionButton } from '../../components/common/workflowUi';
+import { useDemoActions } from '../../lib/workflow';
 import { useRedistributionOptions } from '../../lib/api/decisions';
 import { useFacilities, useMedicines } from '../../lib/api/inventory';
+import { useCreateTransfer } from '../../lib/api/workflow';
 import { formatDate, formatQuantity } from '../../lib/format';
-import type { DonorCandidate } from '../../types/api';
+import type { DonorCandidate, RedistributionRecipient } from '../../types/api';
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -75,7 +79,83 @@ export function ReasonList({
   );
 }
 
-function CandidateCard({ candidate, unit }: { candidate: DonorCandidate; unit: string }) {
+function CreateProposalControl({
+  candidate,
+  recipient,
+}: {
+  candidate: DonorCandidate;
+  recipient: RedistributionRecipient;
+}) {
+  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const demo = useDemoActions();
+  const mutation = useCreateTransfer();
+  const items = candidate.batches
+    .filter((b) => b.quantity > 0)
+    .map((b) => ({ inventory_batch_id: b.batch_id, quantity: b.quantity }));
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <ActionButton
+        variant="primary"
+        disabledReason={
+          demo.enabled
+            ? items.length === 0
+              ? 'No batch allocation to propose'
+              : null
+            : demo.reason
+        }
+        onClick={() => setOpen(true)}
+      >
+        Create transfer proposal
+      </ActionButton>
+      <span className="text-xs text-ink-muted">
+        Simulated: creates a proposal only; nothing is reserved or shipped.
+      </span>
+      <ConfirmDialog
+        open={open}
+        title="Create transfer proposal"
+        description={`Propose ${formatQuantity(candidate.transfer_quantity)} ${recipient.medicine.base_unit} from ${candidate.donor.name} to ${recipient.facility.name}. The API revalidates the proposal before saving.`}
+        confirmLabel="Create proposal (simulated)"
+        reason="optional"
+        reasonLabel="Notes"
+        pending={mutation.isPending}
+        error={mutation.error}
+        onClose={() => {
+          setOpen(false);
+          mutation.reset();
+        }}
+        onConfirm={(notes) =>
+          mutation.mutate(
+            {
+              donor_facility_id: candidate.donor.id,
+              recipient_facility_id: recipient.facility.id,
+              medicine_id: recipient.medicine.id,
+              horizon_days: recipient.horizon_days,
+              items,
+              ...(notes ? { notes } : {}),
+            },
+            {
+              onSuccess: (created) => {
+                setOpen(false);
+                void navigate(`/transfers/${encodeURIComponent(created.id)}`);
+              },
+            },
+          )
+        }
+      />
+    </div>
+  );
+}
+
+function CandidateCard({
+  candidate,
+  unit,
+  recipient,
+}: {
+  candidate: DonorCandidate;
+  unit: string;
+  recipient: RedistributionRecipient;
+}) {
   const c = candidate;
   return (
     <li className="rounded-[var(--radius-card)] border border-line bg-surface shadow-sm">
@@ -111,6 +191,9 @@ function CandidateCard({ candidate, unit }: { candidate: DonorCandidate; unit: s
           </Fact>
         </dl>
         <ReasonList codes={c.reason_codes} warnings={c.warnings} />
+        {c.status === 'feasible' ? (
+          <CreateProposalControl candidate={c} recipient={recipient} />
+        ) : null}
         {c.batches.length > 0 ? (
           <details>
             <summary className="cursor-pointer text-sm font-medium text-primary">
@@ -257,7 +340,12 @@ export function RedistributionPage() {
             <h2 className="mb-2 text-base font-semibold">Donor candidates ({candidates.length})</h2>
             <ol className="space-y-3">
               {candidates.map((candidate) => (
-                <CandidateCard key={candidate.donor.id} candidate={candidate} unit={unit} />
+                <CandidateCard
+                  key={candidate.donor.id}
+                  candidate={candidate}
+                  unit={unit}
+                  recipient={recipient}
+                />
               ))}
             </ol>
           </section>

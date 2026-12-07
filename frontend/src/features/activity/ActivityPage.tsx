@@ -1,0 +1,258 @@
+import { Fragment, useState } from 'react';
+import { useSearchParams } from 'react-router';
+
+import { Card, DataTable, fieldClass, tdClass, thClass } from '../../components/common/DataTable';
+import { PageHeader } from '../../components/common/PageHeader';
+import { Pagination } from '../../components/common/Pagination';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  UpdatingIndicator,
+} from '../../components/common/QueryState';
+import { labelize } from '../../components/common/labels';
+import { StateTable } from '../../components/common/workflowUi';
+import { formatDateTime } from '../../lib/workflow';
+import { useAuditLogs } from '../../lib/api/workflow';
+import { ACTOR_TYPES } from '../../types/api';
+
+const PAGE_SIZE = 25;
+
+/** Suggestions only: the contract does not enumerate entity_type values. */
+const ENTITY_TYPE_HINTS = [
+  'transfer_proposal',
+  'procurement_proposal',
+  'inventory_batch',
+  'stock_reservation',
+  'scenario_run',
+  'demo_data',
+];
+
+const ACTIONS = [
+  'TRANSFER_PROPOSED',
+  'TRANSFER_APPROVED',
+  'TRANSFER_REJECTED',
+  'TRANSFER_CANCELLED',
+  'TRANSFER_DISPATCHED_SIMULATED',
+  'TRANSFER_RECEIVED_SIMULATED',
+  'RESERVATION_CREATED',
+  'RESERVATION_RELEASED',
+  'RESERVATION_CONSUMED',
+  'PROCUREMENT_PROPOSED',
+  'PROCUREMENT_APPROVED',
+  'PROCUREMENT_REJECTED',
+  'PROCUREMENT_CANCELLED',
+  'PROCUREMENT_ORDERED_SIMULATED',
+  'PROCUREMENT_RECEIVED_SIMULATED',
+  'BATCH_STATUS_CHANGED',
+  'SCENARIO_RUN_CREATED',
+  'DEMO_DATA_SEEDED',
+  'DEMO_DATA_RESET',
+];
+
+export function ActivityPage() {
+  const [params, setParams] = useSearchParams();
+  const entityType = params.get('entity_type') ?? '';
+  const action = params.get('action') ?? '';
+  const actorType = params.get('actor_type') ?? '';
+  const from = params.get('from') ?? '';
+  const to = params.get('to') ?? '';
+  const page = Math.max(1, Number(params.get('page')) || 1);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+
+  function update(changes: Record<string, string>) {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    if (!('page' in changes)) next.delete('page');
+    setParams(next, { replace: true });
+  }
+
+  function toggle(id: string) {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const query = useAuditLogs({
+    entity_type: entityType,
+    action,
+    actor_type: actorType,
+    from,
+    to,
+    page,
+    page_size: PAGE_SIZE,
+  });
+
+  return (
+    <div>
+      <PageHeader
+        title="Activity & Audit"
+        description="Append-only audit log, newest first. Actor labels are static demo attributions, not verified identities."
+      />
+      <Card label="Audit log">
+        <form
+          role="search"
+          aria-label="Filter audit log"
+          onSubmit={(event) => event.preventDefault()}
+          className="flex flex-wrap items-end gap-3 border-b border-line p-4"
+        >
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Entity type
+            <input
+              type="text"
+              list="audit-entity-types"
+              value={entityType}
+              placeholder="e.g. transfer_proposal"
+              onChange={(e) => update({ entity_type: e.target.value.trim() })}
+              className={fieldClass}
+            />
+            <datalist id="audit-entity-types">
+              {ENTITY_TYPE_HINTS.map((v) => (
+                <option key={v} value={v} />
+              ))}
+            </datalist>
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Action
+            <select
+              value={action}
+              onChange={(e) => update({ action: e.target.value })}
+              className={fieldClass}
+            >
+              <option value="">Any action</option>
+              {ACTIONS.map((v) => (
+                <option key={v} value={v}>
+                  {labelize(v.toLowerCase())}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Actor type
+            <select
+              value={actorType}
+              onChange={(e) => update({ actor_type: e.target.value })}
+              className={fieldClass}
+            >
+              <option value="">Any actor</option>
+              {ACTOR_TYPES.map((v) => (
+                <option key={v} value={v}>
+                  {labelize(v)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            From
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => update({ from: e.target.value })}
+              className={fieldClass}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            To
+            <input
+              type="date"
+              value={to}
+              onChange={(e) => update({ to: e.target.value })}
+              className={fieldClass}
+            />
+          </label>
+          <UpdatingIndicator active={query.isFetching && !query.isPending} />
+        </form>
+
+        {query.isPending ? (
+          <LoadingState label="Loading audit log…" />
+        ) : query.isError ? (
+          <div className="p-4">
+            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+          </div>
+        ) : query.data.items.length === 0 ? (
+          <EmptyState title="No audit entries match these filters." />
+        ) : (
+          <>
+            <DataTable caption="Audit log entries, newest first">
+              <thead>
+                <tr>
+                  <th scope="col" className={thClass}>
+                    Time
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Action
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Entity
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Actor
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Reason
+                  </th>
+                  <th scope="col" className={thClass}>
+                    State
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {query.data.items.map((entry) => {
+                  const open = expanded.has(entry.id);
+                  const detailId = `audit-${entry.id}`;
+                  return (
+                    <Fragment key={entry.id}>
+                      <tr>
+                        <td className={`${tdClass} whitespace-nowrap`}>
+                          {formatDateTime(entry.created_at)}
+                        </td>
+                        <td className={tdClass}>{entry.action}</td>
+                        <td className={tdClass}>{labelize(entry.entity_type)}</td>
+                        <td className={tdClass}>{entry.actor_label}</td>
+                        <td className={tdClass}>{entry.reason ?? '—'}</td>
+                        <td className={tdClass}>
+                          <button
+                            type="button"
+                            aria-expanded={open}
+                            aria-controls={detailId}
+                            onClick={() => toggle(entry.id)}
+                            className="text-sm font-medium text-primary hover:underline"
+                          >
+                            {open ? 'Hide' : 'Show'} before/after
+                            <span className="sr-only"> for {entry.action}</span>
+                          </button>
+                        </td>
+                      </tr>
+                      {open ? (
+                        <tr id={detailId}>
+                          <td colSpan={6} className="border-b border-line bg-surface-muted p-3">
+                            <div className="grid gap-4 md:grid-cols-2">
+                              <StateTable caption="Before" state={entry.before_state} />
+                              <StateTable caption="After" state={entry.after_state} />
+                            </div>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </DataTable>
+            <Pagination
+              page={query.data.page}
+              pageSize={query.data.page_size}
+              total={query.data.total}
+              onPageChange={(next) => update({ page: String(next) })}
+            />
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}

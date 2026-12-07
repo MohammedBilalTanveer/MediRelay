@@ -12,5 +12,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/expiry', label: 'Expiry' },
   { to: '/redistribution', label: 'Redistribution' },
   { to: '/procurement', label: 'Procurement' },
+  { to: '/transfers', label: 'Approvals' },
+  { to: '/activity', label: 'Activity & Audit' },
   { to: '/system', label: 'System status' },
 ];

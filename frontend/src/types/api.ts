@@ -562,3 +562,107 @@ export interface ProcurementRecommendation {
   reason_codes: string[];
   warnings: ApiWarning[];
 }
+
+// --- Workflow: transfers, procurement proposals, batch status, demo reset (API_CONTRACT §3.6, §3.11, §3.12, §3.17) ---
+
+export interface TransferSummary {
+  id: UUID;
+  proposal_code: string;
+  donor: FacilityRef;
+  recipient: FacilityRef;
+  medicine: MedicineRef;
+  status: TransferStatus;
+  proposed_quantity: number;
+  estimated_transport_days: number;
+  proposed_arrival_date: ISODate;
+  expected_arrival_date: ISODate | null;
+  created_source: CreatedSource;
+  created_at: ISODateTime;
+  reviewed_by_label: string | null;
+  reviewed_at: ISODateTime | null;
+}
+
+export interface TransferItem {
+  id: UUID;
+  inventory_batch_id: UUID;
+  batch_number: string;
+  quantity: number;
+  expiry_date_at_proposal: ISODate;
+}
+
+export interface TransferRevalidation {
+  checked_at: ISODateTime;
+  passed: boolean;
+  reason_codes: string[];
+}
+
+export interface TransferDetail extends TransferSummary {
+  items: TransferItem[];
+  decision_summary: string;
+  evidence: DonorCandidate;
+  algorithm_version: string;
+  notes: string | null;
+  reservations: Reservation[];
+  history: AuditLogEntry[];
+  revalidation: TransferRevalidation | null;
+}
+
+export interface TransferCreateRequest {
+  donor_facility_id: UUID;
+  recipient_facility_id: UUID;
+  medicine_id: UUID;
+  horizon_days?: number;
+  items: { inventory_batch_id: UUID; quantity: number }[];
+  notes?: string;
+}
+
+export type TransferAction =
+  'approve' | 'reject' | 'cancel' | 'dispatch-simulated' | 'receive-simulated';
+
+export interface ProcurementProposal {
+  id: UUID;
+  proposal_code: string;
+  facility: FacilityRef;
+  medicine: MedicineRef;
+  status: ProcurementStatus;
+  requested_quantity: number;
+  recommended_quantity: number | null;
+  supplier: SupplierRef | null;
+  estimated_lead_time_days: number | null;
+  reason_summary: string;
+  evidence: ProcurementRecommendation;
+  shipment_id: UUID | null;
+  created_source: CreatedSource;
+  created_at: ISODateTime;
+  reviewed_by_label: string | null;
+  reviewed_at: ISODateTime | null;
+  history: AuditLogEntry[];
+}
+
+export interface ProcurementProposalCreate {
+  facility_id: UUID;
+  medicine_id: UUID;
+  quantity: number;
+  supplier_id?: UUID;
+  justification?: string;
+}
+
+export interface ProcurementReceiveRequest {
+  batch_number: string;
+  expires_on: ISODate;
+  manufactured_on?: ISODate;
+}
+
+export type ProcurementAction =
+  'approve' | 'reject' | 'cancel' | 'order-simulated' | 'receive-simulated';
+
+export interface BatchStatusChangeRequest {
+  status: BatchStatus;
+  reason: string;
+}
+
+export interface DemoResetResponse {
+  reset_at: ISODateTime;
+  business_date: ISODate;
+  message: string;
+}

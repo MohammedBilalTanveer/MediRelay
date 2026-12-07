@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 
 import { AppShell } from '../components/layout/AppShell';
+import { ActivityPage } from '../features/activity/ActivityPage';
 import { ExpiryPage } from '../features/expiry/ExpiryPage';
 import { FacilitiesPage } from '../features/facilities/FacilitiesPage';
 import { FacilityDetailPage } from '../features/facilities/FacilityDetailPage';
@@ -10,8 +11,12 @@ import { BatchDetailPage } from '../features/inventory/BatchDetailPage';
 import { InventoryPage } from '../features/inventory/InventoryPage';
 import { OverviewPage } from '../features/overview/OverviewPage';
 import { ProcurementPage } from '../features/procurement/ProcurementPage';
+import { ProposalDetailPage } from '../features/procurement/ProposalDetailPage';
+import { ProposalsPage } from '../features/procurement/ProposalsPage';
 import { RecipientOptionsPage } from '../features/redistribution/RecipientOptionsPage';
 import { RedistributionPage } from '../features/redistribution/RedistributionPage';
+import { TransferDetailPage } from '../features/transfers/TransferDetailPage';
+import { TransfersPage } from '../features/transfers/TransfersPage';
 import { SystemStatusPage } from '../features/system-status/SystemStatusPage';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -29,6 +34,11 @@ export const appRoutes: RouteObject[] = [
   { path: 'redistribution', element: <RedistributionPage /> },
   { path: 'redistribution/batch/:batchId', element: <RecipientOptionsPage /> },
   { path: 'procurement', element: <ProcurementPage /> },
+  { path: 'procurement/proposals', element: <ProposalsPage /> },
+  { path: 'procurement/proposals/:proposalId', element: <ProposalDetailPage /> },
+  { path: 'transfers', element: <TransfersPage /> },
+  { path: 'transfers/:transferId', element: <TransferDetailPage /> },
+  { path: 'activity', element: <ActivityPage /> },
   { path: 'system', element: <SystemStatusPage /> },
 ];
 

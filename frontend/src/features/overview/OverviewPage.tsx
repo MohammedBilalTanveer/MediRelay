@@ -92,9 +92,21 @@ export function OverviewPage() {
           value={kpis.expiry_at_risk_batches}
           to="/expiry?risk_level=high"
         />
-        <Kpi label="Pending transfer approvals" value={kpis.pending_transfer_approvals} />
-        <Kpi label="Pending procurement approvals" value={kpis.pending_procurement_approvals} />
-        <Kpi label="Transfers in transit" value={kpis.transfers_in_transit} />
+        <Kpi
+          label="Pending transfer approvals"
+          value={kpis.pending_transfer_approvals}
+          to="/transfers?status=proposed"
+        />
+        <Kpi
+          label="Pending procurement approvals"
+          value={kpis.pending_procurement_approvals}
+          to="/procurement/proposals?status=proposed"
+        />
+        <Kpi
+          label="Transfers in transit"
+          value={kpis.transfers_in_transit}
+          to="/transfers?status=dispatched_simulated"
+        />
       </section>
 
       <Section title="Critical items">
