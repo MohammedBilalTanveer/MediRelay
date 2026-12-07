@@ -11,6 +11,7 @@ from app.algorithms.enums import AlgorithmVersion, ScenarioEventType
 IMPLEMENTED_ALGORITHMS: dict[str, AlgorithmVersion] = {
     "projection": AlgorithmVersion.PROJECTION,  # M4
     "stockout_forecast": AlgorithmVersion.FORECAST,  # M4
+    "expiry": AlgorithmVersion.EXPIRY,  # M5
 }
 
 # Scenario types are advertised only once the simulator (M9) is live.

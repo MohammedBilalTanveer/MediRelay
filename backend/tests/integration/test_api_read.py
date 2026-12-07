@@ -153,7 +153,14 @@ def test_batch_detail(client: TestClient, seeded: Database) -> None:
 
 @pytest.mark.parametrize(
     "path",
-    ["/api/v1/facilities", "/api/v1/medicines", "/api/v1/inventory", "/api/v1/forecasts/stockout"],
+    [
+        "/api/v1/facilities",
+        "/api/v1/medicines",
+        "/api/v1/inventory",
+        "/api/v1/forecasts/stockout",
+        "/api/v1/expiry/risks",
+        "/api/v1/dashboard/summary",
+    ],
 )
 def test_read_endpoints_need_no_credentials(client: TestClient, path: str) -> None:
     assert client.get(path).status_code == 200
@@ -200,3 +207,50 @@ def test_stockout_detail_matches_engine(client: TestClient, ids: dict[str, uuid.
     assert q["usable_available_quantity"] == q["usable_quantity"] - q["reserved_quantity"]
     missing = client.get(f"/api/v1/forecasts/stockout/{ids['NV-CHC04']}/{uuid.uuid4()}")
     assert missing.status_code == 404
+
+
+# --- expiry + dashboard (M5) ----------------------------------------------------------------
+
+
+def test_expiry_risks_ordered_and_filtered(client: TestClient) -> None:
+    body = client.get("/api/v1/expiry/risks?page_size=100").json()
+    assert body["meta"]["algorithm_version"] == "fefo-projection-1.0.0"
+    assert body["total"] > 0
+    order = {"high": 0, "medium": 1, "low": 3}
+    ranks = [order[r["risk_level"]] for r in body["items"] if r["risk_level"]]
+    assert ranks == sorted(ranks)
+    high = client.get("/api/v1/expiry/risks?risk_level=high&page_size=100").json()
+    assert all(r["risk_level"] == "high" for r in high["items"])
+    for r in high["items"]:
+        assert r["projected_residual_at_expiry"] > 0
+        assert r["available_quantity"] == r["on_hand_quantity"] - r["reserved_quantity"]
+    narrow_response = client.get("/api/v1/expiry/risks?window_days=7")
+    assert narrow_response.status_code == 200, narrow_response.text
+    narrow = narrow_response.json()
+    assert narrow["total"] <= body["total"]
+    assert client.get("/api/v1/expiry/risks?window_days=5").status_code == 422
+
+
+def test_dashboard_summary_counts_without_summing_units(client: TestClient) -> None:
+    body = client.get("/api/v1/dashboard/summary").json()
+    kpis = body["kpis"]
+    assert kpis["stockout_risk_counts"]["critical"] == 11
+    assert sum(kpis["stockout_risk_counts"].values()) == 132
+    assert kpis["facilities_monitored"] == len(body["facility_health"])
+    assert sum(h["risk_counts"]["critical"] for h in body["facility_health"]) == 11
+    critical = body["critical_items"]
+    assert len(critical) == 10
+    assert (critical[0]["facility"]["code"], critical[0]["medicine"]["code"]) == (
+        "NV-CHC04",
+        "INS-HUM-100",
+    )
+    assert len(body["upcoming_expiry"]) <= 10
+    assert 0 < len(body["recent_activity"]) <= 5
+    assert all(a["actor_label"] for a in body["recent_activity"])
+
+
+def test_dashboard_facility_scope(client: TestClient, ids: dict[str, uuid.UUID]) -> None:
+    body = client.get(f"/api/v1/dashboard/summary?facility_id={ids['NV-CHC04']}").json()
+    assert body["kpis"]["facilities_monitored"] == 1
+    assert all(r["facility"]["code"] == "NV-CHC04" for r in body["critical_items"])
+    assert client.get(f"/api/v1/dashboard/summary?facility_id={uuid.uuid4()}").status_code == 404
