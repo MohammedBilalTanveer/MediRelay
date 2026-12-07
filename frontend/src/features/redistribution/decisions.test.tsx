@@ -305,14 +305,15 @@ describe('ProcurementPage', () => {
     expect(await screen.findByText('MediSupply Co')).toBeInTheDocument();
     expect(screen.getByText('Arrives after stockout')).toBeInTheDocument();
     expect(screen.getByText('pack 100 · MOQ 200')).toBeInTheDocument();
-    const trail = screen.getByText('Show trail').closest('details')!;
+    await userEvent.click(screen.getByRole('button', { name: /Breakdown/ }));
+    const trail = screen.getByRole('dialog', { name: 'Order breakdown' });
     for (const label of [
       'Forecast demand',
       'Safety stock',
       'Target stock',
       'Qualifying inbound',
       'Projected expiry loss',
-      'Conditional inbound',
+      'Conditional inbound (not counted)',
       'Net if conditional received',
       'Review period',
     ]) {

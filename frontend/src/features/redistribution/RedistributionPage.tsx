@@ -339,7 +339,11 @@ export function RedistributionPage() {
           <EmptyState title="No donor candidates were returned." />
         ) : (
           <section aria-label="Donor candidates">
-            <h2 className="mb-2 text-base font-semibold">Donor candidates ({candidates.length})</h2>
+            <h2 className="text-base font-semibold">Donor candidates ({candidates.length})</h2>
+            <p className="mb-2 text-sm text-ink-muted">
+              Each donor's protected stock, reservations and transport limits are applied by the
+              API; the reasons shown explain why a donor is feasible or not.
+            </p>
             <ol className="space-y-3">
               {candidates.map((candidate) => (
                 <CandidateCard
@@ -369,8 +373,8 @@ export function RedistributionPage() {
   return (
     <div>
       <PageHeader
-        title="Redistribution options"
-        description="Donor facilities that could cover a recipient's projected shortage, in the order ranked by the API."
+        title="Redistribution"
+        description="Match facilities with shortages to eligible donor batches while protecting donor reserves. Donors are shown in the order ranked by the API."
       />
       <Card label="Redistribution">
         <form

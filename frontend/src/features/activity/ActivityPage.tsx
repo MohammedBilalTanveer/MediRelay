@@ -10,6 +10,7 @@ import {
   LoadingState,
   UpdatingIndicator,
 } from '../../components/common/QueryState';
+import { WidgetHeader } from '../../components/common/WidgetPanel';
 import { labelize } from '../../components/common/labels';
 import { StateTable } from '../../components/common/workflowUi';
 import { formatDateTime } from '../../lib/workflow';
@@ -90,17 +91,23 @@ export function ActivityPage() {
   });
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader
-        title="Activity & Audit"
-        description="Append-only audit log, newest first. Actor labels are static demo attributions, not verified identities."
+        title="Audit Trail"
+        description="Read-only record of simulated approvals, stock changes and demo events, newest first."
       />
       <Card label="Audit log">
+        <div className="border-b border-line px-4 py-3">
+          <WidgetHeader
+            title="Audit log entries"
+            description="Append-only and read-only. Actor labels are static demo attributions, not verified identities."
+          />
+        </div>
         <form
           role="search"
           aria-label="Filter audit log"
           onSubmit={(event) => event.preventDefault()}
-          className="flex flex-wrap items-end gap-3 border-b border-line p-4"
+          className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-end gap-3 border-b border-line p-4"
         >
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Entity type
@@ -166,7 +173,19 @@ export function ActivityPage() {
               className={fieldClass}
             />
           </label>
-          <UpdatingIndicator active={query.isFetching && !query.isPending} />
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              disabled={!(entityType || action || actorType || from || to)}
+              onClick={() =>
+                update({ entity_type: '', action: '', actor_type: '', from: '', to: '' })
+              }
+              className="whitespace-nowrap rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm font-medium text-ink hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Reset filters
+            </button>
+            <UpdatingIndicator active={query.isFetching && !query.isPending} />
+          </div>
         </form>
 
         {query.isPending ? (
@@ -192,7 +211,7 @@ export function ActivityPage() {
                     Entity
                   </th>
                   <th scope="col" className={thClass}>
-                    Actor
+                    Actor (demo attribution)
                   </th>
                   <th scope="col" className={thClass}>
                     Reason
