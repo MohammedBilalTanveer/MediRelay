@@ -3,7 +3,8 @@
  * Lead-owned. Enum arrays are checked against DOMAIN_RULES.md by `api.contract.test.ts`.
  */
 
-export const ROLES = ['regional_coordinator', 'facility_pharmacist', 'approver', 'admin'] as const;
+export const ACTOR_TYPES = ['demo_operator', 'system', 'seed'] as const;
+export const CREATED_SOURCES = ['demo_ui', 'assistant_read_only', 'seed'] as const;
 export const FACILITY_TYPES = [
   'regional_hospital',
   'district_hospital',
@@ -87,7 +88,8 @@ export const STRATEGY_CODES = [
   'D_PROCUREMENT_ONLY',
 ] as const;
 
-export type Role = (typeof ROLES)[number];
+export type ActorType = (typeof ACTOR_TYPES)[number];
+export type CreatedSource = (typeof CREATED_SOURCES)[number];
 export type FacilityType = (typeof FACILITY_TYPES)[number];
 export type FacilityStatus = (typeof FACILITY_STATUSES)[number];
 export type StorageRequirement = (typeof STORAGE_REQUIREMENTS)[number];
@@ -111,7 +113,8 @@ export type StrategyCode = (typeof STRATEGY_CODES)[number];
 
 /** Map of DOMAIN_RULES §1 enum names to their value arrays (used by the contract test). */
 export const CONTRACT_ENUMS: Record<string, readonly string[]> = {
-  role: ROLES,
+  actor_type: ACTOR_TYPES,
+  created_source: CREATED_SOURCES,
   facility_type: FACILITY_TYPES,
   facility_status: FACILITY_STATUSES,
   storage_requirement: STORAGE_REQUIREMENTS,
@@ -177,6 +180,8 @@ export interface MetaResponse {
   app_name: 'MediRelay Sentinel';
   version: string;
   demo_mode: boolean;
+  app_mode: 'demo' | 'readonly';
+  demo_actions_enabled: boolean;
   business_date: ISODate;
   business_date_fixed: boolean;
   ai_provider_status: 'available' | 'not_configured';
@@ -206,41 +211,12 @@ export interface MedicineRef {
   storage_requirement: StorageRequirement;
 }
 
-export interface UserRef {
-  id: UUID;
-  display_name: string;
-  role: Role;
-}
-
 export interface RiskCounts {
   critical: number;
   high: number;
   medium: number;
   low: number;
   unknown: number;
-}
-
-// --- Auth (API_CONTRACT §3.2) ---
-
-export interface LoginRequest {
-  email: string;
-  password: string;
-}
-
-export interface CurrentUser {
-  id: UUID;
-  email: string;
-  display_name: string;
-  role: Role;
-  facility: FacilityRef | null;
-  permissions: string[];
-}
-
-export interface LoginResponse {
-  access_token: string;
-  token_type: 'bearer';
-  expires_at: ISODateTime;
-  user: CurrentUser;
 }
 
 // --- Facilities (API_CONTRACT §3.4) ---
@@ -330,10 +306,162 @@ export interface Movement {
   reference_id: UUID | null;
   business_date: ISODate;
   created_at: ISODateTime;
-  actor: UserRef | null;
+  actor_label: string | null; // static demo label, never a verified identity (D-044)
 }
 
 export interface BatchDetail extends BatchRow {
   reservations: Reservation[];
   movements: Movement[];
+}
+
+// --- Analytics (API_CONTRACT §3.3, §3.7, §3.8, §3.16) ---
+
+export interface AnalyticsPage<T> extends Page<T> {
+  meta: AnalyticsMeta;
+}
+
+export type AdcMethod = 'weighted_30_7' | 'adc_30_only' | 'adc_7_only' | 'undefined';
+export type InboundSourceType = 'supplier_shipment' | 'transfer';
+export type InboundClassification = 'confirmed' | 'conditional' | 'proposed' | 'overdue';
+
+export interface StockoutRiskRow {
+  facility: FacilityRef;
+  medicine: MedicineRef;
+  usable_available_quantity: number;
+  adjusted_adc: number | null;
+  days_of_cover: number | null;
+  projected_stockout_date: ISODate | null;
+  days_until_stockout: number | null;
+  lead_time_days: number | null;
+  lead_time_known: boolean;
+  risk_level: StockoutRiskLevel;
+  data_quality_status: DataQualityStatus;
+  reason_codes: string[];
+}
+
+export interface StockoutQuantities {
+  on_hand_total: number;
+  usable_quantity: number;
+  reserved_quantity: number;
+  usable_available_quantity: number;
+  blocked_quantity: number;
+  expired_quantity: number;
+}
+
+export interface StockoutDemand {
+  adc_7: number | null;
+  adc_30: number | null;
+  adc_90: number | null;
+  observed_days_7: number;
+  observed_days_30: number;
+  observed_days_90: number;
+  imputed_days_30: number;
+  missing_days_30: number;
+  completeness_30: number;
+  adjusted_adc: number | null;
+  method: AdcMethod;
+  weights: { adc_30: number; adc_7: number };
+}
+
+export interface HistoryDay {
+  date: ISODate;
+  quantity: number | null;
+  data_status: ConsumptionDataStatus;
+}
+
+export interface ProjectionDay {
+  date: ISODate;
+  opening_available: number;
+  arrivals: number;
+  expired: number;
+  consumed: number;
+  unmet: number;
+  closing_available: number;
+}
+
+export interface InboundItem {
+  source_type: InboundSourceType;
+  source_id: UUID;
+  reference_code: string;
+  quantity: number;
+  expected_arrival_date: ISODate;
+  status: string;
+  classification: InboundClassification;
+  counted: boolean;
+}
+
+export interface StockoutForecastDetail {
+  meta: AnalyticsMeta;
+  facility: FacilityRef;
+  medicine: MedicineRef;
+  quantities: StockoutQuantities;
+  demand: StockoutDemand;
+  history: HistoryDay[];
+  projection: ProjectionDay[];
+  inbound: InboundItem[];
+  days_of_cover: number | null;
+  projected_stockout_date: ISODate | null;
+  days_until_stockout: number | null;
+  reorder_point: number | null;
+  lead_time_days: number | null;
+  lead_time_known: boolean;
+  safety_buffer_days: number;
+  horizon_days: number;
+  effective_horizon_days: number;
+  risk_level: StockoutRiskLevel;
+  data_quality_status: DataQualityStatus;
+  explanation: string;
+}
+
+export const EXPIRY_WINDOWS = [7, 30, 60, 90] as const;
+export type ExpiryWindow = (typeof EXPIRY_WINDOWS)[number];
+
+export interface ExpiryRiskRow {
+  batch_id: UUID;
+  batch_number: string;
+  facility: FacilityRef;
+  medicine: MedicineRef;
+  expires_on: ISODate;
+  days_to_expiry: number;
+  on_hand_quantity: number;
+  reserved_quantity: number;
+  available_quantity: number;
+  adjusted_adc: number | null;
+  projected_consumed_before_expiry: number | null;
+  projected_residual_at_expiry: number | null;
+  assessment_status: ExpiryAssessmentStatus;
+  risk_level: ExpiryRiskLevel | null;
+  reason_codes: string[];
+}
+
+export interface AuditLogEntry {
+  id: UUID;
+  actor_type: ActorType;
+  actor_label: string; // static demo label, never a verified identity (D-044)
+  action: string;
+  entity_type: string;
+  entity_id: UUID | null;
+  before_state: Record<string, unknown> | null;
+  after_state: Record<string, unknown> | null;
+  reason: string | null;
+  created_at: ISODateTime;
+}
+
+export interface DashboardKpis {
+  facilities_monitored: number;
+  medicines_tracked: number;
+  stockout_risk_counts: RiskCounts;
+  expiry_at_risk_batches: number;
+  pending_transfer_approvals: number;
+  pending_procurement_approvals: number;
+  transfers_in_transit: number;
+}
+
+export interface DashboardSummary {
+  meta: AnalyticsMeta;
+  kpis: DashboardKpis;
+  critical_items: StockoutRiskRow[];
+  facility_health: { facility: FacilityRef; risk_counts: RiskCounts }[];
+  upcoming_expiry: ExpiryRiskRow[];
+  recent_activity: AuditLogEntry[];
 }

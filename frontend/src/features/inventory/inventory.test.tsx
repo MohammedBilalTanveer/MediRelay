@@ -132,7 +132,7 @@ describe('BatchDetailPage', () => {
           reference_id: null,
           business_date: '2026-12-06',
           created_at: '2026-12-06T10:00:00Z',
-          actor: null,
+          actor_label: null,
         },
       ],
     };

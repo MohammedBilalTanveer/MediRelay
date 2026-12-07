@@ -212,7 +212,7 @@ export function BatchDetailPage() {
                   <td className={tdClass}>{labelize(m.movement_type)}</td>
                   <td className={tdNumClass}>{signed(m.quantity_delta)}</td>
                   <td className={tdClass}>{m.reference_type ? labelize(m.reference_type) : '—'}</td>
-                  <td className={tdClass}>{m.actor ? m.actor.display_name : '—'}</td>
+                  <td className={tdClass}>{m.actor_label ?? '—'}</td>
                   <td className={`${tdClass} whitespace-nowrap`}>{formatDateTime(m.created_at)}</td>
                 </tr>
               ))}

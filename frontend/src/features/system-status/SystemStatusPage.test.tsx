@@ -10,6 +10,8 @@ const META: MetaResponse = {
   app_name: 'MediRelay Sentinel',
   version: '0.1.0',
   demo_mode: true,
+  app_mode: 'demo',
+  demo_actions_enabled: true,
   business_date: '2026-12-07',
   business_date_fixed: true,
   ai_provider_status: 'not_configured',
