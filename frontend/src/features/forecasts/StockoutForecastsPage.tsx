@@ -9,17 +9,21 @@ import {
   LoadingState,
   UpdatingIndicator,
 } from '../../components/common/QueryState';
-import { labelize } from '../../components/common/labels';
+import { WidgetHeader } from '../../components/common/WidgetPanel';
+import { labelize, medicineLabel } from '../../components/common/labels';
+import { useFacilities, useMedicines } from '../../lib/api/inventory';
 import { useStockoutRisks } from '../../lib/api/analytics';
 import { STOCKOUT_RISK_LEVELS, type StockoutRiskLevel } from '../../types/api';
 import { formatDate } from '../../lib/format';
-import { StockoutTable } from './StockoutTable';
+import { ForecastsTable } from './ForecastsTable';
 
 const PAGE_SIZE = 25;
 
 export function StockoutForecastsPage() {
   const [params, setParams] = useSearchParams();
   const riskLevel = params.get('risk_level') ?? '';
+  const facilityId = params.get('facility_id') ?? '';
+  const medicineId = params.get('medicine_id') ?? '';
   const rawHorizon = Number(params.get('horizon_days'));
   const horizon = rawHorizon >= 7 && rawHorizon <= 180 ? Math.round(rawHorizon) : 30;
   const page = Math.max(1, Number(params.get('page')) || 1);
@@ -34,7 +38,11 @@ export function StockoutForecastsPage() {
     setParams(next, { replace: true });
   }
 
+  const facilities = useFacilities({ page_size: 100 });
+  const medicines = useMedicines({ page_size: 100 });
   const query = useStockoutRisks({
+    facility_id: facilityId,
+    medicine_id: medicineId,
     risk_level: riskLevel as StockoutRiskLevel | '',
     horizon_days: horizon,
     page,
@@ -42,22 +50,58 @@ export function StockoutForecastsPage() {
   });
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader
-        title="Stockout forecasts"
-        description={
-          query.data
-            ? `Calculated by the API as of ${formatDate(query.data.meta.as_of)}. Rows are in API priority order.`
-            : 'Calculated by the API. Rows are in API priority order.'
-        }
+        title="Stockout Forecasts"
+        description="Identify medicine shortages early using consumption history, usable stock and replenishment lead times."
       />
       <Card label="Stockout forecasts">
+        <div className="border-b border-line px-4 py-3">
+          <WidgetHeader
+            title="Facility-medicine stockout risk"
+            description={
+              query.data
+                ? `Calculated by the API as of ${formatDate(query.data.meta.as_of)}. Rows are in API priority order; Unknown means the value could not be computed, not zero.`
+                : 'Calculated by the API. Rows are in API priority order; Unknown means the value could not be computed, not zero.'
+            }
+          />
+        </div>
         <form
           role="search"
           aria-label="Filter forecasts"
           onSubmit={(event) => event.preventDefault()}
-          className="flex flex-wrap items-end gap-3 border-b border-line p-4"
+          className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-end gap-3 border-b border-line p-4"
         >
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
+            Facility
+            <select
+              value={facilityId}
+              onChange={(event) => update({ facility_id: event.target.value })}
+              className={fieldClass}
+            >
+              <option value="">All facilities</option>
+              {facilities.data?.items.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
+            Medicine
+            <select
+              value={medicineId}
+              onChange={(event) => update({ medicine_id: event.target.value })}
+              className={fieldClass}
+            >
+              <option value="">All medicines</option>
+              {medicines.data?.items.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {medicineLabel(m)}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Risk level
             <select
@@ -87,7 +131,19 @@ export function StockoutForecastsPage() {
               className={`${fieldClass} w-28`}
             />
           </label>
-          <UpdatingIndicator active={query.isFetching && !query.isPending} />
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              disabled={!(facilityId || medicineId || riskLevel || params.get('horizon_days'))}
+              onClick={() =>
+                update({ facility_id: '', medicine_id: '', risk_level: '', horizon_days: '' })
+              }
+              className="whitespace-nowrap rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm font-medium text-ink hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Reset filters
+            </button>
+            <UpdatingIndicator active={query.isFetching && !query.isPending} />
+          </div>
         </form>
 
         {query.isPending ? (
@@ -100,7 +156,7 @@ export function StockoutForecastsPage() {
           <EmptyState title="No forecasts match these filters." hint="Clear a filter." />
         ) : (
           <>
-            <StockoutTable rows={query.data.items} caption="Stockout forecasts" />
+            <ForecastsTable rows={query.data.items} caption="Stockout forecasts" />
             <Pagination
               page={query.data.page}
               pageSize={query.data.page_size}

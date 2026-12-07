@@ -18,7 +18,9 @@ import {
   LoadingState,
   UpdatingIndicator,
 } from '../../components/common/QueryState';
+import { WidgetHeader } from '../../components/common/WidgetPanel';
 import { labelize, medicineLabel } from '../../components/common/labels';
+import { useFacilities, useMedicines } from '../../lib/api/inventory';
 import { ExpiryRiskBadge } from '../../components/common/RiskBadge';
 import { useExpiryRisks } from '../../lib/api/analytics';
 import { formatDate, formatQuantity } from '../../lib/format';
@@ -38,6 +40,8 @@ export function ExpiryPage() {
   const windowDays = (EXPIRY_WINDOWS as readonly number[]).includes(rawWindow) ? rawWindow : 90;
   const riskLevel = params.get('risk_level') ?? '';
   const status = params.get('assessment_status') ?? '';
+  const facilityId = params.get('facility_id') ?? '';
+  const medicineId = params.get('medicine_id') ?? '';
   const page = Math.max(1, Number(params.get('page')) || 1);
 
   function update(changes: Record<string, string>) {
@@ -50,7 +54,11 @@ export function ExpiryPage() {
     setParams(next, { replace: true });
   }
 
+  const facilities = useFacilities({ page_size: 100 });
+  const medicines = useMedicines({ page_size: 100 });
   const query = useExpiryRisks({
+    facility_id: facilityId,
+    medicine_id: medicineId,
     window_days: windowDays,
     risk_level: riskLevel as ExpiryRiskLevel | '',
     assessment_status: status as ExpiryAssessmentStatus | '',
@@ -59,21 +67,27 @@ export function ExpiryPage() {
   });
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader
-        title="Expiry risk"
-        description={
-          query.data
-            ? `Batches expiring within the window, assessed by the API as of ${formatDate(query.data.meta.as_of)}.`
-            : 'Batches expiring within the window, assessed by the API.'
-        }
+        title="Expiry Intelligence"
+        description="Project FEFO batch consumption and identify unexpired inventory likely to remain unused."
       />
       <Card label="Expiry risks">
+        <div className="border-b border-line px-4 py-3">
+          <WidgetHeader
+            title="Batches expiring in the window"
+            description={
+              query.data
+                ? `Assessed by the API as of ${formatDate(query.data.meta.as_of)} using chronological FEFO allocation. Not assessed means there was not enough data, not zero residual.`
+                : 'Assessed by the API using chronological FEFO allocation. Not assessed means there was not enough data, not zero residual.'
+            }
+          />
+        </div>
         <form
           role="search"
           aria-label="Filter expiry risks"
           onSubmit={(event) => event.preventDefault()}
-          className="flex flex-wrap items-end gap-3 border-b border-line p-4"
+          className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-end gap-3 border-b border-line p-4"
         >
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Expiry window
@@ -85,6 +99,36 @@ export function ExpiryPage() {
               {EXPIRY_WINDOWS.map((days) => (
                 <option key={days} value={days}>
                   {days} days
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
+            Facility
+            <select
+              value={facilityId}
+              onChange={(event) => update({ facility_id: event.target.value })}
+              className={fieldClass}
+            >
+              <option value="">All facilities</option>
+              {facilities.data?.items.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
+            Medicine
+            <select
+              value={medicineId}
+              onChange={(event) => update({ medicine_id: event.target.value })}
+              className={fieldClass}
+            >
+              <option value="">All medicines</option>
+              {medicines.data?.items.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {medicineLabel(m)}
                 </option>
               ))}
             </select>
@@ -119,7 +163,27 @@ export function ExpiryPage() {
               ))}
             </select>
           </label>
-          <UpdatingIndicator active={query.isFetching && !query.isPending} />
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              disabled={
+                !(facilityId || medicineId || riskLevel || status || params.get('window_days'))
+              }
+              onClick={() =>
+                update({
+                  facility_id: '',
+                  medicine_id: '',
+                  risk_level: '',
+                  assessment_status: '',
+                  window_days: '',
+                })
+              }
+              className="whitespace-nowrap rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm font-medium text-ink hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Reset filters
+            </button>
+            <UpdatingIndicator active={query.isFetching && !query.isPending} />
+          </div>
         </form>
 
         {query.isPending ? (
@@ -139,71 +203,67 @@ export function ExpiryPage() {
               <thead>
                 <tr>
                   <th scope="col" className={thClass}>
-                    Batch
+                    Medicine / Batch
                   </th>
                   <th scope="col" className={thClass}>
                     Facility
                   </th>
                   <th scope="col" className={thClass}>
-                    Medicine
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Expires on
+                    Expires
                   </th>
                   <th scope="col" className={thNumClass}>
-                    Days to expiry
+                    Free quantity
                   </th>
                   <th scope="col" className={thNumClass}>
-                    Available
+                    Projected consumed
                   </th>
                   <th scope="col" className={thNumClass}>
-                    Projected residual at expiry
+                    Projected residual
                   </th>
                   <th scope="col" className={thClass}>
                     Risk / status
                   </th>
                   <th scope="col" className={thClass}>
-                    Redistribution
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Redistribution
+                    Details
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {query.data.items.map((row) => (
                   <tr key={row.batch_id}>
-                    <td className={tdClass}>
+                    <td className={`${tdClass} min-w-44`}>
+                      <div className="font-medium">{medicineLabel(row.medicine)}</div>
                       <Link
                         to={`/inventory/batches/${encodeURIComponent(row.batch_id)}`}
-                        className={linkClass}
+                        className={`${linkClass} text-xs`}
                       >
                         {row.batch_number}
                       </Link>
                     </td>
-                    <td className={tdClass}>{row.facility.name}</td>
-                    <td className={tdClass}>{medicineLabel(row.medicine)}</td>
-                    <td className={tdClass}>{formatDate(row.expires_on)}</td>
-                    <td className={tdNumClass}>{row.days_to_expiry}</td>
+                    <td className={`${tdClass} min-w-32`}>{row.facility.name}</td>
+                    <td className={`${tdClass} whitespace-nowrap`}>
+                      {formatDate(row.expires_on)}
+                      <span className="tabular block text-xs text-ink-muted">
+                        {row.days_to_expiry < 0
+                          ? `expired ${-row.days_to_expiry} d ago`
+                          : `in ${row.days_to_expiry} d`}
+                      </span>
+                    </td>
                     <td className={tdNumClass}>
                       {formatQuantity(row.available_quantity)} {row.medicine.base_unit}
                     </td>
                     <td className={tdNumClass}>
+                      {row.projected_consumed_before_expiry === null
+                        ? 'Not assessed'
+                        : formatQuantity(row.projected_consumed_before_expiry)}
+                    </td>
+                    <td className={tdNumClass}>
                       {row.projected_residual_at_expiry === null
-                        ? '—'
+                        ? 'Not assessed'
                         : formatQuantity(row.projected_residual_at_expiry)}
                     </td>
                     <td className={tdClass}>
                       <ExpiryRiskBadge level={row.risk_level} status={row.assessment_status} />
-                    </td>
-                    <td className={tdClass}>
-                      <Link
-                        to={`/redistribution/batch/${encodeURIComponent(row.batch_id)}`}
-                        className={linkClass}
-                        aria-label={`Who can use batch ${row.batch_number}?`}
-                      >
-                        Who can use this batch?
-                      </Link>
                     </td>
                     <td className={tdClass}>
                       <Link
