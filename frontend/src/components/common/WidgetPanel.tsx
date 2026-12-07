@@ -65,10 +65,14 @@ export function WidgetPanel({
       <div
         className={
           maxBodyHeight
-            ? 'relative min-h-0 flex-1 overflow-auto overscroll-contain'
+            ? 'relative min-h-0 flex-1 overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2'
             : 'min-w-0 flex-1'
         }
         style={maxBodyHeight ? { maxHeight: maxBodyHeight } : undefined}
+        // A scrollable body must be keyboard-reachable (WCAG 2.1.1, axe scrollable-region-focusable).
+        tabIndex={maxBodyHeight ? 0 : undefined}
+        role={maxBodyHeight ? 'group' : undefined}
+        aria-labelledby={maxBodyHeight ? id : undefined}
       >
         {children}
       </div>

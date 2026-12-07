@@ -39,7 +39,6 @@ function SidebarLink({
       to={item.to}
       title={collapsed ? (showCount ? `${item.label} (${count} pending)` : item.label) : undefined}
       aria-current={active ? 'page' : undefined}
-      aria-label={showCount ? `${item.label}, ${count} pending` : undefined}
       onClick={onNavigate}
       className={`focus-on-dark relative flex items-center gap-3 rounded-md px-3 py-1.5 text-sm transition-colors ${
         collapsed ? 'md:justify-center md:px-0' : ''
@@ -60,9 +59,12 @@ function SidebarLink({
       </span>
       <span className={`min-w-0 flex-1 truncate ${collapsed ? 'md:sr-only' : ''}`}>
         {item.label}
+        {/* Name comes from content (no aria-label), so it always contains the visible text. */}
+        {showCount ? <span className="sr-only">, {count} pending</span> : null}
       </span>
       {showCount ? (
         <span
+          aria-hidden="true"
           className={`tabular rounded-full bg-white/15 px-1.5 py-px text-[0.7rem] font-semibold text-white ${
             collapsed ? 'md:sr-only' : ''
           }`}

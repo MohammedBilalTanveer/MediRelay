@@ -187,8 +187,7 @@ export function FacilitySite({ node, position, health, selected, animate, onSele
           type="button"
           onClick={() => onSelect(node.facility.id)}
           aria-pressed={selected}
-          aria-label={`${node.facility.name} (${node.facility.code}), ${FACILITY_TYPE_LABEL[type]}: ${HEALTH_LABEL[health]}`}
-          className={`flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-xs font-medium shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+          className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-xs font-medium shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
             selected
               ? 'border-sidebar bg-sidebar text-white'
               : 'border-line bg-white/95 text-ink hover:bg-white'
@@ -201,6 +200,10 @@ export function FacilitySite({ node, position, health, selected, animate, onSele
           />
           <span className="tabular">{node.facility.code}</span>
           {closed ? <span className="font-normal opacity-80">· closed</span> : null}
+          {/* Name from content (no aria-label) so it always contains the visible code. */}
+          <span className="sr-only">
+            , {node.facility.name}, {FACILITY_TYPE_LABEL[type]}: {HEALTH_LABEL[health]}
+          </span>
         </button>
       </Html>
     </group>

@@ -269,9 +269,9 @@ export function ExpiryPage() {
                       <Link
                         to={`/redistribution/batch/${encodeURIComponent(row.batch_id)}`}
                         className={linkClass}
-                        aria-label={`Who can use batch ${row.batch_number}?`}
                       >
                         Who can use this batch?
+                        <span className="sr-only"> Batch {row.batch_number}</span>
                       </Link>
                     </td>
                   </tr>
