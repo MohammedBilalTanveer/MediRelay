@@ -34,7 +34,11 @@ function TrendChart({ trend }: { trend: ConsumptionTrend }) {
   const cov = trendCoverage(trend);
   const summary = `Daily ${medicineLabel(trend.medicine)} consumption in ${trend.unit}, ${formatDate(
     trend.start_date,
-  )} to ${formatDate(trend.end_date)}. ${cov.daysWithoutData} of ${cov.totalDays} days have no reported data and appear as gaps.`;
+  )} to ${formatDate(trend.end_date)}. ${
+    cov.daysWithoutData === 0
+      ? 'Every day has reported data.'
+      : `${cov.daysWithoutData} of ${cov.totalDays} days have no reported data and appear as gaps.`
+  }`;
   return (
     <div className="p-4">
       <p id={summaryId} className="mb-2 text-xs text-ink-muted">

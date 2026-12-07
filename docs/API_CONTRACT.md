@@ -119,6 +119,8 @@ kpis: { /* …existing… */
                                              // fixed business date)
   demand_anomalies_in_window: number;        // anomaly rows (default detector settings) in scope
                                              // with date in [as_of - (window_days - 1), as_of]
+                                             // (the default detector looks back 30 days, so
+                                             // window_days=90 counts at most the last 30 days)
   procurement_actions: number }              // current recommendations in scope with
                                              // recommendation_status = order_recommended
 ```
