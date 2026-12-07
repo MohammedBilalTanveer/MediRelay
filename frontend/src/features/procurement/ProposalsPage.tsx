@@ -10,6 +10,7 @@ import {
   thClass,
   thNumClass,
 } from '../../components/common/DataTable';
+import { ApprovalsTabs } from '../transfers/ApprovalsTabs';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Pagination } from '../../components/common/Pagination';
 import {
@@ -55,9 +56,10 @@ export function ProposalsPage() {
   return (
     <div>
       <PageHeader
-        title="Procurement proposals"
-        description="Simulated procurement proposals and their workflow status. No real purchase occurs."
+        title="Approvals"
+        description="Review simulated transfer and procurement proposals before updating the demo supply network. No real purchase occurs."
       />
+      <ApprovalsTabs />
       <p className="mb-3 text-sm">
         <Link to="/procurement" className={linkClass}>
           Back to procurement recommendations

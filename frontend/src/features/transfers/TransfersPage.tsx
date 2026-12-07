@@ -10,6 +10,7 @@ import {
   thClass,
   thNumClass,
 } from '../../components/common/DataTable';
+import { ApprovalsTabs } from './ApprovalsTabs';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Pagination } from '../../components/common/Pagination';
 import {
@@ -54,9 +55,10 @@ export function TransfersPage() {
   return (
     <div>
       <PageHeader
-        title="Transfer approvals"
-        description="Simulated redistribution proposals and their workflow status. Approvals here are demo operator actions, not real authorisations."
+        title="Approvals"
+        description="Review simulated transfer and procurement proposals before updating the demo supply network. Approvals are demo operator actions, not real authorisations."
       />
+      <ApprovalsTabs />
       <Card label="Transfer proposals">
         <form
           role="search"
