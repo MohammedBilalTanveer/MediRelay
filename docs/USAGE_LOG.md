@@ -57,7 +57,13 @@ Next action:
 - Parallelism worth it? Yes for WA-R1/WB-1 (disjoint files). Worker B needed a mid-task redirect when the no-login decision landed.
 - Next action: Wave 4 (backend-worker M6 read APIs ∥ frontend-worker no-login shell + Overview/Forecasts/Expiry UI)
 
-### 2026-12-07 — Wave 4: backend-worker ∥ frontend-worker (in progress)
+### 2026-12-07 — Wave 4: backend-worker ∥ frontend-worker
 - Model(s): lead Opus 5.5 (session model); `backend-worker` and `frontend-worker` Sonnet subagents in isolated worktrees. Claude Code Agent Teams (experimental) is not available in this desktop session, so isolated-worktree subagents were used instead.
 - Active sessions: 3 (lead + 2 workers)
 - Task IDs: M6 read side (backend-worker); no-login shell, Overview, Stockout Forecasts, Expiry pages (frontend-worker); docs cleanup (lead)
+- Usage: backend-worker ~260k tokens / 67 tool calls / ~15 min; frontend-worker ~111k tokens / 29 tool calls / ~6 min (subagent reports)
+- Files integrated: frontend-worker 10e9f4e → c3d216c (no-login shell, Overview, Stockout Forecasts list/detail, Expiry); backend-worker 3 commits → dbbb0c1, fb37e5a, 120d3be (redistribution + procurement engines and read APIs)
+- Lead fixes on integration: removed a forecasts filter not in API_CONTRACT §3.7 (1f2fab4); Overview grid overflow on narrow screens (29c4298); D-047/D-048 recorded
+- Tests run on `main` after both merges: backend 339 passed, ruff/format/mypy clean; frontend typecheck, lint, format:check, 47 tests, build all pass; browser smoke test of /, /overview, /forecasts, forecast detail, /expiry against the live API
+- Parallelism worth it? Yes: disjoint backend/frontend files, zero merge conflicts; the lead did docs cleanup while workers ran
+- Next action: M6 UI (redistribution options + procurement recommendations pages), then M7 simulated approvals with the demo guard
