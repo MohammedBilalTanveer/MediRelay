@@ -1,4 +1,4 @@
-import { Info, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { CalendarDays, Info, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigation } from 'react-router';
 
@@ -108,6 +108,10 @@ export function AppShell() {
     ? kpis.pending_transfer_approvals + kpis.pending_procurement_approvals
     : undefined;
   const pageTitle = active?.label ?? 'MediRelay Sentinel';
+  useEffect(() => {
+    document.title =
+      pageTitle === 'MediRelay Sentinel' ? pageTitle : `${pageTitle} · MediRelay Sentinel`;
+  }, [pageTitle]);
   const labelHidden = collapsed ? 'md:sr-only' : '';
 
   return (
@@ -221,7 +225,7 @@ export function AppShell() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-surface px-4 py-2 md:px-6">
+        <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-surface px-4 py-2 shadow-[0_1px_0_rgb(23_43_58/0.03)] md:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -233,19 +237,22 @@ export function AppShell() {
             >
               <Menu aria-hidden="true" className="size-5" />
             </button>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-ink">{pageTitle}</p>
-              <p className="text-xs text-ink-muted">
-                Business date:{' '}
-                <span className="font-medium text-ink">
+            {/* Utility context only: the page's own <h1> is the single visible title. */}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <span className="font-semibold text-ink">Regional Supply Operations</span>
+              <span aria-hidden="true" className="hidden h-4 w-px bg-line-strong sm:block" />
+              <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                <CalendarDays aria-hidden="true" className="size-4 text-muted" />
+                Business date
+                <span className="tabular font-semibold text-ink">
                   {meta.data ? formatDate(meta.data.business_date) : '—'}
                 </span>
-                {meta.data?.business_date_fixed && <span className="ml-1">(fixed for demo)</span>}
-                <span className="mx-1.5" aria-hidden="true">
-                  ·
-                </span>
-                <span>Regional Supply Operations</span>
-              </p>
+                {meta.data?.business_date_fixed ? (
+                  <span className="rounded border border-line bg-surface-muted px-1.5 py-px text-xs">
+                    fixed for demo
+                  </span>
+                ) : null}
+              </span>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -258,13 +265,13 @@ export function AppShell() {
             </span>
           </div>
         </header>
-        <div className="flex items-center gap-2 border-b border-line bg-surface-muted px-4 py-1 text-xs text-ink-muted md:px-6">
+        <div className="flex items-center gap-2 border-b border-line bg-surface-subtle px-4 py-1.5 text-xs text-ink-muted md:px-6">
           <Info aria-hidden="true" className="size-3.5 shrink-0" />
           <p>Synthetic demo environment — no real hospital data or shipments</p>
         </div>
         <main
           id="main"
-          className="relative flex-1 px-4 py-5 md:px-6"
+          className="relative flex-1 px-4 py-6 md:px-6"
           aria-busy={pageLoading || undefined}
         >
           {pageLoading && (

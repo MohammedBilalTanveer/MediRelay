@@ -77,7 +77,18 @@ export const SITE_RADIUS: Record<FacilityType, number> = {
  */
 export function layoutSites(
   nodes: readonly Pick<NetworkNode, 'facility' | 'layout'>[],
-  { size = WORLD_SIZE, minDistance = MIN_SITE_DISTANCE, iterations = 200 } = {},
+  {
+    size = WORLD_SIZE,
+    minDistance = MIN_SITE_DISTANCE,
+    iterations = 200,
+    minDistanceFor,
+  }: {
+    size?: number;
+    minDistance?: number;
+    iterations?: number;
+    /** Per-pair minimum (overrides `minDistance`), e.g. scaled by both plot sizes. */
+    minDistanceFor?: (i: number, j: number) => number;
+  } = {},
 ): SitePosition[] {
   const points = nodes.map((n) => ({
     id: n.facility.id,
@@ -94,14 +105,15 @@ export function layoutSites(
         let dx = b.x - a.x;
         let dz = b.z - a.z;
         let dist = Math.hypot(dx, dz);
-        if (dist >= minDistance) continue;
+        const required = minDistanceFor ? minDistanceFor(i, j) : minDistance;
+        if (dist >= required) continue;
         if (dist < 1e-6) {
           // Coincident points: separate along a stable direction derived from the index.
           dx = Math.cos(i + j);
           dz = Math.sin(i + j);
           dist = 1;
         }
-        const push = (minDistance - dist) / 2 + 0.01;
+        const push = (required - dist) / 2 + 0.01;
         const ux = dx / dist;
         const uz = dz / dist;
         a.x -= ux * push;
@@ -122,6 +134,32 @@ export function layoutSites(
     }
   }
   return points;
+}
+
+/** 3D twin world extent: wider than the 2D schematic so every facility gets its own campus. */
+export const TWIN_WORLD_SIZE = 600;
+
+/**
+ * Centre-to-centre distance two campuses need: both plots, their landscaping belts and open
+ * ground between them (roughly twice the former fixed 78-unit spacing for the larger sites).
+ */
+export function campusSpacing(a: FacilityType, b: FacilityType): number {
+  return (SITE_RADIUS[a] + SITE_RADIUS[b]) * 1.8 + 44;
+}
+
+/** Deterministic 3D campus layout (the 2D map keeps `layoutSites` defaults). */
+export function layoutCampuses(
+  nodes: readonly Pick<NetworkNode, 'facility' | 'layout'>[],
+): SitePosition[] {
+  return layoutSites(nodes, {
+    size: TWIN_WORLD_SIZE,
+    iterations: 400,
+    minDistanceFor: (i, j) =>
+      campusSpacing(
+        nodes[i]?.facility.facility_type ?? 'primary_clinic',
+        nodes[j]?.facility.facility_type ?? 'primary_clinic',
+      ),
+  });
 }
 
 export interface RoadSegment {

@@ -79,7 +79,8 @@ export function planLandscape(
   }
 
   const fields: LandscapePlan['fields'] = [];
-  for (let attempt = 0; attempt < 400 && fields.length < 26; attempt += 1) {
+  const maxFields = 24;
+  for (let attempt = 0; attempt < 600 && fields.length < maxFields; attempt += 1) {
     const x = (rand() * 2 - 1) * extent * 1.1;
     const z = (rand() * 2 - 1) * extent * 1.1;
     const w = 40 + rand() * 50;
@@ -101,6 +102,8 @@ export function planLandscape(
     const count = Math.round(site.r * 0.9);
     for (let i = 0; i < count; i += 1) {
       const angle = (i / count) * Math.PI * 2 + rand() * 0.25;
+      // Keep the entrance side (+z, where parking and the approach are) open.
+      if (Math.sin(angle) > 0.55) continue;
       const dist = site.r + 5 + rand() * 7;
       const x = site.x + Math.cos(angle) * dist;
       const z = site.z + Math.sin(angle) * dist;
@@ -108,7 +111,9 @@ export function planLandscape(
     }
   }
   // Woodland clusters and hedgerow trees in open country.
-  for (let cluster = 0; cluster < 34; cluster += 1) {
+  // Density scales with the world area so wider campus spacing does not leave bare country.
+  const clusters = Math.min(72, Math.round(34 * (extent / 260) ** 2));
+  for (let cluster = 0; cluster < clusters; cluster += 1) {
     const cx = (rand() * 2 - 1) * extent * 1.25;
     const cz = (rand() * 2 - 1) * extent * 1.25;
     const n = 6 + Math.floor(rand() * 14);

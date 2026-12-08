@@ -130,7 +130,7 @@ export function facadeTexture(style: FacadeStyle, seed = 7): THREE.Texture {
 /** Muted grass with soil and dry patches; tiles seamlessly at low frequency. */
 export function grassTexture(): THREE.Texture {
   return canvasTexture(512, 11, (ctx, size, rand) => {
-    ctx.fillStyle = '#7d8f68';
+    ctx.fillStyle = '#718a5c';
     ctx.fillRect(0, 0, size, size);
     for (let i = 0; i < 90; i += 1) {
       const x = rand() * size;
@@ -138,13 +138,13 @@ export function grassTexture(): THREE.Texture {
       const r = 20 + rand() * 60;
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
       const tone =
-        ['#879a70', '#74865f', '#8e9873', '#6f8160'][Math.floor(rand() * 4)] ?? '#7d8f68';
+        ['#7d9465', '#687f56', '#86916a', '#647a54'][Math.floor(rand() * 4)] ?? '#718a5c';
       g.addColorStop(0, tone);
-      g.addColorStop(1, 'rgba(125,143,104,0)');
+      g.addColorStop(1, 'rgba(113,138,92,0)');
       ctx.fillStyle = g;
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    speckle(ctx, size, rand, 9000, ['#5f7150', '#94a37c', '#6b7b58', '#a2a882'], 1.6);
+    speckle(ctx, size, rand, 9000, ['#58694a', '#8a9a72', '#647453', '#96a07a'], 1.6);
   });
 }
 

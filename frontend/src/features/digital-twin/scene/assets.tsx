@@ -24,7 +24,7 @@ function repeat(texture: THREE.Texture, x: number, y: number): THREE.Texture {
 }
 
 function createMaterials(t: SceneTextures): { materials: SceneMaterials; owned: THREE.Texture[] } {
-  const grass = repeat(t.grass, 40, 40);
+  const grass = repeat(t.grass, 56, 56); // the ground plane grew with campus spacing
   const paving = repeat(t.concrete, 1, 1);
   const owned = [grass, paving];
   const std = (params: THREE.MeshStandardMaterialParameters) =>

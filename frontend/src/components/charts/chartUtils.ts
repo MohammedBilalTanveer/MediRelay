@@ -12,8 +12,8 @@ export const CHART_COLORS = {
   warning: '#b9823d',
   healthy: '#54816b',
   muted: '#687984',
-  grid: '#d9e1e6',
-  ink: '#202f3a',
+  grid: '#e3e9ed',
+  ink: '#4c5e6a', // axis and data-label text: readable but quieter than headings
 } as const;
 
 export const CHART_INITIAL_SIZE = { width: 640, height: 256 } as const;

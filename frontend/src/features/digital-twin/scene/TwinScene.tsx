@@ -19,7 +19,7 @@ import * as THREE from 'three';
 
 import {
   facilityHealth,
-  layoutSites,
+  layoutCampuses,
   roadNetwork,
   type RoadLink,
   shortestPath,
@@ -56,23 +56,38 @@ interface OrbitLike {
 const SUN = new THREE.Vector3(-280, 260, 110);
 const DEFAULT_POLAR = 0.92;
 const DEFAULT_AZIMUTH = 0.55;
+const MAX_DISTANCE = 1700;
+
+/**
+ * Camera distance that frames a ground disc of `radius` at the default tilt: the disc's depth is
+ * foreshortened by the tilt, its width must fit the horizontal field of view (aspect-aware).
+ */
+function fitDistance(radius: number, fovDeg: number, aspect: number): number {
+  const vHalf = THREE.MathUtils.degToRad(fovDeg) / 2;
+  const hHalf = Math.atan(Math.tan(vHalf) * aspect);
+  const depth = radius * Math.cos(DEFAULT_POLAR) + 40; // + headroom for roofs and labels
+  return Math.max(depth / Math.tan(vHalf), radius / Math.tan(hHalf)) * 1.02;
+}
 
 function CameraRig({
   focus,
-  extent,
+  radius,
   command,
   reducedMotion,
 }: {
   focus: SitePosition | null;
-  extent: number;
+  /** Radius of the ground disc holding every campus (world units). */
+  radius: number;
   command: TwinSceneProps['command'];
   reducedMotion: boolean;
 }) {
   const controls = useThree((s) => s.controls) as unknown as OrbitLike | null;
   const camera = useThree((s) => s.camera);
   const invalidate = useThree((s) => s.invalidate);
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
   const goal = useRef<{ target: THREE.Vector3; distance: number } | null>(null);
-  const homeDistance = extent * 2.6;
+  const fov = camera instanceof THREE.PerspectiveCamera ? camera.fov : 32;
+  const homeDistance = Math.min(MAX_DISTANCE, fitDistance(radius, fov, aspect));
 
   const setGoal = (target: THREE.Vector3, distance: number) => {
     goal.current = { target, distance };
@@ -81,10 +96,14 @@ function CameraRig({
 
   useEffect(() => {
     if (!controls) return;
-    if (focus) setGoal(new THREE.Vector3(focus.x, 0, focus.z), Math.max(170, homeDistance * 0.55));
+    if (focus)
+      setGoal(
+        new THREE.Vector3(focus.x, 0, focus.z),
+        THREE.MathUtils.clamp(homeDistance * 0.4, 170, 340),
+      );
     else setGoal(new THREE.Vector3(0, 0, 0), homeDistance);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-run only when the focus changes
-  }, [focus?.id, controls]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-run when focus or framing changes
+  }, [focus?.id, controls, Math.round(homeDistance)]);
 
   useEffect(() => {
     if (!command || !controls) return;
@@ -98,7 +117,10 @@ function CameraRig({
     }
     if (command.kind === 'zoomIn' || command.kind === 'zoomOut') {
       const factor = command.kind === 'zoomIn' ? 0.8 : 1.25;
-      setGoal(controls.target.clone(), THREE.MathUtils.clamp(spherical.radius * factor, 90, 900));
+      setGoal(
+        controls.target.clone(),
+        THREE.MathUtils.clamp(spherical.radius * factor, 90, MAX_DISTANCE),
+      );
       return;
     }
     spherical.theta += command.kind === 'rotateLeft' ? -Math.PI / 8 : Math.PI / 8;
@@ -166,7 +188,7 @@ function routeLine(
 }
 
 function SceneContent({ data, selectedId, onSelect, reducedMotion, command }: TwinSceneProps) {
-  const sites = useMemo(() => layoutSites(data.nodes), [data.nodes]);
+  const sites = useMemo(() => layoutCampuses(data.nodes), [data.nodes]);
   const siteById = useMemo(() => new Map(sites.map((s) => [s.id, s])), [sites]);
   const circles = useMemo(() => {
     const out = new Map<string, SiteCircle>();
@@ -180,6 +202,10 @@ function SceneContent({ data, selectedId, onSelect, reducedMotion, command }: Tw
   const extent = useMemo(
     () => Math.max(160, ...sites.map((s) => Math.max(Math.abs(s.x), Math.abs(s.z)) + 60)),
     [sites],
+  );
+  const frameRadius = useMemo(
+    () => Math.max(120, ...[...circles.values()].map((c) => Math.hypot(c.x, c.z) + c.r * 1.25)),
+    [circles],
   );
   const landscape = useMemo(() => {
     const obstacles = [...circles.values()].map((c) => ({ x: c.x, z: c.z, r: c.r * 1.35 }));
@@ -228,7 +254,7 @@ function SceneContent({ data, selectedId, onSelect, reducedMotion, command }: Tw
         mieDirectionalG={0.82}
       />
       <fog attach="fog" args={['#d6dfe4', extent * 2.2, extent * 5.2]} />
-      <hemisphereLight args={['#e3ecf2', '#6f7c5f', 0.4]} />
+      <hemisphereLight args={['#e3ecf2', '#5f6f52', 0.42]} />
       <directionalLight
         position={SUN}
         intensity={3.1}
@@ -242,7 +268,7 @@ function SceneContent({ data, selectedId, onSelect, reducedMotion, command }: Tw
         shadow-camera-top={extent * 1.25}
         shadow-camera-bottom={-extent * 1.25}
         shadow-camera-near={50}
-        shadow-camera-far={1200}
+        shadow-camera-far={2400}
       />
       {/* Procedural environment for glass/water reflections — nothing is downloaded. */}
       <Environment resolution={256} frames={1} environmentIntensity={0.38}>
@@ -307,12 +333,17 @@ function SceneContent({ data, selectedId, onSelect, reducedMotion, command }: Tw
         enableDamping={!reducedMotion}
         dampingFactor={0.08}
         minDistance={90}
-        maxDistance={900}
+        maxDistance={MAX_DISTANCE}
         minPolarAngle={0.3}
         maxPolarAngle={1.2}
         target={[0, 0, 0]}
       />
-      <CameraRig focus={focus} extent={extent} command={command} reducedMotion={reducedMotion} />
+      <CameraRig
+        focus={focus}
+        radius={frameRadius}
+        command={command}
+        reducedMotion={reducedMotion}
+      />
       <StaticShadows version={data} />
     </>
   );
@@ -321,7 +352,7 @@ function SceneContent({ data, selectedId, onSelect, reducedMotion, command }: Tw
 export default function TwinScene(props: TwinSceneProps) {
   const [dpr, setDpr] = useState<number>(Math.min(2, window.devicePixelRatio || 1));
   const labelLayer = useRef<HTMLDivElement>(null);
-  const extentGuess = 260;
+  const extentGuess = 400;
   const home = new THREE.Vector3().setFromSpherical(
     new THREE.Spherical(extentGuess * 2.6, DEFAULT_POLAR, DEFAULT_AZIMUTH),
   );

@@ -16,7 +16,7 @@ export interface FilterChanges {
 function Field({ label, id, children }: { label: string; id: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium text-ink-muted">
+      <label htmlFor={id} className="text-[0.8125rem] font-medium text-ink-muted">
         {label}
       </label>
       {children}
@@ -48,10 +48,10 @@ export function OverviewFilters({
   const selectClass = `${fieldClass} w-full min-w-0`;
   const windowValue: TrendWindowDays = filters.windowDays;
   return (
-    <section aria-label="Overview filters" className="mb-4 space-y-2">
+    <section aria-label="Overview filters" className="mb-5 space-y-2">
       <form
         onSubmit={(event) => event.preventDefault()}
-        className="grid grid-cols-1 items-end gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-3 shadow-sm min-[480px]:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+        className="grid grid-cols-1 items-end gap-x-4 gap-y-3 rounded-[var(--radius-card)] border border-line bg-surface-subtle px-4 py-3.5 min-[480px]:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
       >
         <Field label="Region" id="ov-region">
           <select
@@ -115,7 +115,7 @@ export function OverviewFilters({
         <button
           type="button"
           onClick={onReset}
-          className="rounded-md border border-line bg-surface-raised px-3 py-1.5 text-sm font-medium text-ink hover:bg-surface-muted"
+          className="rounded-md border border-line-strong bg-white px-3 py-1.5 text-sm font-medium text-ink shadow-[inset_0_1px_1px_rgb(23_43_58/0.04)] hover:bg-surface-muted"
         >
           Reset filters
         </button>

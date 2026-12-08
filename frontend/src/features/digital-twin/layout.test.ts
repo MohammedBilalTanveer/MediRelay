@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { FacilityRef, RiskCounts } from '../../types/api';
+import type { FacilityRef, FacilityType, RiskCounts } from '../../types/api';
 import {
+  campusSpacing,
   facilityHealth,
   hashString,
+  layoutCampuses,
   layoutSites,
   quadraticPoint,
   roadControlPoint,
@@ -82,6 +84,35 @@ describe('layoutSites', () => {
     const first = layoutSites(nodes);
     expect(layoutSites(nodes)).toEqual(first);
     expect(first[0]?.x).toBeLessThan(first[1]?.x ?? Number.NaN);
+  });
+});
+
+describe('layoutCampuses', () => {
+  it('gives every campus pair the size-aware spacing, deterministically', () => {
+    const typed = (id: string, type: FacilityType, x: number, y: number) => ({
+      facility: { ...facility(id), facility_type: type },
+      layout: { x, y },
+    });
+    const nodes = [
+      typed('rh', 'regional_hospital', 0.589, 0.473),
+      typed('cms', 'central_store', 0.538, 0.437),
+      typed('chc', 'community_health_centre', 0.818, 0.509),
+      typed('dh', 'district_hospital', 0.92, 0.42),
+    ];
+    const sites = layoutCampuses(nodes);
+    for (const [i, si] of sites.entries()) {
+      for (const [k, sj] of sites.slice(i + 1).entries()) {
+        const j = i + 1 + k;
+        const need = campusSpacing(
+          nodes[i]!.facility.facility_type,
+          nodes[j]!.facility.facility_type,
+        );
+        expect(Math.hypot(si.x - sj.x, si.z - sj.z)).toBeGreaterThanOrEqual(need - 0.1);
+      }
+    }
+    expect(layoutCampuses(nodes)).toEqual(sites);
+    // Regional hospital and central store were 21 units apart in the old layout.
+    expect(campusSpacing('regional_hospital', 'central_store')).toBeGreaterThan(150);
   });
 });
 

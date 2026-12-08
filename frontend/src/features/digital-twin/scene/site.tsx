@@ -38,6 +38,13 @@ function roundedRect(w: number, d: number, r: number): THREE.Shape {
   return s;
 }
 
+/** Flat rounded-square band (outer minus inner) used for campus boundary outlines. */
+function outlineGeometry(inner: number, outer: number, r: number): THREE.ShapeGeometry {
+  const shape = roundedRect(outer, outer, r + (outer - inner) / 2);
+  shape.holes.push(roundedRect(inner, inner, r));
+  return new THREE.ShapeGeometry(shape, 8);
+}
+
 /** Parking lot placement per facility type (local coordinates, front = +z). */
 const PARKING: Record<
   FacilityType,
@@ -83,12 +90,11 @@ export function FacilitySite({ node, position, health, selected, animate, onSele
       return g;
     }, [radius]),
   );
-  const ringGeo = useDisposable(
-    useMemo(() => new THREE.RingGeometry(radius * 1.32, radius * 1.32 + 1.6, 96), [radius]),
-  );
-  const selectGeo = useDisposable(
-    useMemo(() => new THREE.RingGeometry(radius * 1.32 + 2.6, radius * 1.32 + 3.4, 96), [radius]),
-  );
+  // Campus boundary tinted by health: a thin outline hugging the paved plot, so it reads as the
+  // facility's own grounds rather than a ring road.
+  const plot = radius * 1.85;
+  const ringGeo = useDisposable(useMemo(() => outlineGeometry(plot + 2.2, plot + 4.2, 7), [plot]));
+  const selectGeo = useDisposable(useMemo(() => outlineGeometry(plot + 6.4, plot + 8, 9), [plot]));
   // Ring materials are declared in JSX (R3F disposes them); opacity is driven through a ref so the
   // pulse can animate without re-rendering React.
   const ringMat = useRef<THREE.MeshBasicMaterial>(null);
@@ -97,12 +103,12 @@ export function FacilitySite({ node, position, health, selected, animate, onSele
   const pulse = animate && health === 'critical';
   const invalidate = useThree((state) => state.invalidate);
   useEffect(() => {
-    if (ringMat.current) ringMat.current.opacity = hovered || selected ? 1 : 0.9;
+    if (ringMat.current) ringMat.current.opacity = hovered || selected ? 0.95 : 0.78;
     invalidate();
   }, [hovered, selected, pulse, invalidate]);
   useFrame(({ clock }) => {
     if (!pulse || !ringMat.current) return;
-    ringMat.current.opacity = 0.55 + 0.4 * (0.5 + 0.5 * Math.sin(clock.getElapsedTime() * 2.4));
+    ringMat.current.opacity = 0.5 + 0.35 * (0.5 + 0.5 * Math.sin(clock.getElapsedTime() * 2.4));
   });
 
   useEffect(() => {
@@ -154,7 +160,7 @@ export function FacilitySite({ node, position, health, selected, animate, onSele
       </group>
       <mesh
         geometry={ringGeo}
-        rotation={[-Math.PI / 2, 0, 0]}
+        rotation={[-Math.PI / 2, 0, rotationY]}
         position={[0, 0.3, 0]}
         renderOrder={3}
       >
@@ -162,14 +168,14 @@ export function FacilitySite({ node, position, health, selected, animate, onSele
           ref={ringMat}
           color={HEALTH_COLOR[health]}
           transparent
-          opacity={0.9}
+          opacity={0.78}
           depthWrite={false}
         />
       </mesh>
       {selected ? (
         <mesh
           geometry={selectGeo}
-          rotation={[-Math.PI / 2, 0, 0]}
+          rotation={[-Math.PI / 2, 0, rotationY]}
           position={[0, 0.3, 0]}
           renderOrder={3}
         >

@@ -18,10 +18,10 @@ export function WidgetHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
       <div className="min-w-0">
-        <Heading id={id} className="text-sm font-semibold text-ink">
+        <Heading id={id} className="text-[0.9375rem] leading-snug font-semibold text-ink">
           {title}
         </Heading>
-        <p className="mt-0.5 text-xs text-ink-muted">{description}</p>
+        <p className="mt-0.5 text-[0.8125rem] leading-snug text-ink-muted">{description}</p>
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>
@@ -58,7 +58,7 @@ export function WidgetPanel({
       aria-labelledby={id}
       className={`flex min-w-0 flex-col rounded-[var(--radius-card)] border border-line bg-surface shadow-sm ${className}`}
     >
-      <div className="space-y-3 border-b border-line px-4 py-3">
+      <div className="space-y-3 border-b border-line px-5 py-3.5">
         <WidgetHeader id={id} title={title} description={description} action={action} />
         {toolbar}
       </div>

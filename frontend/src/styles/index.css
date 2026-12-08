@@ -4,12 +4,15 @@
    the *-ink variants are slightly darker text-safe shades that keep WCAG AA (>= 4.5:1) on
    canvas/surface/tinted badges (D-055). Legacy token names stay as aliases. */
 @theme {
-  --color-canvas: #f1f4f6;
-  --color-app-bg: #f1f4f6;
-  --color-surface: #f8fafb;
+  /* Layered surfaces: a cool-grey canvas with white content surfaces on top, a subtle tint for
+     filter bars / secondary panels, and a slightly deeper tint for table headers and hovers. */
+  --color-canvas: #ebeff3;
+  --color-app-bg: #ebeff3;
+  --color-surface: #ffffff;
   --color-surface-raised: #ffffff;
-  --color-surface-muted: #ebf0f3;
-  --color-sidebar: #172c3b;
+  --color-surface-subtle: #f7f9fb;
+  --color-surface-muted: #f1f4f7;
+  --color-sidebar: #172b3a;
   --color-sidebar-active: #294b60;
   --color-sidebar-hover: #223e50;
   --color-sidebar-heading: #9eb2be;
@@ -18,11 +21,12 @@
   --color-secondary: #548c88;
   --color-secondary-ink: #3f7673;
   --color-accent: #3f7673;
-  --color-ink: #202f3a;
-  --color-ink-muted: #5b6c77; /* text-safe muted (plan #687984 is 4.3:1 on surface) */
-  --color-muted: #687984; /* plan text-muted: icons and non-text marks only */
-  --color-line: #d9e1e6;
-  --color-border: #d9e1e6;
+  --color-ink: #22333f;
+  --color-ink-muted: #566874; /* text-safe secondary text: >= 5:1 on canvas and surfaces */
+  --color-muted: #74838e; /* icons and non-text marks only */
+  --color-line: #dce3e8;
+  --color-line-strong: #c9d3da; /* form-control borders */
+  --color-border: #dce3e8;
   --color-critical: #b95757;
   --color-critical-ink: #a94a4a;
   --color-warning: #b9823d;
@@ -32,8 +36,14 @@
   --color-healthy: #54816b;
   --color-info: #2f6f8a;
 
-  --font-sans: Inter, 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
-  --radius-card: 0.5rem;
+  --font-sans:
+    Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial,
+    sans-serif;
+  --radius-card: 0.625rem;
+
+  /* One restrained, navy-tinted elevation scale used by every card. */
+  --shadow-sm: 0 1px 2px 0 rgb(23 43 58 / 0.06), 0 1px 3px 0 rgb(23 43 58 / 0.04);
+  --shadow-md: 0 2px 4px -1px rgb(23 43 58 / 0.08), 0 4px 10px -2px rgb(23 43 58 / 0.08);
 }
 
 @layer base {
@@ -41,6 +51,10 @@
     color: var(--color-ink);
     background-color: var(--color-canvas);
     font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   :focus-visible {
@@ -132,4 +146,25 @@
     width: 100%;
     opacity: 0.6;
   }
+}
+
+/* Recharts: one tooltip and axis treatment for every chart (matches card surfaces). */
+.recharts-default-tooltip {
+  border: 1px solid var(--color-line) !important;
+  border-radius: 0.5rem !important;
+  background: var(--color-surface) !important;
+  box-shadow: var(--shadow-md);
+  padding: 0.5rem 0.75rem !important;
+  font-size: 0.8125rem;
+  color: var(--color-ink);
+}
+
+.recharts-tooltip-label {
+  margin-bottom: 0.25rem !important;
+  font-weight: 600;
+}
+
+.recharts-cartesian-axis-line,
+.recharts-cartesian-axis-tick-line {
+  stroke: var(--color-line-strong);
 }

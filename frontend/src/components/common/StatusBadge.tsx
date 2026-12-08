@@ -25,7 +25,7 @@ interface StatusBadgeProps {
 export function StatusBadge({ tone, label }: StatusBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-sm font-medium ${toneClasses[tone]}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-[0.8125rem] leading-5 font-medium ${toneClasses[tone]}`}
     >
       <span aria-hidden="true" className="text-xs leading-none">
         {toneSymbol[tone]}
