@@ -3,18 +3,18 @@
 Maintained by the lead. "Verified" means the command or check below actually ran on `main`;
 anything else is marked as not done. Business date for all demo data: 2026-12-07 (fixed).
 
-_Last updated: 2026-12-08, after the upgrade plan U0–U11 (commit `293c757` and the docs commit after it)._
+_Last updated: 2026-12-08, after the visual refinement, the three-region seed (D-060) and hosting files (D-061)._
 
 ## Evidence on `main`
 
 | Check | Command (from) | Result |
 |---|---|---|
-| Backend tests | `.venv/Scripts/python -m pytest -q` (`backend/`) | 489 passed (6 min 12 s; real PostgreSQL 17); backend unchanged since this run |
+| Backend tests | `.venv/Scripts/python -m pytest -q` (`backend/`) | 493 passed (11 min 42 s; real PostgreSQL 17; 15-facility seed) |
 | Backend lint / format / types | `ruff check .` · `ruff format --check .` · `mypy app` | All checks passed · 137 files formatted · no issues in 98 source files |
 | Frontend types / lint / format | `npm run typecheck` · `npm run lint` · `npm run format:check` (`frontend/`) | clean |
-| Frontend unit/component tests | `npx vitest run` | 18 files, 135 tests passed |
+| Frontend unit/component tests | `npx vitest run` | 18 files, 137 tests passed |
 | Frontend build | `npm run build` | succeeds; initial JS 870 kB (was 1,064 kB before route splitting); three.js only in the lazy Digital Twin chunk |
-| E2E + axe + layout | `npm run test:e2e` (Playwright, Microsoft Edge) | 26 passed in 7.0 min: golden flow, Crisis Lab run, Copilot question; axe WCAG 2.1 A/AA on 17 pages (no serious/critical); no page-level horizontal overflow on 24 routes at 6 viewports |
+| E2E + axe + layout | `npm run test:e2e` (Playwright, Microsoft Edge) | 26 passed in 12.9 min on the 15-facility seed: golden flow, Crisis Lab run, Copilot question; axe WCAG 2.1 A/AA on 17 pages (no serious/critical); no page-level horizontal overflow on 24 routes at 6 viewports |
 | Repository checks | `bash scripts/verify_submission.sh` | 2.28 MB tracked (< 10 MB), no file > 500 KB, no forbidden paths, no secret patterns, local and remote heads `main` only |
 | Browser checks | built-in browser against the live API | Overview filters/KPIs/trend, Procurement Breakdown drawer, Inventory left drawer, Approvals tabs, Digital Twin 3D canvas, seeded transfer detail, lazy route navigation |
 
