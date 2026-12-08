@@ -38,7 +38,7 @@ Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.
 | Format check | `npm run format:check` (Prettier) |
 | Unit/component tests | `npm run test` (Vitest, single run) |
 | Build | `npm run build` |
-| E2E (M11, needs backend + seeded DB) | `npm run e2e` (Playwright) |
+| E2E + axe + layout (needs API on :8000, Vite on :5173, seeded DB; uses installed Microsoft Edge) | `npm run test:e2e` (Playwright; resets demo data before/after the golden flow) |
 
 ## 2. Required edge-case matrix (master prompt §12 + plan §15)
 
@@ -66,9 +66,9 @@ Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.
 | 20 | Invalid state transitions; repeated transition | T1, PW1 | `tests/integration/test_transfer_workflow.py` |
 | 21 | Approval creates reservations exactly once; reject/cancel releases | T3–T5, T8 | `test_transfer_workflow.py` |
 | 22 | Unauthorised approval; self-approval; facility scope | §2 matrix, T3 | `tests/integration/test_permissions.py` |
-| 23 | Concurrent approvals cannot over-allocate (real PostgreSQL, two sessions) | T3, T8 | `tests/integration/test_concurrency.py` |
+| 23 | Concurrent approvals cannot over-allocate (real PostgreSQL, two sessions) | T3, T8 | `tests/integration/test_workflow_concurrency.py` |
 | 24 | Dispatch/receipt update ledger exactly once; batch identity preserved | T6, T7, I1, I2 | `test_transfer_workflow.py` |
-| 25 | Scenario deterministic + live inventory unchanged | SC6 | `test_scenario.py`, `tests/integration/test_simulations.py` |
+| 25 | Scenario deterministic + live inventory unchanged | SC6 | `test_scenario.py`, `tests/integration/test_api_simulations.py` |
 | 26 | Missing LLM key → fallback mode, app works | Plan §12.4 | `tests/integration/test_assistant.py` |
 | 27 | Assistant cannot call a non-allowlisted/mutating tool; prompt injection | Plan §12 | `test_assistant.py` |
 | 28 | Seed reconciles: on_hand = Σ movements, reserved = Σ active reservations | I2, T8 | `tests/integration/test_seed_scenarios.py`, `tests/unit/test_seed_builder.py` |
@@ -79,8 +79,17 @@ Status codes and schemas for every mounted route; no credentials needed for any 
 ## 4. Frontend tests (M3+)
 Loading/empty/error/stale/success states per data page; filters change query params and fetched results; tables render backend values verbatim; forms show associated validation errors; consequential actions require confirmation; assistant shows evidence and provider-unavailable fallback; scenario page shows "simulation only" label; 3D fallback without WebGL; keyboard navigation and accessible names.
 
-## 5. E2E (Playwright, M11)
-1. Open `/` → Overview loads directly (no login) → critical forecast → recommendation. 2. Redistribution → compare candidates → create proposal. 3. Review → simulated approve (Demo Operator) → reservation + audit visible. 4. Dispatch + receive (simulated) → donor/recipient inventory updated. 5. Demand-surge scenario → comparison → live inventory unchanged. 6. Recall batch → removed from usable/transferable views.
+## 5. E2E (Playwright, M11) — implemented in `frontend/e2e/`
+Planned scenarios and where they are covered:
+1. `/` opens Overview directly (no login) → critical forecast → forecast detail — `golden-flow.spec.ts`.
+2. Redistribution options from the forecast → create transfer proposal — `golden-flow.spec.ts`.
+3. Simulated approve → reservation + audit — `golden-flow.spec.ts` (audit rows asserted on Audit Trail).
+4. Dispatch + receive (simulated) → status received — `golden-flow.spec.ts`; ledger effects are asserted in `tests/integration/test_transfer_workflow.py`.
+5. Demand-surge scenario on an isolated snapshot → scenario detail — `golden-flow.spec.ts`; "live inventory unchanged" is asserted in `tests/integration/test_api_simulations.py`, not in E2E.
+6. Recall batch → removed from usable/transferable views — integration tests only (`tests/integration/test_api_m7.py`, `test_api_m6.py`); not in E2E.
+Also: Copilot answers with an honest mode label (rule-based or AI) — `golden-flow.spec.ts`;
+axe WCAG 2.1 A/AA scan of all 17 pages, failing on serious/critical — `accessibility.spec.ts`;
+no page-level horizontal overflow on 24 routes at 1920×1080, 1600×900, 1366×768, 1024×768, 768×1024, 390×844 — `layout.spec.ts`.
 
 ## 6. Milestone quality gate
 Backend tests, frontend tests, typecheck, lint/format pass; app starts with documented commands; no hard-coded operational metrics; no unhandled console errors; no secrets; size check passes (final release).

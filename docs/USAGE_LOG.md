@@ -67,3 +67,13 @@ Next action:
 - Tests run on `main` after both merges: backend 339 passed, ruff/format/mypy clean; frontend typecheck, lint, format:check, 47 tests, build all pass; browser smoke test of /, /overview, /forecasts, forecast detail, /expiry against the live API
 - Parallelism worth it? Yes: disjoint backend/frontend files, zero merge conflicts; the lead did docs cleanup while workers ran
 - Next action: M6 UI (redistribution options + procurement recommendations pages), then M7 simulated approvals with the demo guard
+
+### 2026-12-08 — Upgrade plan U0–U11 (existing website upgrade)
+- Model(s): lead Opus 5.5 (session model); Worker A (Overview U2), backend D-058 worker and Worker B (U3–U8) as Sonnet subagents in isolated worktrees, integrated by cherry-pick one at a time.
+- Active sessions: up to 3 (lead + 2 workers) at once.
+- Usage: Worker B ~172k tokens / 86 tool calls / ~25 min (subagent report). Worker A and the D-058 worker figures were not carried into this log.
+- Files integrated: U0–U1 shell/sidebar/shared components (`02b77cd`); U9–U10 (`b5ab5a0`); U2 Overview (`4c2973f`); D-058 API (`ce7d6a6`); U3–U8 pages (`b540f1c`…`4c32161`).
+- Lead work on `main`: route-level lazy loading (`4f1a23a`); Procurement 1366 px gate + Crisis Lab 390 px overflow (`8649084`); axe label-in-name and focusable scroll widgets (`0b8b04b`); E2E golden flow + axe (`ef737ae`); D-059 seeded transfer detail crash (`6120a13`); in-shell route error boundary + six-viewport layout spec (`293c757`).
+- Tests run on `main`: backend 489 passed, ruff/format/mypy clean; frontend typecheck, lint, format:check, 135 tests, build; Playwright E2E (see `PROJECT_STATE.md`); `verify_submission.sh` all PASS.
+- Parallelism worth it? Yes: Worker B's page files were disjoint from the lead's shared components; zero cherry-pick conflicts. Worker B could not open a browser, so layout acceptance was verified by the lead afterwards (it found the Procurement 1366 px gap).
+- Next action: user reviews and pushes `main`.

@@ -13,13 +13,13 @@ Model/effort per `docs/MODEL_USAGE_PLAYBOOK.md`. Default: lead + at most one wor
 | M3 | Read APIs + no-login app shell, facilities, inventory pages (auth removed by D-044) | Lead (API) + Worker B (UI) | done | M2 | UI values from API; filters/pagination; opens without login; keyboard/responsive | — |
 | M4 | Demand + projection + stockout forecast | Worker A (algorithms) → Lead (API) → Worker B (UI) | done (API + Stockout Forecasts list/detail UI) | M1 (algorithms), M3 (API/UI) | F/§6/S rules tested; no invalid dates; inbound dated; proposed not counted | — |
 | M5 | Expiry / FEFO + dashboard summary (+ batch status change in M7) | Worker A → Lead → Worker B | done for read side (Expiry + Overview UI); batch status change moves to M7 | M4 | No double counting; ineligible never transferable; residual-based risk | — |
-| M6 | Redistribution + strategies baseline + procurement | backend-worker → Lead → frontend-worker | in_progress (read engines + `/redistribution/options`, `/redistribution/recipient-options`, `/procurement/recommendations` done; optimise + UI next) | M4, M5 | R/ST/PR rules tested; donor never below protected; late ≠ preventive | — |
-| M7 | Transfer + procurement workflow, approvals, audit | Lead (High) | planned | M6 | Transactions + row locks; concurrency test on Postgres; audit per transition | — |
-| M8 | Network overview + Digital Twin (2D first, lazy 3D) | Lead (API) + Worker C (UI) | planned | M7 | Nodes/routes from API; WebGL fallback; assets within budget | 3D deps need lead approval |
-| M9 | Crisis simulator | Worker A (engine) + Lead (API) + Worker C (UI) | planned | M6, M8 | Deterministic; live tables unchanged; conversion revalidates | — |
-| M10 | AI Copilot + deterministic fallback | Lead (single session) | planned | M6–M9 stable | Allowlisted tools; no mutation; works without key | Provider choice (Q-2) |
-| M11 | Hardening: E2E, a11y, security review | Lead + read-only reviewer | planned | M10 | All P0 flows E2E; no critical findings open | — |
-| M12 | Submission freeze | Lead | planned | M11 | Remote has only `main`; < 10 MB; clean clone works | GitHub repo (Q-1) |
+| M6 | Redistribution + strategies baseline + procurement | backend-worker → Lead → frontend-worker | done (engines, `/redistribution/optimise`, Redistribution + Procurement UI) | M4, M5 | R/ST/PR rules tested; donor never below protected; late ≠ preventive | — |
+| M7 | Transfer + procurement workflow, approvals, audit | Lead (High) | done (workflow, reservations, audit, demo reset; concurrency test on PostgreSQL) | M6 | Transactions + row locks; concurrency test on Postgres; audit per transition | — |
+| M8 | Network overview + Digital Twin (2D first, lazy 3D) | Lead (API) + Worker C (UI) | done (network API, lazy 3D twin + 2D fallback; D-051 deps) | M7 | Nodes/routes from API; WebGL fallback; assets within budget | 3D deps need lead approval |
+| M9 | Crisis simulator | Worker A (engine) + Lead (API) + Worker C (UI) | done (isolated snapshots; live-ledger fingerprint tests) | M6, M8 | Deterministic; live tables unchanged; conversion revalidates | — |
+| M10 | AI Copilot + deterministic fallback | Lead (single session) | done (D-056/D-057; rule-based fallback without a key) | M6–M9 stable | Allowlisted tools; no mutation; works without key | Provider choice (Q-2) |
+| M11 | Hardening: E2E, a11y, security review | Lead + read-only reviewer | done for E2E golden flow, axe scan and six-viewport layout gate; separate security review not run | M10 | All P0 flows E2E; no critical findings open | — |
+| M12 | Submission freeze | Lead | in_progress (remote has only `main`, 2.28 MB tracked; pushing is the user's step) | M11 | Remote has only `main`; < 10 MB; clean clone works | GitHub repo (Q-1) |
 
 ## Wave 1 tickets (start after M1 is committed)
 
