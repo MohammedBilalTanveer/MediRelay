@@ -12,6 +12,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import __version__
 from app.algorithms.types import Policy
 from app.api import health
+from app.api.rate_limit import (
+    PUBLIC_MUTATION_LIMIT,
+    PUBLIC_MUTATION_WINDOW_SECONDS,
+    PublicMutationRateLimitMiddleware,
+    SlidingWindowRateLimiter,
+)
 from app.api.v1 import api_router
 from app.core.clock import Clock, build_clock
 from app.core.config import Settings, get_settings
@@ -50,6 +56,10 @@ def create_app(
     app.state.database = database
     app.state.clock = clock or build_clock(settings)
     app.state.policy = policy or DEFAULT_POLICY
+    app.state.public_mutation_rate_limiter = SlidingWindowRateLimiter(
+        max_requests=PUBLIC_MUTATION_LIMIT,
+        window_seconds=PUBLIC_MUTATION_WINDOW_SECONDS,
+    )
 
     # Middleware order: last added runs first.
     app.add_middleware(
@@ -57,7 +67,11 @@ def create_app(
         allow_origins=settings.cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Content-Type"],
+    )
+    app.add_middleware(
+        PublicMutationRateLimitMiddleware,
+        limiter=app.state.public_mutation_rate_limiter,
     )
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_body_bytes)
     app.add_middleware(SecurityHeadersMiddleware)

@@ -97,7 +97,6 @@ function KpiCard({ card }: { card: CardSpec }) {
 
 export function KpiGrid({ kpis, filters }: { kpis: DashboardKpis; filters: OverviewFilterState }) {
   const windowText = `Last ${kpis.window_days} days`;
-  const pending = kpis.pending_transfer_approvals + kpis.pending_procurement_approvals;
   const cards: CardSpec[] = [
     {
       key: 'critical',
@@ -129,7 +128,7 @@ export function KpiGrid({ kpis, filters }: { kpis: DashboardKpis; filters: Overv
     {
       key: 'pending',
       label: 'Pending Approvals',
-      value: pending,
+      value: kpis.pending_approvals,
       sub: `${kpis.pending_transfer_approvals} transfers · ${kpis.pending_procurement_approvals} procurement`,
       to: kpiLinks.pending(filters),
       icon: ClipboardCheck,

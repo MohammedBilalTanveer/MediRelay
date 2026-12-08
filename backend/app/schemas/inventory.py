@@ -98,5 +98,6 @@ class Movement(ApiModel):
 
 
 class BatchDetail(BatchRow):
+    fefo_position: int | None
     reservations: list[Reservation]
     movements: list[Movement]

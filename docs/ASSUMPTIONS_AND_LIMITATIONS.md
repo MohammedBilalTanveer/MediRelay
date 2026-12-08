@@ -6,7 +6,7 @@
 - Synthetic coordinates are labelled simulated; the Digital Twin is a schematic network, not a geographic map.
 
 ## Modelling assumptions
-- Demand forecast is a transparent flat baseline (weighted 30/7-day observed means). No seasonality, trend or outbreak modelling. Weights are policy defaults pending backtesting (P1).
+- Demand forecast is a transparent flat baseline (weighted 30/7-day observed means). No seasonality, trend or outbreak modelling. The Forecast Accuracy page compares this policy-default weighting with 30-day-only and 7-day-only baselines using rolling-origin backtests on synthetic history; this does not train a model or calibrate weights against external clinical evidence.
 - Missing consumption days are excluded, not treated as zero; imputed days are excluded by default.
 - Supplier shipments in this dataset carry no batch/expiry details; inbound with unknown expiry is assumed to outlast the projection horizon and is consumed after known-expiry stock. It is never transfer-eligible.
 - Transport times are synthetic route attributes in whole days plus a 1-day handling policy. No real routing, traffic or vehicle capacity.
@@ -17,7 +17,7 @@
 
 ## Product limitations
 - Prototype decision support only — not an EMR, clinical decision system, ERP or live dispatch system. Dispatch, receipt and ordering are **simulated** state changes.
-- No login (D-044): anyone who can reach the app can read the synthetic data and, in `APP_MODE=demo`, perform simulated actions. Approvals are simulated operator actions labelled `Demo Operator — simulated`, not verified identity authorisations. This is acceptable only because every record is synthetic; it is not a model for a real deployment. In-memory rate limiting resets on restart.
+- No login (D-044): anyone who can reach the app can read the synthetic data and, in `APP_MODE=demo`, perform simulated actions. Approvals are simulated operator actions labelled `Demo Operator — simulated`, not verified identity authorisations. All public API write/compute POSTs share an in-process per-client limit of 20 requests per 300 seconds, but the limit resets on restart and is not shared across instances. These controls are only a modest abuse safeguard for a synthetic demo, not a production security boundary or a model for real hospital deployment.
 - No claim of healthcare regulatory compliance, WCAG certification or production readiness.
 - No forecast accuracy figure is claimed unless produced by the P1 backtesting module, and then only for the synthetic dataset.
 - The AI Copilot (M10) is optional; when no provider key is configured the deterministic fallback is used and labelled.

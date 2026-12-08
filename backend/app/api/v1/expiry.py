@@ -7,7 +7,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.algorithms.enums import AlgorithmVersion, ExpiryAssessmentStatus, ExpiryRiskLevel
+from app.algorithms.enums import (
+    AlgorithmVersion,
+    DataQualityStatus,
+    ExpiryAssessmentStatus,
+    ExpiryRiskLevel,
+)
 from app.algorithms.expiry import ALLOWED_WINDOWS
 from app.api.deps import ClockDep, DbSession, PolicyDep
 from app.api.pagination import PageDep
@@ -31,6 +36,7 @@ def list_expiry_risks(
     window_days: Annotated[int, Query(ge=1, le=365)] = 90,
     risk_level: ExpiryRiskLevel | None = None,
     assessment_status: ExpiryAssessmentStatus | None = None,
+    data_quality_status: DataQualityStatus | None = None,
 ) -> ExpiryRiskPage:
     """Listed batches (E1), riskiest first: high, medium, expired, low, unknown, blocked."""
     if window_days not in ALLOWED_WINDOWS:
@@ -55,6 +61,8 @@ def list_expiry_risks(
         rows = [r for r in rows if r.risk_level is risk_level]
     if assessment_status is not None:
         rows = [r for r in rows if r.assessment_status is assessment_status]
+    if data_quality_status is not None:
+        rows = [r for r in rows if r.data_quality_status is data_quality_status]
     return ExpiryRiskPage(
         items=rows[paging.offset : paging.offset + paging.page_size],
         total=len(rows),

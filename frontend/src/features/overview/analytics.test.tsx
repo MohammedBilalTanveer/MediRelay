@@ -80,6 +80,7 @@ const EXPIRY: ExpiryRiskRow = {
   projected_residual_at_expiry: 322,
   assessment_status: 'assessed',
   risk_level: 'high',
+  data_quality_status: 'sufficient',
   reason_codes: [],
 };
 const SUMMARY: DashboardSummary = {
@@ -91,6 +92,7 @@ const SUMMARY: DashboardSummary = {
     expiry_at_risk_batches: 4,
     pending_transfer_approvals: 1,
     pending_procurement_approvals: 2,
+    pending_approvals: 3,
     transfers_in_transit: 5,
     window_days: 30,
     approved_transfers_in_window: 2,
@@ -306,7 +308,9 @@ describe('OverviewPage', () => {
     expect(href(/High-Risk Pairs/)).toBe('/forecasts?risk_level=high');
     expect(href(/Expiry Batches at Risk/)).toBe('/expiry');
     expect(screen.getByText('Batches, not units')).toBeInTheDocument();
-    expect(href(/^Pending Approvals/)).toBe('/transfers?status=proposed');
+    const pending = screen.getByRole('link', { name: /^Pending Approvals/ });
+    expect(pending).toHaveAttribute('href', '/transfers?status=proposed');
+    expect(within(pending).getByText('3')).toBeInTheDocument();
     expect(href(/Approved Transfers/)).toBe('/transfers');
     expect(href(/In Transit/)).toBe('/transfers?status=dispatched_simulated');
     expect(href(/Demand Anomalies/)).toBe('/anomalies');
@@ -513,13 +517,19 @@ describe('OverviewPage', () => {
 });
 
 describe('StockoutForecastsPage', () => {
-  it('puts the chosen risk level into the request', async () => {
+  it('puts risk and demand data-quality filters into the request', async () => {
     const fetchMock = stubApi();
     renderWithProviders(<StockoutForecastsPage />);
     await screen.findByRole('table', { name: 'Stockout forecasts' });
     await userEvent.selectOptions(screen.getByLabelText('Risk level'), 'critical');
+    await userEvent.selectOptions(screen.getByLabelText('Demand data quality'), 'insufficient');
     await waitFor(() =>
-      expect(urls(fetchMock).some((u) => u.includes('risk_level=critical'))).toBe(true),
+      expect(
+        urls(fetchMock).some(
+          (u) =>
+            u.includes('risk_level=critical') && u.includes('data_quality_status=insufficient'),
+        ),
+      ).toBe(true),
     );
   });
 });
@@ -573,7 +583,7 @@ describe('StockoutDetailPage', () => {
 });
 
 describe('ExpiryPage', () => {
-  it('requests the selected window', async () => {
+  it('requests the selected window and demand data-quality filter', async () => {
     const fetchMock = stubApi();
     renderWithProviders(<ExpiryPage />);
     await screen.findByRole('link', { name: 'LOT-777' });
@@ -581,6 +591,14 @@ describe('ExpiryPage', () => {
     await userEvent.selectOptions(screen.getByLabelText('Expiry window'), '30');
     await waitFor(() =>
       expect(urls(fetchMock).some((u) => u.includes('window_days=30'))).toBe(true),
+    );
+    await userEvent.selectOptions(screen.getByLabelText('Demand data quality'), 'insufficient');
+    await waitFor(() =>
+      expect(
+        urls(fetchMock).some(
+          (u) => u.includes('window_days=30') && u.includes('data_quality_status=insufficient'),
+        ),
+      ).toBe(true),
     );
   });
 });

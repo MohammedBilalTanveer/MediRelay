@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from fastapi import status as http_status
 from sqlalchemy import select
 
@@ -15,7 +16,7 @@ from app.algorithms.enums import (
 )
 from app.api.deps import ClockDep, DbSession, DemoActions, PolicyDep
 from app.api.pagination import PageDep, count_rows
-from app.models import ProcurementProposal
+from app.models import Facility, ProcurementProposal
 from app.schemas.procurement import ProcurementRecommendationPage
 from app.schemas.refs import Page
 from app.schemas.workflow import (
@@ -43,10 +44,21 @@ def list_recommendations(
     facility_id: uuid.UUID | None = None,
     medicine_id: uuid.UUID | None = None,
     recommendation_status: ProcurementRecommendationStatus | None = None,
+    supplier: Annotated[str | None, Query(max_length=100)] = None,
+    region: Annotated[str | None, Query(max_length=80)] = None,
+    search: Annotated[str | None, Query(max_length=100)] = None,
 ) -> ProcurementRecommendationPage:
     """Every (facility, medicine) pair in scope; orders first, soonest projected stockout first."""
     as_of = clock.today()
     facilities, medicines = load_refs(session)
+    region_by_facility = (
+        {
+            facility_id: region
+            for facility_id, region in session.execute(select(Facility.id, Facility.region))
+        }
+        if region or search
+        else {}
+    )
     rows, warnings = procurement_rows(
         session,
         as_of,
@@ -56,6 +68,10 @@ def list_recommendations(
         facility_ids=[facility_id] if facility_id else None,
         medicine_ids=[medicine_id] if medicine_id else None,
         recommendation_status=recommendation_status,
+        supplier=supplier,
+        region=region,
+        search=search,
+        facility_regions=region_by_facility,
     )
     return ProcurementRecommendationPage(
         items=rows[paging.offset : paging.offset + paging.page_size],

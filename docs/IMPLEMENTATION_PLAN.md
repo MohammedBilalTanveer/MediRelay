@@ -1,4 +1,4 @@
-# MediRelay Sentinel — No-Login Implementation & Parallel Execution Plan (v4)
+# MediRelay Sentinel — Historical No-Login Product Specification (v4)
 
 **Document type:** Product, architecture, engineering, implementation and submission specification  
 **Project:** PromptWars × TCU — The Last-Mile Healthcare Crisis  
@@ -6,15 +6,21 @@
 **Backend:** Python + FastAPI  
 **Database:** PostgreSQL  
 **Primary persona:** Regional Healthcare Supply Coordinator  
-**Status:** Authoritative v4 specification — supersedes all v1, v2 and v3 implementation plans and prompts
+**Status:** Historical product/domain reference. The active execution tracker is
+[`IMPLEMENTATION_PLAN_FINAL.md`](./IMPLEMENTATION_PLAN_FINAL.md); frozen rules/contracts remain in
+`DOMAIN_RULES.md`, `API_CONTRACT.md`, and `DECISIONS.md`.
 **Refactored:** 7 December 2026 — no-login direct-entry demo, current-progress-aware execution, accelerated parallel sessions and credit-aware model allocation
 **Primary Claude workflow:** Sonnet-first, three-session short bursts, Opus-gated, ownership-controlled and test-evidence driven
 
 ---
 
-## 0. How to use this document
+## 0. Historical context and current authority
 
-> **Version rule:** Use this v4 document and its companion v4 prompts only. This version explicitly removes all login, account, password, JWT, user-role and RBAC functionality. The application opens directly into the operational dashboard, like the FactoryVerse demo experience. The earlier recommendation to use Opus continuously is superseded: Sonnet is the default implementation model; Opus is reserved for targeted escalation/review.
+> This document preserves the v4 product specification and decisions for historical context. Its
+> milestone and parallel-execution instructions are not current work instructions. Use
+> `IMPLEMENTATION_PLAN_FINAL.md` for current status and execution order, and the domain/API
+> contracts and decisions log for current business rules. The no-login and synthetic-data product
+> boundaries remain in force.
 
 This document supersedes the previous no-login v3 plan. It explicitly incorporates the work already reported as complete and starts from the current M3 cleanup/review stage. This document is intentionally detailed. It is designed to be placed in the project repository and used by Claude Code as the authoritative implementation specification.
 

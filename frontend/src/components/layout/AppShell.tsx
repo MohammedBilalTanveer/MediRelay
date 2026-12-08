@@ -4,7 +4,6 @@ import { NavLink, Outlet, useLocation, useNavigation } from 'react-router';
 
 import { useMeta } from '../../lib/api/system';
 import { formatDate } from '../../lib/format';
-import type { DashboardKpis } from '../../types/api';
 import { ResetDemoControl } from './ResetDemoControl';
 import { useDashboardSummary } from '../../lib/api/analytics';
 import { activeNavItem, NAV_GROUPS, NAV_ITEMS, UTILITY_NAV_ITEM, type NavItem } from './navItems';
@@ -103,10 +102,7 @@ export function AppShell() {
   }, [drawerOpen]);
 
   const active = activeNavItem(NAV_ITEMS, location.pathname);
-  const kpis = summary.data?.kpis as DashboardKpis | undefined;
-  const pendingApprovals = kpis
-    ? kpis.pending_transfer_approvals + kpis.pending_procurement_approvals
-    : undefined;
+  const pendingApprovals = summary.data?.kpis?.pending_approvals;
   const pageTitle = active?.label ?? 'MediRelay Sentinel';
   useEffect(() => {
     document.title =

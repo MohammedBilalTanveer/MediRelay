@@ -10,7 +10,7 @@ from fastapi import APIRouter, Query
 from sqlalchemy import Select, UnaryExpression, or_, select
 
 from app.algorithms.enums import BatchStatus, MovementType, ReservationStatus
-from app.algorithms.inventory import is_expired, is_usable
+from app.algorithms.inventory import is_expired, is_usable, usable_lots
 from app.algorithms.types import BatchState
 from app.api.deps import ClockDep, DbSession, DemoActions, PolicyDep
 from app.api.pagination import PageDep, count_rows
@@ -45,15 +45,7 @@ _SORTS: dict[str, tuple[UnaryExpression[Any], UnaryExpression[Any]]] = {
 
 
 def _row(b: InventoryBatch, f: Facility, m: Medicine, as_of: date) -> BatchRow:
-    state = BatchState(
-        batch_id=str(b.id),
-        batch_number=b.batch_number,
-        expires_on=b.expires_on,
-        on_hand=b.on_hand_quantity,
-        reserved=b.reserved_quantity,
-        status=BatchStatus(b.status),
-        manufactured_on=b.manufactured_on,
-    )
+    state = _batch_state(b)
     return BatchRow(
         id=b.id,
         facility=facility_ref(f),
@@ -70,6 +62,18 @@ def _row(b: InventoryBatch, f: Facility, m: Medicine, as_of: date) -> BatchRow:
         is_expired=is_expired(b.expires_on, as_of),
         storage_condition_status=b.storage_condition_status,
         source_reference=b.source_reference,
+    )
+
+
+def _batch_state(b: InventoryBatch) -> BatchState:
+    return BatchState(
+        batch_id=str(b.id),
+        batch_number=b.batch_number,
+        expires_on=b.expires_on,
+        on_hand=b.on_hand_quantity,
+        reserved=b.reserved_quantity,
+        status=BatchStatus(b.status),
+        manufactured_on=b.manufactured_on,
     )
 
 
@@ -130,6 +134,26 @@ def get_batch(batch_id: uuid.UUID, session: DbSession, clock: ClockDep) -> Batch
     if found is None:
         raise NotFoundError("Batch not found.")
     batch, facility, medicine = found
+    as_of = clock.today()
+    peer_batches = session.scalars(
+        select(InventoryBatch)
+        .where(
+            InventoryBatch.facility_id == batch.facility_id,
+            InventoryBatch.medicine_id == batch.medicine_id,
+        )
+        .order_by(InventoryBatch.expires_on, InventoryBatch.id)
+    )
+    fefo_lot_ids = [
+        lot.lot_key for lot in usable_lots([_batch_state(peer) for peer in peer_batches], as_of)
+    ]
+    fefo_position = next(
+        (
+            position
+            for position, lot_id in enumerate(fefo_lot_ids, start=1)
+            if lot_id == str(batch.id)
+        ),
+        None,
+    )
 
     reservations = [
         Reservation(
@@ -167,7 +191,8 @@ def get_batch(batch_id: uuid.UUID, session: DbSession, clock: ClockDep) -> Batch
         )
     ]
     return BatchDetail(
-        **_row(batch, facility, medicine, clock.today()).model_dump(),
+        **_row(batch, facility, medicine, as_of).model_dump(),
+        fefo_position=fefo_position,
         reservations=reservations,
         movements=movements,
     )

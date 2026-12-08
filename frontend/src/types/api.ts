@@ -310,6 +310,7 @@ export interface Movement {
 }
 
 export interface BatchDetail extends BatchRow {
+  fefo_position: number | null;
   reservations: Reservation[];
   movements: Movement[];
 }
@@ -431,6 +432,7 @@ export interface ExpiryRiskRow {
   projected_residual_at_expiry: number | null;
   assessment_status: ExpiryAssessmentStatus;
   risk_level: ExpiryRiskLevel | null;
+  data_quality_status: DataQualityStatus;
   reason_codes: string[];
 }
 
@@ -454,6 +456,7 @@ export interface DashboardKpis {
   expiry_at_risk_batches: number;
   pending_transfer_approvals: number;
   pending_procurement_approvals: number;
+  pending_approvals: number;
   transfers_in_transit: number;
   /** D-058 additive fields (window from the `window_days` query param). */
   window_days: number;

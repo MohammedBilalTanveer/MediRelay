@@ -197,6 +197,11 @@ export function BatchDetailPage() {
               label={b.is_expired ? 'Expired' : b.is_usable ? 'Usable' : 'Not usable'}
             />
           </Fact>
+          <Fact label="FEFO position">
+            {b.fefo_position === null
+              ? 'Not in usable FEFO sequence'
+              : `Position ${b.fefo_position}`}
+          </Fact>
           <Fact label="Expiry">
             {formatDate(b.expires_on)}
             <span className="tabular block text-xs font-normal text-ink-muted">

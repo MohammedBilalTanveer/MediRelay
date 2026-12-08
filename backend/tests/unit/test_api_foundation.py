@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from app.api.deps import DemoActions
+from app.api.rate_limit import PUBLIC_MUTATION_LIMIT, SlidingWindowRateLimiter
 from app.core.config import Settings
 from app.core.errors import ConflictError
 from app.main import create_app
@@ -180,6 +181,19 @@ def test_cors_allows_only_configured_origin(client: TestClient) -> None:
     assert "access-control-allow-origin" not in denied.headers
 
 
+def test_cors_does_not_allow_unused_authorization_header(client: TestClient) -> None:
+    response = client.options(
+        "/api/v1/meta",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+    assert response.status_code == 400
+    assert "authorization" not in response.headers.get("access-control-allow-headers", "").lower()
+
+
 def test_security_headers_present(client: TestClient) -> None:
     headers = client.get("/health").headers
     assert headers["x-content-type-options"] == "nosniff"
@@ -208,3 +222,51 @@ def test_demo_guard_blocks_mutations_outside_demo_mode(
         assert response.status_code == expected
         if expected == 403:
             assert response.json()["error"]["code"] == "DEMO_ACTIONS_DISABLED"
+
+
+def test_public_api_mutation_budget_is_shared_across_routes(
+    make_settings: Callable[..., Settings],
+) -> None:
+    app = _app(make_settings())
+
+    @app.get("/api/v1/__test/read")
+    def read() -> dict[str, bool]:
+        return {"ok": True}
+
+    @app.post("/api/v1/__test/mutate")
+    def mutate() -> dict[str, bool]:
+        return {"ok": True}
+
+    @app.post("/api/v1/__test/alternate-mutation")
+    def alternate_mutation() -> dict[str, bool]:
+        return {"ok": True}
+
+    client = TestClient(app)
+    for _ in range(PUBLIC_MUTATION_LIMIT + 1):
+        assert client.get("/api/v1/__test/read").status_code == 200
+
+    for _ in range(PUBLIC_MUTATION_LIMIT):
+        assert client.post("/api/v1/__test/mutate").status_code == 200
+
+    limited = client.post("/api/v1/__test/alternate-mutation")
+    assert limited.status_code == 429
+    assert limited.headers["retry-after"] == "300"
+    assert limited.json()["error"]["code"] == "RATE_LIMITED"
+    assert limited.json()["error"]["details"] == {
+        "limit": PUBLIC_MUTATION_LIMIT,
+        "window_seconds": 300,
+    }
+
+
+def test_rate_limiter_reaps_expired_client_keys() -> None:
+    now = [0.0]
+    limiter = SlidingWindowRateLimiter(
+        max_requests=1,
+        window_seconds=10,
+        time_fn=lambda: now[0],
+    )
+
+    assert limiter.allow("one-off-client")
+    now[0] = 11.0
+    assert limiter.allow("new-client")
+    assert "one-off-client" not in limiter._hits

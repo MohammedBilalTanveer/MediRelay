@@ -107,6 +107,8 @@ def dashboard_summary(
             ProcurementProposal.facility_id.in_(scope),
         )
     )
+    pending_transfer_count = transfers(TransferStatus.PROPOSED)
+    pending_procurement_count = int(pending_procurement or 0)
     # D-058 window KPIs: [window_start, as_of]; same scope as every other KPI.
     window_start = as_of - timedelta(days=window_days - 1)
     review_cutoff = datetime.combine(window_start, time.min, tzinfo=UTC)
@@ -153,8 +155,9 @@ def dashboard_summary(
             medicines_tracked=int(medicines_tracked or 0),
             stockout_risk_counts=risk_counts(r.risk_level for r in rows),
             expiry_at_risk_batches=sum(1 for e in expiry if e.risk_level in AT_RISK),
-            pending_transfer_approvals=transfers(TransferStatus.PROPOSED),
-            pending_procurement_approvals=int(pending_procurement or 0),
+            pending_transfer_approvals=pending_transfer_count,
+            pending_procurement_approvals=pending_procurement_count,
+            pending_approvals=pending_transfer_count + pending_procurement_count,
             transfers_in_transit=transfers(TransferStatus.DISPATCHED_SIMULATED),
             window_days=window_days,
             approved_transfers_in_window=int(approved_in_window or 0),

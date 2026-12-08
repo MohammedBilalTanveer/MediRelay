@@ -6,7 +6,12 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from app.algorithms.enums import ActorType, ExpiryAssessmentStatus, ExpiryRiskLevel
+from app.algorithms.enums import (
+    ActorType,
+    DataQualityStatus,
+    ExpiryAssessmentStatus,
+    ExpiryRiskLevel,
+)
 from app.schemas.common import ApiModel
 from app.schemas.forecast import StockoutRiskRow
 from app.schemas.refs import AnalyticsMeta, FacilityRef, MedicineRef, RiskCounts
@@ -27,6 +32,7 @@ class ExpiryRiskRow(ApiModel):
     projected_residual_at_expiry: int | None
     assessment_status: ExpiryAssessmentStatus
     risk_level: ExpiryRiskLevel | None
+    data_quality_status: DataQualityStatus
     reason_codes: list[str]
 
 
@@ -58,6 +64,7 @@ class DashboardKpis(ApiModel):
     expiry_at_risk_batches: int
     pending_transfer_approvals: int
     pending_procurement_approvals: int
+    pending_approvals: int
     transfers_in_transit: int
     # D-058: period-scoped KPIs (upgrade U2)
     window_days: int

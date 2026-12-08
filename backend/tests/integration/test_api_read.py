@@ -143,9 +143,38 @@ def test_batch_detail(client: TestClient, seeded: Database) -> None:
     assert detail.status_code == 200
     body = detail.json()
     assert isinstance(body["reservations"], list)
+    assert body["fefo_position"] is None or body["fefo_position"] >= 1
     assert len(body["movements"]) <= 50
     missing = client.get(f"/api/v1/inventory/batches/{uuid.uuid4()}")
     assert missing.status_code == 404
+
+
+def test_batch_detail_fefo_position_uses_shared_usable_batch_order(
+    client: TestClient, seeded: Database
+) -> None:
+    with seeded.session() as session:
+        target = session.scalar(
+            select(InventoryBatch)
+            .where(InventoryBatch.status == "available", InventoryBatch.expires_on > D)
+            .order_by(InventoryBatch.expires_on, InventoryBatch.id)
+            .limit(1)
+        )
+        assert target is not None
+        excluded = session.scalar(
+            select(InventoryBatch)
+            .where(InventoryBatch.status.in_(("recalled", "quarantined", "damaged", "blocked")))
+            .limit(1)
+        )
+        target_id = target.id
+        excluded_id = excluded.id if excluded else None
+
+    eligible = client.get(f"/api/v1/inventory/batches/{target_id}")
+    assert eligible.status_code == 200
+    assert eligible.json()["fefo_position"] == 1
+    if excluded_id is not None:
+        blocked = client.get(f"/api/v1/inventory/batches/{excluded_id}")
+        assert blocked.status_code == 200
+        assert blocked.json()["fefo_position"] is None
 
 
 # --- no-login boundary ----------------------------------------------------------------------
@@ -183,6 +212,28 @@ def test_stockout_list_is_s6_ordered_and_pinned(client: TestClient) -> None:
     first = rows[0]
     assert (first["facility"]["code"], first["medicine"]["code"]) == ("NV-CHC04", "INS-HUM-100")
     assert first["days_until_stockout"] == 0
+    quality = client.get(
+        "/api/v1/forecasts/stockout",
+        params={"data_quality_status": first["data_quality_status"], "page_size": 1, "page": 2},
+    ).json()
+    assert quality["total"] > 1 and len(quality["items"]) == 1 and quality["page"] == 2
+    assert all(
+        row["data_quality_status"] == first["data_quality_status"] for row in quality["items"]
+    )
+    combined = client.get(
+        "/api/v1/forecasts/stockout",
+        params={
+            "risk_level": first["risk_level"],
+            "data_quality_status": first["data_quality_status"],
+            "page_size": 100,
+        },
+    ).json()
+    assert combined["items"] and all(
+        row["risk_level"] == first["risk_level"]
+        and row["data_quality_status"] == first["data_quality_status"]
+        for row in combined["items"]
+    )
+    assert client.get("/api/v1/forecasts/stockout?data_quality_status=unknown").status_code == 422
     critical = client.get("/api/v1/forecasts/stockout?risk_level=critical").json()
     assert critical["total"] == 15
     assert client.get("/api/v1/forecasts/stockout?horizon_days=3").status_code == 422
@@ -224,6 +275,14 @@ def test_expiry_risks_ordered_and_filtered(client: TestClient) -> None:
     for r in high["items"]:
         assert r["projected_residual_at_expiry"] > 0
         assert r["available_quantity"] == r["on_hand_quantity"] - r["reserved_quantity"]
+    quality_status = body["items"][0]["data_quality_status"]
+    quality = client.get(
+        "/api/v1/expiry/risks",
+        params={"data_quality_status": quality_status, "page_size": 1, "page": 2},
+    ).json()
+    assert quality["total"] > 1 and len(quality["items"]) == 1 and quality["page"] == 2
+    assert quality["items"][0]["data_quality_status"] == quality_status
+    assert client.get("/api/v1/expiry/risks?data_quality_status=unknown").status_code == 422
     narrow_response = client.get("/api/v1/expiry/risks?window_days=7")
     assert narrow_response.status_code == 200, narrow_response.text
     narrow = narrow_response.json()
@@ -236,6 +295,9 @@ def test_dashboard_summary_counts_without_summing_units(client: TestClient) -> N
     kpis = body["kpis"]
     assert kpis["stockout_risk_counts"]["critical"] == 15
     assert sum(kpis["stockout_risk_counts"].values()) == 271
+    assert kpis["pending_approvals"] == (
+        kpis["pending_transfer_approvals"] + kpis["pending_procurement_approvals"]
+    )
     assert kpis["facilities_monitored"] == len(body["facility_health"])
     assert sum(h["risk_counts"]["critical"] for h in body["facility_health"]) == 15
     critical = body["critical_items"]

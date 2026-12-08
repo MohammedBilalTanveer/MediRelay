@@ -1,6 +1,7 @@
-# MediRelay Sentinel — Architecture (FROZEN v1.0, 2026-12-07)
+# MediRelay Sentinel — Verified Architecture (2026-12-08)
 
-Modular monolith: one React app, one FastAPI app, one PostgreSQL database. No microservices, queues, Redis, vector DBs or agent frameworks (plan §2.3, §4.1).
+Modular monolith: one React app, one FastAPI app, one PostgreSQL database. No microservices,
+queues, Redis, vector DBs or agent frameworks.
 
 ```text
 Browser ── React 19 + TS + Vite ── TanStack Query ── /api (Vite dev proxy) ──▶ FastAPI ──▶ PostgreSQL 17
@@ -17,29 +18,20 @@ backend/
 ├── alembic.ini, alembic/     # migrations (lead-owned)
 ├── app/
 │   ├── main.py               # app factory: middleware, error handlers, routers
-│   ├── core/                 # config.py (pydantic-settings), clock.py, policy.py, security.py,
-│   │                         # permissions.py, errors.py, logging.py
+│   ├── core/                 # config, clock, demo-mode guard, errors, feature registry,
+│   │                         # middleware and policy
 │   ├── db/                   # base.py (DeclarativeBase), session.py (engine, get_db)
 │   ├── models/               # SQLAlchemy 2.x ORM models
 │   ├── schemas/              # Pydantic v2 API schemas = the contract in code
 │   ├── repositories/         # query functions; no business rules
-│   ├── algorithms/           # PURE domain calculations (no DB, no IO, no clock)
-│   │   ├── enums.py          # DOMAIN_RULES §1 enums, ReasonCode registry, AlgorithmVersion
-│   │   ├── types.py          # frozen dataclasses: Policy, BatchState, InboundEvent, Lot… (D-031)
-│   │   ├── demand.py         # F1–F8
-│   │   ├── projection.py     # §6 single FEFO projection engine
-│   │   ├── forecasting.py    # S1–S6
-│   │   ├── expiry.py         # E1–E6
-│   │   ├── redistribution.py # R1–R8
-│   │   ├── strategies.py     # ST1–ST3 (P1)
-│   │   ├── procurement.py    # PR1–PR10
-│   │   ├── anomalies.py      # P1
-│   │   └── scenario.py       # SC1–SC6 snapshot overrides (P1)
-│   ├── services/             # orchestration: repos → algorithm inputs → algorithms → schemas;
-│   │                         # transfer_workflow.py, procurement_workflow.py, audit.py (transactions live here)
-│   ├── assistant/            # M10: adapter.py, tools.py (allowlist), fallback.py
-│   └── api/v1/               # thin routers: validate, authorise, delegate, serialise
-├── app/seed/                # catalog.py, scenarios.py, builder.py (pure plan), loader.py (write + validate)
+│   ├── algorithms/           # pure domain calculations, no DB/IO/clock
+│   │   ├── demand.py, projection.py, forecasting.py, expiry.py
+│   │   ├── redistribution.py, strategy.py, procurement.py
+│   │   └── anomaly.py, backtest.py, equity.py, scenario.py, types.py, enums.py
+│   ├── services/             # read orchestration, simulated workflows, audit and locking
+│   │   └── assistant/        # read-only tool allowlist, deterministic fallback, optional LLM
+│   └── api/                  # health, dependencies, pagination, middleware and v1 routers
+├── app/seed/                 # deterministic catalogue/scenarios, pure builder, transactional loader
 ├── scripts/seed_demo_data.py # CLI; refuses unless APP_MODE=demo and APP_ENV != production
 └── tests/
     ├── unit/                 # pure algorithm tests — no DB
@@ -47,16 +39,16 @@ backend/
     └── conftest.py
 ```
 
-### Dependency direction (enforced by review; violations are defects)
+### Dependency direction
 
 ```text
 api/v1 ──▶ services ──▶ algorithms (pure)
    │           ├──────▶ repositories ──▶ models ──▶ db
    └──▶ schemas, core            └──▶ core (clock, policy, errors)
 ```
-- `algorithms/` imports only the standard library and `algorithms/{types,enums}.py`. Inputs include `as_of` and `Policy`.
-- Routers contain no calculations and no SQL. Repositories contain no business rules.
-- Only `services/` opens transactions that mutate data. Every consequential mutation writes an audit row in the same transaction.
+- `algorithms/` contains pure calculations and receives dates/policy as inputs.
+- Services orchestrate database-backed inputs and those calculations. Read routers also contain simple query composition; business calculations remain in the algorithm/service layer.
+- Simulated workflow services perform validated transactions and write audit rows with consequential mutations. The seed loader is the separate bootstrap write path.
 - The assistant calls services through the tool allowlist only; it never imports repositories or sessions.
 
 ### Cross-cutting
@@ -64,24 +56,21 @@ api/v1 ──▶ services ──▶ algorithms (pure)
 - **Policy:** frozen dataclass `algorithms/types.Policy` with `DOMAIN_RULES.md` §19 defaults; `core/policy.py` provides `DEFAULT_POLICY`, the dependency and the serialiser used for every analytics `meta.policy` (D-031).
 - **Feature registry:** `core/features.py` lists implemented algorithm versions and scenario types; `/meta` reports only these (D-032).
 - **Errors:** domain exceptions (`NotFound`, `Forbidden`, `InvalidStateTransition`, `RevalidationFailed`, …) mapped to the contract error shape in one handler. Unexpected errors → generic 500, details logged server-side only.
-- **Demo boundary (no login, D-044):** there is no authentication, user table, JWT or RBAC. Every read is public demo data; every state change depends on `require_demo_actions` (`core/demo.py`) and returns 403 `DEMO_ACTIONS_DISABLED` unless `APP_MODE=demo`. Attribution is a static label (`Demo Operator — simulated`, `Seed history — simulated`, `System`), never a verified identity. CORS allowlist from `CORS_ORIGINS`, body-size limit middleware (1 MB), in-memory per-IP assistant rate limiting.
+- **Demo boundary (no login, D-044):** there is no authentication, user table, JWT or RBAC. Every read is public synthetic demo data; every state change depends on `require_demo_actions` (`core/demo.py`) and returns 403 `DEMO_ACTIONS_DISABLED` unless `APP_MODE=demo`. Attribution is a static label (`Demo Operator — simulated`, `Seed history — simulated`, `System`), never a verified identity. CORS allowlist from `CORS_ORIGINS`, body-size limit and security-header middleware, and process-local per-IP rate limits for public API mutations/computations and Copilot requests.
 - **Concurrency:** approval/dispatch/cancel use `SELECT … FOR UPDATE` on the transfer row then batch rows ordered by id; `SET LOCAL lock_timeout`. DB check constraints are the last line of defence.
 
 ## 2. Frontend (`frontend/`)
 
 ```text
 frontend/src/
-├── app/                # main.tsx, App.tsx, router.tsx (lazy routes), providers (QueryClient, Auth)
+├── app/                # main.tsx, App.tsx, router.tsx (lazy routes), QueryClient provider
 ├── components/
 │   ├── ui/             # shadcn/ui-style primitives (Radix) — lead-owned design system
 │   ├── layout/         # AppShell, Sidebar, Header, PageHeader — lead-owned
 │   └── common/         # DataTable, StatusBadge, ReasonCodeList, EmptyState, ErrorState, StaleBanner…
-├── features/           # one folder per page/workflow — worker-ownable units
-│   ├── auth/  overview/  facilities/  inventory/  forecasts/  expiry/
-│   ├── redistribution/  procurement/  approvals/  audit/
-│   ├── digital-twin/   # M8, lazy, R3F + 2D fallback
-│   ├── crisis-lab/     # M9
-│   └── copilot/        # M10
+├── features/           # overview, facilities, inventory, forecasts, backtest, expiry,
+│                       # redistribution, procurement, transfers, simulations, assistant,
+│                       # anomalies, equity, digital-twin, activity, system-status
 ├── lib/                # api client (fetch wrapper, error mapping), query keys, formatters (dates, numbers)
 ├── types/api.ts        # TS mirror of backend schemas — lead-owned
 ├── styles/             # tokens.css (plan §10.2 tokens), globals

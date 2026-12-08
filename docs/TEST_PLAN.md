@@ -86,10 +86,67 @@ Planned scenarios and where they are covered:
 3. Simulated approve → reservation + audit — `golden-flow.spec.ts` (audit rows asserted on Audit Trail).
 4. Dispatch + receive (simulated) → status received — `golden-flow.spec.ts`; ledger effects are asserted in `tests/integration/test_transfer_workflow.py`.
 5. Demand-surge scenario on an isolated snapshot → scenario detail — `golden-flow.spec.ts`; "live inventory unchanged" is asserted in `tests/integration/test_api_simulations.py`, not in E2E.
-6. Recall batch → removed from usable/transferable views — integration tests only (`tests/integration/test_api_m7.py`, `test_api_m6.py`); not in E2E.
+6. Recall/quarantine batches → simulated status update and one-way recall UI — `golden-flow.spec.ts`;
+   API usability/transfer assertions remain in `tests/integration/test_api_m7.py` and
+   `test_api_m6.py`.
+7. Procurement recommendation → simulated proposal, approval, order and receipt — `golden-flow.spec.ts`.
 Also: Copilot answers with an honest mode label (rule-based or AI) — `golden-flow.spec.ts`;
-axe WCAG 2.1 A/AA scan of all 17 pages, failing on serious/critical — `accessibility.spec.ts`;
+axe WCAG 2.2 A/AA scan of all 17 pages, failing on serious/critical — `accessibility.spec.ts`;
 no page-level horizontal overflow on 24 routes at 1920×1080, 1600×900, 1366×768, 1024×768, 768×1024, 390×844 — `layout.spec.ts`.
+The browser E2E, axe and layout suites require the isolated seeded test deployment; they were not
+run because Docker Desktop is unavailable. Keyboard/focus behavior has not been manually reviewed.
 
 ## 6. Milestone quality gate
 Backend tests, frontend tests, typecheck, lint/format pass; app starts with documented commands; no hard-coded operational metrics; no unhandled console errors; no secrets; size check passes (final release).
+
+## 7. Reproducible analytics benchmark
+
+Run from `backend/` with the project virtual environment:
+
+```powershell
+..\.venv\Scripts\python.exe -m scripts.benchmark_analytics --pairs 271 1000 5000 --donors 5 15 30 --repeats 3
+..\.venv\Scripts\python.exe -m scripts.benchmark_analytics --pairs 271 1000 --donors 5 --repeats 1 --memory
+```
+
+The deterministic database-free run measures stockout forecasting and procurement calculations
+at 271, 1,000 and 5,000 synthetic pairs; redistribution and strategy comparison at 5, 15 and 30
+donors; and scenario baseline-plus-route-disruption evaluation over each pair profile. Each pair
+has 90 observed synthetic consumption days, two batches (one recalled), one active supplier option
+and no inbound events. The scenario snapshot uses 15, 44 and 100 facilities respectively and
+includes all directed inter-facility routes. Scenario stock is raised to keep the benchmark focused
+on snapshot evaluation rather than an artificial shortage cascade.
+
+The optional `--include-api` mode measures read-only dashboard, forecast, procurement, inventory
+and expiry endpoints, reporting median response time, response bytes and SQL statements. It
+requires `TEST_DATABASE_URL` to point to a local PostgreSQL database whose name ends in `_test`;
+the benchmark rejects other hosts/database names and issues GET requests only. Example:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql+psycopg://127.0.0.1:5433/medirelay_test"
+..\.venv\Scripts\python.exe -m scripts.benchmark_analytics --pairs 271 --donors 5 --repeats 3 --include-api
+```
+
+`--memory` separately traces Python allocations while constructing and evaluating a scenario
+profile. It excludes native allocations, interpreter baseline and OS process RSS. Neither benchmark
+defines a service-level target; compare pure calculations only on the same host/runtime. No
+database, HTTP-server/network, browser-rendering or production-workload latency is implied by the
+pure results.
+
+Recorded pure-engine run (Windows 11; Python 3.12.5; median of three runs; 2026-12-08):
+
+| Pairs | Facilities / medicines | Forecast median | Forecast pairs/s | Procurement median | Procurement pairs/s | Scenario median |
+|---:|---:|---:|---:|---:|---:|---:|
+| 271 | 15 / 19 | 0.1880 s | 1,441.49 | 0.3137 s | 863.88 | 2.8921 s |
+| 1,000 | 44 / 23 | 0.6889 s | 1,451.59 | 1.0987 s | 910.17 | 11.1149 s |
+| 5,000 | 100 / 50 | 1.3353 s | 3,744.48 | 1.9520 s | 2,561.48 | 92.1628 s |
+
+| Donors | Redistribution median | Strategy-comparison median |
+|---:|---:|---:|
+| 5 | 0.0059 s | 0.0130 s |
+| 15 | 0.0190 s | 0.0371 s |
+| 30 | 0.0419 s | 0.0827 s |
+
+Separate one-repeat traced-memory run (same host/runtime): scenario profile peak was 2.97 MiB
+for 271 pairs and 10.76 MiB for 1,000 pairs. This is Python traced allocation, not process RSS.
+The local PostgreSQL service was unavailable, so the optional API benchmark and SQL query counts
+were not run. Database/API latency remains unmeasured; no page-size optimization is claimed.

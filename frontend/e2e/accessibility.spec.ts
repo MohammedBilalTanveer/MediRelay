@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-/** Automated WCAG 2.1 A/AA scan of every top-level page; serious/critical findings fail. */
+/** Automated WCAG 2.2 A/AA scan of every top-level page; serious/critical findings fail. */
 const ROUTES = [
   '/overview',
   '/digital-twin',
@@ -29,7 +29,7 @@ for (const route of ROUTES) {
     // Let queries settle so the scan covers loaded content, not skeletons.
     await page.waitForLoadState('networkidle');
     const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     const blocking = results.violations
       .filter((v) => v.impact === 'serious' || v.impact === 'critical')

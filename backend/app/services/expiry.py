@@ -80,6 +80,7 @@ def expiry_rows(
                     projected_residual_at_expiry=b.projected_residual_at_expiry,
                     assessment_status=b.assessment_status,
                     risk_level=b.risk_level,
+                    data_quality_status=result.demand.data_quality_status,
                     reason_codes=[str(c) for c in b.reason_codes],
                 )
             )

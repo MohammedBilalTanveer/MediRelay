@@ -40,6 +40,44 @@ React 19 + TypeScript + Vite + Tailwind + TanStack Query · FastAPI + Pydantic v
 SQLAlchemy 2 + Alembic · PostgreSQL 17 (Docker) · three.js / react-three-fiber for the twin.
 Modular monolith — see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+```mermaid
+flowchart LR
+  Browser["Browser<br/>React + TypeScript<br/>TanStack Query"]
+  Proxy["/api proxy<br/>Vite in development<br/>Vercel rewrite in deployment"]
+  API["FastAPI<br/>CORS, body-size and security headers<br/>public-operation rate limit"]
+  Routes["Versioned API routes<br/>Pydantic contracts"]
+  Services["Backend services<br/>read models and simulated workflows"]
+  Algorithms["Pure Python domain algorithms<br/>forecast, FEFO, redistribution,<br/>procurement, scenarios"]
+  DB[("PostgreSQL 17<br/>synthetic demo ledger")]
+  Deploy["Render startup<br/>Alembic migrations<br/>seed only when empty"]
+  Seed["Deterministic synthetic seed<br/>explicit CLI for manual reload"]
+  Assistant["Backend Assistant service<br/>read-only tool allowlist<br/>deterministic fallback"]
+  Provider["Optional AI provider<br/>server-side key"]
+
+  Browser --> Proxy --> API --> Routes
+  Routes --> Services
+  Services --> Algorithms
+  Services --> DB
+  Algorithms --> Services
+  Deploy --> DB
+  Seed --> DB
+  Routes --> Assistant
+  Assistant -. read-only calls .-> Services
+  Assistant -. optional request .-> Provider
+  Provider -. response .-> Assistant
+```
+
+In development, Vite forwards `/api` and `/health` to FastAPI. In deployment, Vercel forwards
+`/api` to the Render API. Render applies migrations and runs the seed CLI with `--if-empty` on
+startup; an existing database is not reseeded or reset on restart. The seed contains fictional
+facilities, medicines, routes, suppliers, batches and consumption only. The persistent UI badge
+reads **DEMO MODE · SYNTHETIC DATA**. Approvals, transfers, receipts and orders are simulated;
+the application has no login and does not connect to real hospital systems.
+
+Forecasting is a deterministic, recency-weighted 30/7-day consumption baseline followed by the
+backend's shared stock projection. The Forecast Accuracy page compares rolling-origin synthetic
+backtests; this is not trained machine learning and does not establish clinical accuracy.
+
 ## Local setup (Windows / PowerShell)
 
 Prerequisites: Python 3.12, Node ≥ 22.12, Docker Desktop (running).
@@ -106,9 +144,9 @@ Backend (from `backend/`): `.venv\Scripts\python -m pytest -q` ·
 `.venv\Scripts\python -m mypy app`
 
 Frontend (from `frontend/`): `npm run typecheck` · `npm run lint` · `npm run format:check` ·
-`npm run test` · `npm run build` · `npm run test:e2e` (Playwright golden flow + axe WCAG 2.1 AA
+`npm run test` · `npm run build` · `npm run test:e2e` (Playwright golden flow + axe WCAG 2.2 A/AA
 scan of every page; needs the API and dev server running, uses the installed Microsoft Edge, and
-resets the demo data before and after because the flow approves and receives a transfer)
+resets the synthetic demo data before and after because workflow tests mutate it)
 
 Submission hygiene: `bash scripts/verify_submission.sh`.
 
@@ -117,5 +155,6 @@ Submission hygiene: `bash scripts/verify_submission.sh`.
 [Final plan](docs/IMPLEMENTATION_PLAN_FINAL.md) · [v4 plan](docs/IMPLEMENTATION_PLAN.md) ·
 [Architecture](docs/ARCHITECTURE.md) · [Domain rules](docs/DOMAIN_RULES.md) ·
 [API contract](docs/API_CONTRACT.md) · [Seed data](docs/SEED_DATA_SPEC.md) ·
-[Decisions](docs/DECISIONS.md) · [Test plan](docs/TEST_PLAN.md) · [Project state](docs/PROJECT_STATE.md) ·
+[Decisions](docs/DECISIONS.md) · [Test plan](docs/TEST_PLAN.md) ·
+[Test matrix](docs/TEST_MATRIX.md) · [Project state](docs/PROJECT_STATE.md) ·
 [Assets & licences](docs/ASSETS.md) · [Assumptions & limitations](docs/ASSUMPTIONS_AND_LIMITATIONS.md)

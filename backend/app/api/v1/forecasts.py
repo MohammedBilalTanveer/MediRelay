@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from sqlalchemy import select
 
-from app.algorithms.enums import AlgorithmVersion, StockoutRiskLevel
+from app.algorithms.enums import AlgorithmVersion, DataQualityStatus, StockoutRiskLevel
 from app.algorithms.forecasting import forecast_stockout, risk_sort_key
 from app.algorithms.types import DomainWarning
 from app.api.deps import ClockDep, DbSession, PolicyDep
@@ -37,6 +37,7 @@ def list_stockout_risks(
     facility_id: uuid.UUID | None = None,
     medicine_id: uuid.UUID | None = None,
     risk_level: StockoutRiskLevel | None = None,
+    data_quality_status: DataQualityStatus | None = None,
     horizon_days: Horizon = None,
 ) -> StockoutRiskPage:
     """Every (facility, medicine) pair in scope, S6 order (critical first, soonest first)."""
@@ -57,6 +58,11 @@ def list_stockout_risks(
     warnings: list[DomainWarning] = []
     for (fid, mid), (_, forecast) in forecasts.items():
         if risk_level is not None and forecast.risk_level is not risk_level:
+            continue
+        if (
+            data_quality_status is not None
+            and forecast.demand.data_quality_status is not data_quality_status
+        ):
             continue
         rows.append(stockout.risk_row(forecast, facilities[fid], medicines[mid]))
         warnings.extend(forecast.warnings)

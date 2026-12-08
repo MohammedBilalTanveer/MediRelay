@@ -25,6 +25,9 @@ export interface ProcurementListParams {
   facility_id?: string;
   medicine_id?: string;
   recommendation_status?: ProcurementRecommendationStatus | '';
+  supplier?: string;
+  region?: string;
+  search?: string;
   page?: number;
   page_size?: number;
 }

@@ -107,7 +107,9 @@ describe('InventoryPage', () => {
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
       if (url.startsWith('/api/v1/inventory/batches/b2')) {
-        return Promise.resolve(jsonResponse({ ...other, reservations: [], movements: [] }));
+        return Promise.resolve(
+          jsonResponse({ ...other, fefo_position: 2, reservations: [], movements: [] }),
+        );
       }
       return base(input);
     });
@@ -121,6 +123,7 @@ describe('InventoryPage', () => {
     expect(
       (await within(dialog).findAllByText('Not recorded', { selector: 'dd' }))[0],
     ).toBeInTheDocument();
+    expect(within(dialog).getByText('Position 2')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/inventory/batches/b2', expect.anything());
     expect(within(dialog).getByRole('link', { name: 'Open full batch page' })).toHaveAttribute(
       'href',
@@ -141,6 +144,7 @@ describe('BatchDetailPage', () => {
   it('renders reservations and movements', async () => {
     const detail: BatchDetail = {
       ...BATCH,
+      fefo_position: 1,
       reservations: [
         {
           id: 'r1',
@@ -175,12 +179,17 @@ describe('BatchDetailPage', () => {
     expect(screen.getByText('TP-0001')).toBeInTheDocument();
     expect(screen.getByText('Consumption')).toBeInTheDocument();
     expect(screen.getByText('-25')).toBeInTheDocument();
+    expect(screen.getByText('Position 1')).toBeInTheDocument();
   });
 
   it('shows empty states for no reservations or movements', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.resolve(jsonResponse({ ...BATCH, reservations: [], movements: [] }))),
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse({ ...BATCH, fefo_position: null, reservations: [], movements: [] }),
+        ),
+      ),
     );
     renderWithProviders(<BatchDetailPage />, '/inventory/batches/:batchId');
     expect(await screen.findByText('No reservations on this batch.')).toBeInTheDocument();

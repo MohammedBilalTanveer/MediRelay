@@ -134,6 +134,78 @@ const detailRoute: RouteObject = {
 };
 
 describe('procurement proposals', () => {
+  it('sends combined supplier, region and search filters and resets them consistently', async () => {
+    const user = userEvent.setup();
+    const mock = stubFetch({
+      'GET /api/v1/meta': META,
+      'GET /api/v1/facilities': {
+        items: [{ ...FACILITY, region: 'Northvale (synthetic)' }],
+        total: 1,
+        page: 1,
+        page_size: 100,
+      },
+      'GET /api/v1/medicines': { items: [MEDICINE], total: 1, page: 1, page_size: 100 },
+      'GET /api/v1/procurement/recommendations': {
+        items: [RECOMMENDATION],
+        total: 1,
+        page: 1,
+        page_size: 25,
+        meta: {
+          as_of: '2026-12-07',
+          algorithm_version: 'v1',
+          policy: {},
+          assumptions: [],
+          limitations: [],
+          warnings: [],
+          reason_codes: [],
+        },
+      },
+    });
+    renderRoutes([{ path: '/procurement', element: <ProcurementPage /> }], '/procurement?page=2');
+    await screen.findByRole('table', { name: 'Procurement recommendations' });
+
+    await user.type(screen.getByLabelText('Supplier'), 'MedSupply');
+    await user.selectOptions(screen.getByLabelText('Region'), 'Northvale (synthetic)');
+    await user.type(screen.getByLabelText('Search recommendations'), 'Amoxicillin');
+    await waitFor(() => {
+      const request = mock.mock.calls
+        .map(([url]) => String(url))
+        .find((url) => {
+          if (!url.startsWith('/api/v1/procurement/recommendations?')) return false;
+          const searchParams = new URL(url, 'http://localhost').searchParams;
+          return (
+            searchParams.get('supplier') === 'MedSupply' &&
+            searchParams.get('region') === 'Northvale (synthetic)' &&
+            searchParams.get('search') === 'Amoxicillin'
+          );
+        });
+      expect(request).toBeDefined();
+      if (!request) throw new Error('Filtered procurement request was not made.');
+      const searchParams = new URL(request, 'http://localhost').searchParams;
+      expect(searchParams.get('supplier')).toBe('MedSupply');
+      expect(searchParams.get('region')).toBe('Northvale (synthetic)');
+      expect(searchParams.get('search')).toBe('Amoxicillin');
+      expect(searchParams.get('page')).toBe('1');
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Reset filters' }));
+    await waitFor(() =>
+      expect(
+        mock.mock.calls.some(([url]) => {
+          const value = String(url);
+          if (!value.startsWith('/api/v1/procurement/recommendations?')) return false;
+          const searchParams = new URL(value, 'http://localhost').searchParams;
+          return (
+            !searchParams.has('supplier') &&
+            !searchParams.has('region') &&
+            !searchParams.has('search') &&
+            searchParams.get('page') === '1'
+          );
+        }),
+      ).toBe(true),
+    );
+  });
+
   it('creates a proposal from an order_recommended row with the editable quantity', async () => {
     const user = userEvent.setup();
     const mock = stubFetch({

@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.algorithms.enums import ProcurementRecommendationStatus
+from app.algorithms.forecasting import select_supplier_option
 from app.algorithms.procurement import ProcurementRecommendation, recommend_procurement
 from app.algorithms.types import DomainWarning, Policy
 from app.models import Supplier
@@ -75,12 +76,50 @@ def procurement_rows(
     facility_ids: Collection[uuid.UUID] | None = None,
     medicine_ids: Collection[uuid.UUID] | None = None,
     recommendation_status: ProcurementRecommendationStatus | None = None,
+    supplier: str | None = None,
+    region: str | None = None,
+    search: str | None = None,
+    facility_regions: dict[uuid.UUID, str] | None = None,
 ) -> tuple[list[ProcurementRecommendationOut], list[DomainWarning]]:
     inputs = load_pair_inputs(session, as_of, facility_ids=facility_ids, medicine_ids=medicine_ids)
     suppliers = {str(s.id): (s.code, s.name) for s in session.scalars(select(Supplier))}
+    supplier_key = supplier.strip().casefold() if supplier else ""
+    region_key = region.strip().casefold() if region else ""
+    search_key = search.strip().casefold() if search else ""
+    facility_regions = facility_regions or {}
     rows: list[ProcurementRecommendationOut] = []
     warnings: list[DomainWarning] = []
     for (facility_id, medicine_id), pair in inputs.items():
+        facility = facilities[facility_id]
+        medicine = medicines[medicine_id]
+        facility_region = facility_regions.get(facility_id, "")
+        selected_supplier = select_supplier_option(pair.supplier_options, as_of)
+        supplier_code, supplier_name = (
+            suppliers.get(
+                selected_supplier.supplier_id,
+                (selected_supplier.supplier_code, ""),
+            )
+            if selected_supplier
+            else ("", "")
+        )
+        if supplier_key and supplier_key not in f"{supplier_code} {supplier_name}".casefold():
+            continue
+        if region_key and facility_region.casefold() != region_key:
+            continue
+        searchable = " ".join(
+            (
+                facility.code,
+                facility.name,
+                facility_region,
+                medicine.code,
+                medicine.name,
+                supplier_code,
+                supplier_name,
+            )
+        ).casefold()
+        if search_key and search_key not in searchable:
+            continue
+
         result = recommend_procurement(
             as_of=as_of,
             batches=pair.batches,
@@ -95,9 +134,7 @@ def procurement_rows(
         ):
             continue
         warnings.extend(result.warnings)
-        rows.append(
-            recommendation_out(result, facilities[facility_id], medicines[medicine_id], suppliers)
-        )
+        rows.append(recommendation_out(result, facility, medicine, suppliers))
     rows.sort(
         key=lambda r: (
             _STATUS_RANK[r.recommendation_status],

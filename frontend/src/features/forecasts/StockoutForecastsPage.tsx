@@ -13,7 +13,12 @@ import { WidgetHeader } from '../../components/common/WidgetPanel';
 import { labelize, medicineLabel } from '../../components/common/labels';
 import { useFacilities, useMedicines } from '../../lib/api/inventory';
 import { useStockoutRisks } from '../../lib/api/analytics';
-import { STOCKOUT_RISK_LEVELS, type StockoutRiskLevel } from '../../types/api';
+import {
+  DATA_QUALITY_STATUSES,
+  STOCKOUT_RISK_LEVELS,
+  type DataQualityStatus,
+  type StockoutRiskLevel,
+} from '../../types/api';
 import { formatDate } from '../../lib/format';
 import { ForecastsTable } from './ForecastsTable';
 
@@ -22,6 +27,7 @@ const PAGE_SIZE = 25;
 export function StockoutForecastsPage() {
   const [params, setParams] = useSearchParams();
   const riskLevel = params.get('risk_level') ?? '';
+  const dataQualityStatus = params.get('data_quality_status') ?? '';
   const facilityId = params.get('facility_id') ?? '';
   const medicineId = params.get('medicine_id') ?? '';
   const rawHorizon = Number(params.get('horizon_days'));
@@ -44,6 +50,7 @@ export function StockoutForecastsPage() {
     facility_id: facilityId,
     medicine_id: medicineId,
     risk_level: riskLevel as StockoutRiskLevel | '',
+    data_quality_status: dataQualityStatus as DataQualityStatus | '',
     horizon_days: horizon,
     page,
     page_size: PAGE_SIZE,
@@ -118,6 +125,21 @@ export function StockoutForecastsPage() {
             </select>
           </label>
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
+            Demand data quality
+            <select
+              value={dataQualityStatus}
+              onChange={(event) => update({ data_quality_status: event.target.value })}
+              className={fieldClass}
+            >
+              <option value="">Any quality</option>
+              {DATA_QUALITY_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {labelize(value)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Horizon (days, 7–180)
             <input
               type="number"
@@ -134,9 +156,23 @@ export function StockoutForecastsPage() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              disabled={!(facilityId || medicineId || riskLevel || params.get('horizon_days'))}
+              disabled={
+                !(
+                  facilityId ||
+                  medicineId ||
+                  riskLevel ||
+                  dataQualityStatus ||
+                  params.get('horizon_days')
+                )
+              }
               onClick={() =>
-                update({ facility_id: '', medicine_id: '', risk_level: '', horizon_days: '' })
+                update({
+                  facility_id: '',
+                  medicine_id: '',
+                  risk_level: '',
+                  data_quality_status: '',
+                  horizon_days: '',
+                })
               }
               className="whitespace-nowrap rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm font-medium text-ink hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
             >

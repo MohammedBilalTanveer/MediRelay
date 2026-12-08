@@ -27,7 +27,7 @@ type ErrorResponse = { error: { code: ErrorCode; message: string; details: Recor
 | 409 | `INVALID_STATE_TRANSITION` / `REVALIDATION_FAILED` / `CONCURRENT_MODIFICATION` / `BATCH_IDENTITY_CONFLICT` | State machine / concurrency / revalidation |
 | 413 | `PAYLOAD_TOO_LARGE` | Body > 1 MB |
 | 422 | `VALIDATION_ERROR` / `PROPOSAL_VALIDATION_FAILED` | Invalid request data / business validation at creation |
-| 429 | `RATE_LIMITED` | Assistant rate limit (per client IP) |
+| 429 | `RATE_LIMITED` | Public API state-changing/compute-heavy POST budget or assistant-specific limit (per client IP); public budget is 20 requests per 300 seconds and includes `Retry-After` |
 | 500 | `INTERNAL_ERROR` | Unexpected; generic message only |
 
 `REVALIDATION_FAILED` and `PROPOSAL_VALIDATION_FAILED` put `{"reason_codes": [...], "failed_checks": [{"check": str, "reason_code": str, "detail": str}]}` in `details`.
@@ -67,6 +67,7 @@ All enums (`Role`, `FacilityType`, `BatchStatus`, `TransferStatus`, …) are exa
 - No accounts, login, JWT, roles, RBAC or facility-scoped identity exist. Facility selection is a data filter only.
 - All read endpoints are public and serve only the seeded synthetic dataset.
 - State-changing endpoints (simulated approve/reject/cancel/dispatch/receive, procurement order/receive, batch status, scenario runs, demo reset) require `APP_MODE=demo`; otherwise 403 `DEMO_ACTIONS_DISABLED`. Every one requires explicit UI confirmation and is revalidated server-side.
+- All POST/PUT/PATCH/DELETE requests under `/api/v1` share an in-process budget of 20 requests per client IP per 300 seconds. This also covers compute-heavy POST endpoints, so switching mutation routes does not provide a separate budget. The assistant retains its own limit. These controls are per process and are not a production-grade distributed abuse barrier.
 - Audit rows carry `actor_type` (`demo_operator` | `system` | `seed`) and `actor_label`; proposals carry `created_source` and `reviewed_by_label`.
 - The assistant is read-only.
 
@@ -99,7 +100,8 @@ There are no auth endpoints. `/api/v1/auth/*` returns 404.
 { meta: AnalyticsMeta;
   kpis: { facilities_monitored: number; medicines_tracked: number; stockout_risk_counts: RiskCounts;
           expiry_at_risk_batches: number; pending_transfer_approvals: number;
-          pending_procurement_approvals: number; transfers_in_transit: number };
+          pending_procurement_approvals: number; pending_approvals: number;
+          transfers_in_transit: number };
   critical_items: StockoutRiskRow[];      // top 10 by S6 order
   facility_health: { facility: FacilityRef; risk_counts: RiskCounts }[];
   upcoming_expiry: ExpiryRiskRow[];       // top 10 by residual risk
@@ -109,6 +111,9 @@ No unit totals across medicines (C8).
 
 **D-058 additive (upgrade U2):** optional `window_days` query param (`7 | 30 | 90`, default `30`;
 anything else → 422) and four extra `kpis` fields. Existing fields are unchanged.
+**D-063 additive:** `pending_approvals` is the backend-calculated sum of pending transfer and
+procurement proposals in the requested scope. The individual counts remain available for detail;
+the frontend does not calculate the combined operational KPI.
 ```ts
 kpis: { /* …existing… */
   window_days: number;                       // echo of the applied window
@@ -186,7 +191,9 @@ type BatchRow = { id: UUID; facility: FacilityRef; medicine: MedicineRef; batch_
   status: BatchStatus; is_usable: boolean; is_expired: boolean;
   storage_condition_status: string | null; source_reference: string | null /* D-040 */ };
 ```
-`GET /api/v1/inventory/batches/{batch_id}` → `BatchRow & { reservations: Reservation[]; movements: Movement[] /* newest 50 */ }`
+`GET /api/v1/inventory/batches/{batch_id}` → `BatchRow & { fefo_position: number | null; reservations: Reservation[]; movements: Movement[] /* newest 50 */ }`
+`fefo_position` is the 1-based position among currently usable batches for the same facility and
+medicine, ordered by expiry then batch ID; `null` means the batch is not in the usable FEFO sequence.
 ```ts
 type Reservation = { id: UUID; transfer_proposal_id: UUID; proposal_code: string; quantity: number;
                      status: ReservationStatus; created_at: ISODateTime; released_at: ISODateTime | null };
@@ -197,7 +204,7 @@ type Movement = { id: UUID; movement_type: MovementType; quantity_delta: number;
 
 ### 3.7 Forecasts `[M4]`
 
-`GET /api/v1/forecasts/stockout?facility_id=&medicine_id=&risk_level=&horizon_days=30&page=&page_size=` → `AnalyticsPage<StockoutRiskRow>` (S6 order)
+`GET /api/v1/forecasts/stockout?facility_id=&medicine_id=&risk_level=&data_quality_status=&horizon_days=30&page=&page_size=` → `AnalyticsPage<StockoutRiskRow>` (S6 order; risk and data-quality filters are applied before pagination)
 ```ts
 type StockoutRiskRow = { facility: FacilityRef; medicine: MedicineRef; usable_available_quantity: number;
   adjusted_adc: number | null; days_of_cover: number | null; projected_stockout_date: ISODate | null;
@@ -230,13 +237,14 @@ type InboundEvent = { source_type: "supplier_shipment" | "transfer"; source_id: 
 
 ### 3.8 Expiry `[M5]`
 
-`GET /api/v1/expiry/risks?facility_id=&medicine_id=&window_days=90&risk_level=&assessment_status=&page=&page_size=` → `AnalyticsPage<ExpiryRiskRow>`
+`GET /api/v1/expiry/risks?facility_id=&medicine_id=&window_days=90&risk_level=&assessment_status=&data_quality_status=&page=&page_size=` → `AnalyticsPage<ExpiryRiskRow>`
 ```ts
 type ExpiryRiskRow = { batch_id: UUID; batch_number: string; facility: FacilityRef; medicine: MedicineRef;
   expires_on: ISODate; days_to_expiry: number; on_hand_quantity: number; reserved_quantity: number;
   available_quantity: number; adjusted_adc: number | null;
   projected_consumed_before_expiry: number | null; projected_residual_at_expiry: number | null;
-  assessment_status: ExpiryAssessmentStatus; risk_level: ExpiryRiskLevel | null; reason_codes: string[] };
+  assessment_status: ExpiryAssessmentStatus; risk_level: ExpiryRiskLevel | null;
+  data_quality_status: DataQualityStatus; reason_codes: string[] };
 ```
 
 ### 3.9 Anomalies `[P1, M6+]`
@@ -324,7 +332,11 @@ type SeededEvidence = { seeded: true; note: string };
 
 ### 3.12 Procurement `[M6 recommendations, M7 workflow]`
 
-`GET /api/v1/procurement/recommendations?facility_id=&medicine_id=&recommendation_status=&page=&page_size=` → `AnalyticsPage<ProcurementRecommendation>`
+`GET /api/v1/procurement/recommendations?facility_id=&medicine_id=&recommendation_status=&supplier=&region=&search=&page=&page_size=` → `AnalyticsPage<ProcurementRecommendation>`
+`supplier` is a case-insensitive substring match on supplier code/name; `region` is an exact,
+case-insensitive facility-region match; `search` is a case-insensitive substring match across
+facility, medicine, region and supplier identifiers/names. All filters combine before pagination;
+totals reflect the filtered result set.
 ```ts
 type ProcurementRecommendation = { facility: FacilityRef; medicine: MedicineRef;
   recommendation_status: ProcurementRecommendationStatus;

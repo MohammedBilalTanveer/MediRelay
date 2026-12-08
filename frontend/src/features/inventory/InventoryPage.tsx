@@ -75,6 +75,10 @@ function BatchDrawerBody({ batchId }: { batchId: string }) {
         ['Batch number', b.batch_number],
         ['Status', labelize(b.status)],
         ['Usable', b.is_expired ? 'No (expired)' : b.is_usable ? 'Yes' : 'No'],
+        [
+          'FEFO position',
+          b.fefo_position === null ? 'Not in usable FEFO sequence' : `Position ${b.fefo_position}`,
+        ],
         ['Storage condition', b.storage_condition_status ?? NOT_RECORDED],
         ['Source reference', b.source_reference ?? NOT_RECORDED],
         ['Facility', `${b.facility.name} (${b.facility.code})`],
@@ -130,8 +134,8 @@ function BatchDrawerBody({ batchId }: { batchId: string }) {
         )}
       </section>
       <p className="text-xs text-ink-muted">
-        FEFO position and consumption projections are not part of the batch record; see the Expiry
-        Intelligence page. Reservations on this batch: {b.reservations.length}.
+        Position follows current expiry order among usable batches for this facility and medicine.
+        Reservations on this batch: {b.reservations.length}.
       </p>
     </div>
   );

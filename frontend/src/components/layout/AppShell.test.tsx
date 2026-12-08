@@ -78,7 +78,7 @@ describe('AppShell', () => {
         Promise.resolve(
           String(input).startsWith('/api/v1/dashboard')
             ? jsonResponse({
-                kpis: { pending_transfer_approvals: 2, pending_procurement_approvals: 1 },
+                kpis: { pending_approvals: 3 },
               })
             : jsonResponse({ business_date: '2026-12-07', business_date_fixed: true }),
         ),

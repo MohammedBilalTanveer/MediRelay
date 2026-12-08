@@ -257,6 +257,9 @@ export function ProcurementPage() {
   const facilityId = params.get('facility_id') ?? '';
   const medicineId = params.get('medicine_id') ?? '';
   const status = params.get('recommendation_status') ?? '';
+  const supplier = params.get('supplier') ?? '';
+  const region = params.get('region') ?? '';
+  const search = params.get('search') ?? '';
   const [selected, setSelected] = useState<ProcurementRecommendation | null>(null);
   const page = Math.max(1, Number(params.get('page')) || 1);
 
@@ -272,15 +275,21 @@ export function ProcurementPage() {
 
   const facilities = useFacilities({ page_size: 100 });
   const medicines = useMedicines({ page_size: 100 });
+  const regions = [
+    ...new Set(facilities.data?.items.map((facility) => facility.region) ?? []),
+  ].sort((a, b) => a.localeCompare(b));
   const query = useProcurementRecommendations({
     facility_id: facilityId,
     medicine_id: medicineId,
     recommendation_status: status as ProcurementRecommendationStatus | '',
+    supplier,
+    region,
+    search,
     page,
     page_size: PAGE_SIZE,
   });
 
-  const filtersActive = Boolean(facilityId || medicineId || status);
+  const filtersActive = Boolean(facilityId || medicineId || status || supplier || region || search);
   const fieldWrap = 'flex min-w-0 flex-col gap-1 text-sm font-medium';
 
   return (
@@ -356,12 +365,54 @@ export function ProcurementPage() {
               ))}
             </select>
           </label>
+          <label className={fieldWrap}>
+            Supplier
+            <input
+              type="search"
+              value={supplier}
+              onChange={(event) => update({ supplier: event.target.value })}
+              placeholder="Name or code"
+              className={fieldClass}
+            />
+          </label>
+          <label className={fieldWrap}>
+            Region
+            <select
+              value={region}
+              onChange={(event) => update({ region: event.target.value })}
+              className={fieldClass}
+            >
+              <option value="">All regions</option>
+              {regions.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={fieldWrap}>
+            Search recommendations
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => update({ search: event.target.value })}
+              placeholder="Facility, medicine or supplier"
+              className={fieldClass}
+            />
+          </label>
           <div className="flex items-center gap-3">
             <button
               type="button"
               disabled={!filtersActive}
               onClick={() =>
-                update({ facility_id: '', medicine_id: '', recommendation_status: '' })
+                update({
+                  facility_id: '',
+                  medicine_id: '',
+                  recommendation_status: '',
+                  supplier: '',
+                  region: '',
+                  search: '',
+                })
               }
               className={secondaryButton}
             >

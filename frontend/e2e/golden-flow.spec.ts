@@ -84,6 +84,70 @@ test('Crisis Lab runs a demand-surge scenario on an isolated snapshot', async ({
   await expect(page.getByRole('heading', { level: 1, name: 'E2E demand surge' })).toBeVisible();
 });
 
+test('procurement recommendation follows the simulated proposal lifecycle', async ({ page }) => {
+  await page.goto('/procurement?recommendation_status=order_recommended');
+  await expect(page.getByRole('heading', { level: 1, name: 'Procurement' })).toBeVisible();
+
+  const eligibleRow = page
+    .getByRole('row')
+    .filter({
+      has: page.getByRole('button', { name: /^Create proposal for / }),
+      hasNotText: 'None recommended',
+    })
+    .first();
+  await eligibleRow.getByRole('button', { name: /^Create proposal for / }).click();
+  const proposalDialog = page.getByRole('dialog');
+  const quantityInput = proposalDialog.locator('input[type="number"]');
+  await expect(quantityInput).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(
+    proposalDialog.getByRole('button', { name: 'Create proposal (simulated)' }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(quantityInput).toBeFocused();
+  await confirmDialog(page, 'Create proposal (simulated)');
+  await expect(page).toHaveURL(/\/procurement\/proposals\/[^/?]+$/);
+
+  await page.getByRole('button', { name: 'Approve (simulated)' }).click();
+  await confirmDialog(page, 'Approve (simulated)');
+  await page.getByRole('button', { name: 'Mark ordered (simulated)' }).click();
+  await confirmDialog(page, 'Mark ordered (simulated)');
+  await page.getByRole('button', { name: 'Receive (simulated)' }).click();
+  await page.getByLabel('Batch number').fill(`E2E-PROC-${Date.now()}`);
+  await page.getByLabel('Expires on').fill('2030-12-31');
+  await confirmDialog(page, 'Receive (simulated)');
+  await expect(page.getByText('No further actions: this proposal is received.')).toBeVisible();
+});
+
+test('quarantine and recall batch statuses remain simulated and one-way', async ({
+  page,
+  request,
+}) => {
+  const response = await request.get('/api/v1/inventory?status=available&page_size=100');
+  expect(response.ok(), `inventory lookup failed with HTTP ${response.status()}`).toBe(true);
+  const inventory = (await response.json()) as { items: { id: string }[] };
+  expect(inventory.items.length).toBeGreaterThanOrEqual(2);
+
+  await page.goto(`/inventory/batches/${encodeURIComponent(inventory.items[0]!.id)}`);
+  await page.getByRole('button', { name: 'Change status (simulated)' }).click();
+  const quarantineDialog = page.getByRole('dialog');
+  await quarantineDialog.getByLabel('New status').selectOption('quarantined');
+  await quarantineDialog.getByLabel('Reason').fill('E2E quarantine verification');
+  await confirmDialog(page, 'Change status (simulated)');
+  await expect(page.getByRole('status')).toContainText('Batch status changed to quarantined');
+
+  await page.goto(`/inventory/batches/${encodeURIComponent(inventory.items[1]!.id)}`);
+  await page.getByRole('button', { name: 'Change status (simulated)' }).click();
+  const recallDialog = page.getByRole('dialog');
+  await recallDialog.getByLabel('New status').selectOption('recalled');
+  await recallDialog.getByLabel('Reason').fill('E2E recall verification');
+  await confirmDialog(page, 'Change status (simulated)');
+  await expect(
+    page.getByText(/A recalled batch can never return to available stock/),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change status (simulated)' })).toHaveCount(0);
+});
+
 test('Copilot answers from backend tool data', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/copilot');

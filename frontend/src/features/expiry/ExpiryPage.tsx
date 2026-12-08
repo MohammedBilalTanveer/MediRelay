@@ -25,11 +25,13 @@ import { ExpiryRiskBadge } from '../../components/common/RiskBadge';
 import { useExpiryRisks } from '../../lib/api/analytics';
 import { formatDate, formatQuantity } from '../../lib/format';
 import {
+  DATA_QUALITY_STATUSES,
   EXPIRY_ASSESSMENT_STATUSES,
   EXPIRY_RISK_LEVELS,
   EXPIRY_WINDOWS,
   type ExpiryAssessmentStatus,
   type ExpiryRiskLevel,
+  type DataQualityStatus,
 } from '../../types/api';
 
 const PAGE_SIZE = 25;
@@ -40,6 +42,7 @@ export function ExpiryPage() {
   const windowDays = (EXPIRY_WINDOWS as readonly number[]).includes(rawWindow) ? rawWindow : 90;
   const riskLevel = params.get('risk_level') ?? '';
   const status = params.get('assessment_status') ?? '';
+  const dataQualityStatus = params.get('data_quality_status') ?? '';
   const facilityId = params.get('facility_id') ?? '';
   const medicineId = params.get('medicine_id') ?? '';
   const page = Math.max(1, Number(params.get('page')) || 1);
@@ -62,6 +65,7 @@ export function ExpiryPage() {
     window_days: windowDays,
     risk_level: riskLevel as ExpiryRiskLevel | '',
     assessment_status: status as ExpiryAssessmentStatus | '',
+    data_quality_status: dataQualityStatus as DataQualityStatus | '',
     page,
     page_size: PAGE_SIZE,
   });
@@ -163,11 +167,33 @@ export function ExpiryPage() {
               ))}
             </select>
           </label>
+          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
+            Demand data quality
+            <select
+              value={dataQualityStatus}
+              onChange={(event) => update({ data_quality_status: event.target.value })}
+              className={fieldClass}
+            >
+              <option value="">Any quality</option>
+              {DATA_QUALITY_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {labelize(value)}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="flex items-center gap-3">
             <button
               type="button"
               disabled={
-                !(facilityId || medicineId || riskLevel || status || params.get('window_days'))
+                !(
+                  facilityId ||
+                  medicineId ||
+                  riskLevel ||
+                  status ||
+                  dataQualityStatus ||
+                  params.get('window_days')
+                )
               }
               onClick={() =>
                 update({
@@ -175,6 +201,7 @@ export function ExpiryPage() {
                   medicine_id: '',
                   risk_level: '',
                   assessment_status: '',
+                  data_quality_status: '',
                   window_days: '',
                 })
               }

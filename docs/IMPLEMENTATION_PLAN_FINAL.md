@@ -1,4 +1,94 @@
-# MediRelay Sentinel — Final Implementation Plan
+# MediRelay Sentinel — Final Submission Upgrade Plan
+
+## Current execution status (2026-12-08)
+
+This section is the **authoritative live plan** for the final submission-hardening pass. It
+supersedes the parallel-execution and earlier milestone instructions in the historical
+specification below. Work is being performed sequentially in this session; the product and domain
+contracts remain governed by `docs/DOMAIN_RULES.md`, `docs/API_CONTRACT.md`, and
+`docs/DECISIONS.md`. Statuses are based on source inspection and checks actually run, not prior
+documentation claims.
+
+### Baseline evidence
+
+| Check | Result before changes |
+|---|---|
+| Git worktree | Clean on `main`; no user changes to protect |
+| Backend `python -m pytest -q` | 336 passed, 157 PostgreSQL integration tests skipped because the isolated test database was unreachable |
+| Backend Ruff lint / format / Mypy | Passed; 137 files formatted; 98 source files type-checked |
+| Frontend typecheck / lint / format / unit tests | Passed; 137 tests in 18 files |
+| Frontend production build | Passed; Vite reported large main (874.37 kB) and lazy 3D (1,040.79 kB) chunks |
+| Submission script | Not run: `bash` is not available in this Windows environment |
+| GitHub Actions | No workflow files found |
+
+### Requirement audit and implementation sequence
+
+| Requirement | Initial status | Affected areas | Acceptance evidence still required |
+|---|---|---|---|
+| P1.1 Public mutation safety | Partially satisfied | `backend/app/api/`, `core/`, workflow services and tests | Rate-limit/resource policy for public operations; abuse/validation/transition/rollback checks |
+| P1.2 Continuous integration | In progress | `.github/workflows/` | Backend + disposable PostgreSQL integration and frontend quality/build jobs; workflow parses locally, but hosted CI has not run |
+| P1.3 Forecast correctness/methodology | Partially satisfied | `backend/app/algorithms/`, `services/forecasting.py`, API/UI and docs | Exercise forecasting edge cases with PostgreSQL; confirm endpoint/UI output parity and methodology text |
+| P1.4 Transfer correctness | Partially satisfied | `backend/app/services/transfers.py`, workflow API and integration/E2E tests | Run the full PostgreSQL lifecycle, concurrency, rollback, and audit evidence |
+| P1.5 Crisis Lab isolation | Partially satisfied | `backend/app/services/simulations.py`, simulation tests and E2E | Execute successful/failure/repeated/concurrent isolation checks against PostgreSQL |
+| P1.6 Synthetic seed/bootstrap | Partially satisfied | `backend/app/seed/`, seed CLI/tests, `render.yaml` | Execute isolated empty/seeded DB bootstrap, idempotency and restart-preservation verification |
+| P2.1 Traceable test matrix | Implemented | `docs/TEST_MATRIX.md` | Requirement-to-code/test links and unrun/blocked evidence are recorded; keep synchronized |
+| P2.2 WCAG 2.2 AA | Partially satisfied | Frontend E2E/accessibility/UI | Axe tags now include WCAG 2.2 A/AA; run browser scans and manually exercise keyboard/focus |
+| P2.3 Workflow E2E | Partially implemented | `frontend/e2e/golden-flow.spec.ts` | Procurement lifecycle and recall/quarantine flows are added; run against isolated seeded test deployment |
+| P2.4 Reproducible performance benchmarks | Partially implemented; pure workloads measured | `backend/scripts/benchmark_analytics.py`, `docs/TEST_PLAN.md` | Forecasting, procurement, redistribution, strategy, scenario and traced-memory runs completed; optional read-only API/SQL measurements remain blocked by unavailable local PostgreSQL |
+| P2.5 Procurement pagination | Partially satisfied | Procurement API/service/repository and tests | Existing pagination/order/totals retained; newly supported filters skip irrelevant calculations; DB endpoint benchmark unavailable, so no page-size optimization justified |
+| P2.6 Backend combined approval KPI | Partially implemented | Dashboard schema/service and frontend shell/KPI | Combined field and UI consumers implemented; frontend suite passes; backend DB-backed assertion is not run |
+| P2.7 High-value filters/FEFO detail | Partially implemented | Procurement, forecast, expiry and inventory API/UI | Supported filters and shared FEFO position implemented; frontend suite passes; PostgreSQL filter/detail checks remain unrun |
+| P2.8 Dependency/secret hygiene | Partially satisfied | CI, manifests/lockfiles, repository verification | Local pip/npm audits pass and `.env` is untracked; hosted Gitleaks/dependency-review remain unexecuted |
+| Repository-wide quality audit | In progress | Entire repository | Reconcile source, configuration, migration, query, typing, UI and documentation findings; fix only verified defects |
+| README architecture | Implemented | `README.md` | Mermaid flow matches browser/proxy/API/services/algorithms/database, deployment seed boundary and optional assistant provider; forecast method is disclosed |
+
+Execution order: seed/bootstrap verification; P1 public-operation controls, forecasting, transfer
+and scenario verification; P2 backend/API changes; regression tests, CI and test matrix; frontend
+filters/accessibility/E2E; benchmarks; README and project-state reconciliation; final complete
+quality run and diff review. No item is complete until its implementation and relevant checks pass.
+
+### Progress log
+
+- 2026-12-08: Inspected repository, branch/worktree, manifests, deployment, seed path, API and test
+  setup. Captured the baseline results above. PostgreSQL integration and E2E execution remain
+  blocked pending a reachable isolated test database.
+- 2026-12-08: Added the shared public write/compute request budget (D-062), cross-route tests,
+  CORS restriction, and a GitHub Actions workflow. Workflow YAML parsed with Prettier; frontend
+  `npm audit --audit-level=moderate` reported no vulnerabilities. Hosted workflow execution remains
+  unverified. Began P2.6 by moving the combined pending-approval count into the dashboard API
+  (D-063); focused regression checks are pending.
+- 2026-12-08: P2.6 backend field and frontend consumers are implemented. The frontend typecheck,
+  lint, formatting and three focused test files pass (22 tests). P2.7 now has server-side
+  procurement supplier/region/search and forecast/expiry data-quality filtering, plus shared
+  algorithm-based FEFO position in batch detail; focused UI tests pass. PostgreSQL-backed
+  integration assertions are added but cannot run while the isolated test database is unavailable.
+- 2026-12-08: Added and ran the deterministic pure-engine benchmark for 271/1,000/5,000 synthetic
+  pairs; results and scope limits are recorded in `docs/TEST_PLAN.md`. It does not measure database
+  latency, so no procurement page-size optimization is claimed. README architecture and forecast
+  methodology disclosures and stale architecture/assumption docs were updated.
+- 2026-12-08: Expanded P2.4 measurements to forecasting, procurement, redistribution and strategy
+  workloads, plus baseline/event scenario evaluation at 271/1,000/5,000 pairs. A separate traced
+  run recorded Python allocation peaks at 271/1,000 pairs. The script now offers an isolated,
+  read-only PostgreSQL API/query-count mode, but no local test database is available to run it;
+  P2.4 remains partial until the DB-backed measurements are captured.
+- 2026-12-08: Added `docs/TEST_MATRIX.md` with concrete implementation/test references and explicit
+  execution gaps; broadened axe configuration to WCAG 2.2 A/AA and added procurement lifecycle and
+  recall/quarantine E2E flows. Local `pip-audit` and `npm audit` report no known vulnerabilities
+  (0 frontend advisories); `.env` is untracked. Docker Desktop is unavailable, so browser E2E,
+  accessibility/layout scans, PostgreSQL integration and hosted secret scanning remain unverified.
+- 2026-12-08: Full backend suite now reports 339 passed / 158 PostgreSQL-dependent skips; frontend
+  reports 138 passed. Backend Ruff/format/Mypy/pip-check, frontend typecheck/lint/format/build,
+  Playwright discovery (28 cases), and `git diff --check` pass. Repository submission checks pass
+  on tracked files, including size, secret-pattern, and remote-main checks. Review found and fixed
+  stale client-key retention in the public rate limiter; a focused regression is included.
+
+---
+
+## Historical product specification
+
+The remainder preserves the original product and architecture specification for context. Its
+parallel-execution instructions and milestone completion claims are historical and are not the
+execution plan for this pass; use the live status matrix above and the user's upgrade plan.
 
 **Document status:** Canonical implementation specification  
 **Product type:** No-login, synthetic-data hackathon prototype  

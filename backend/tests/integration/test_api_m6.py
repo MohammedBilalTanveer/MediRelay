@@ -535,6 +535,33 @@ def test_procurement_list_filters_paging_order_and_meta(
     ).json()
     assert per_facility["total"] > 0
     assert {r["facility"]["code"] for r in per_facility["items"]} == {"NV-CHC04"}
+    with_supplier = next(row for row in body["items"] if row["supplier"] is not None)
+    facilities = client.get("/api/v1/facilities?page_size=100").json()["items"]
+    region = next(
+        row["region"] for row in facilities if row["code"] == with_supplier["facility"]["code"]
+    )
+    filtered = client.get(
+        "/api/v1/procurement/recommendations",
+        params={
+            "supplier": with_supplier["supplier"]["code"],
+            "region": region,
+            "search": with_supplier["facility"]["code"],
+            "page_size": 1,
+            "page": 1,
+        },
+    ).json()
+    assert filtered["total"] >= 1 and len(filtered["items"]) == 1
+    assert all(
+        row["supplier"]["code"] == with_supplier["supplier"]["code"]
+        and row["facility"]["code"] == with_supplier["facility"]["code"]
+        for row in filtered["items"]
+    )
+    assert (
+        client.get("/api/v1/procurement/recommendations?search=no-such-record").json()["total"] == 0
+    )
+    assert (
+        client.get("/api/v1/procurement/recommendations?supplier=" + "x" * 101).status_code == 422
+    )
     assert (
         client.get("/api/v1/procurement/recommendations?recommendation_status=bogus").status_code
         == 422
