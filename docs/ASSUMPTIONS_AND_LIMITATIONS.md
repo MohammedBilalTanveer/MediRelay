@@ -1,7 +1,7 @@
 # MediRelay Sentinel — Assumptions and Limitations
 
 ## Data boundaries
-- **All data is synthetic.** Facilities, the "Northvale" region, coordinates, routes, distances, suppliers, batches, consumption and users are fictional. No patient data, no real hospital, no real supplier.
+- **All data is synthetic.** Facilities, the "Northvale", "Southmoor" and "Tidewater" regions, coordinates, routes, distances, suppliers, batches, consumption and users are fictional. No patient data, no real hospital, no real supplier.
 - Medicine names are generic essential-medicine presentations used only as catalogue labels. The system gives **no clinical, dosage or substitution advice** and never treats different presentations as interchangeable.
 - Synthetic coordinates are labelled simulated; the Digital Twin is a schematic network, not a geographic map.
 

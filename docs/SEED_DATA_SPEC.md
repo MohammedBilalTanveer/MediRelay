@@ -23,6 +23,31 @@ Implemented in M2 by `backend/scripts/seed_demo_data.py`. Every name, place and 
 | NV-PHC06 | Lakeside Primary Clinic | primary_clinic | **temporarily_closed** | yes (D-035) |
 | NV-CMS07 | Northvale Central Medical Store | central_store | active | yes |
 
+## 2a. Additional regions (D-060)
+
+Two more fictional regions, generic stock unless listed in §3 (S11–S14). Codes sort after `NV-`, so
+every Northvale row (IDs, batch numbers, random draws) is byte-identical to the 7-facility seed.
+
+| Region | Code | Name | Type | Cold chain |
+|---|---|---|---|---|
+| Southmoor (synthetic) | SM-RH01 | Southmoor General Hospital | regional_hospital | yes |
+| Southmoor (synthetic) | SM-DH02 | Harrowgate District Hospital | district_hospital | yes |
+| Southmoor (synthetic) | SM-CHC03 | Millbrook Community Health Centre | community_health_centre | yes |
+| Southmoor (synthetic) | SM-PHC04 | Fernhill Primary Clinic | primary_clinic | **no** |
+| Tidewater (synthetic) | TW-CHC02 | Saltmarsh Community Health Centre | community_health_centre | yes |
+| Tidewater (synthetic) | TW-CHC03 | Gullhaven Community Health Centre | community_health_centre | **no** |
+| Tidewater (synthetic) | TW-CMS04 | Tidewater Medical Store | central_store | yes |
+| Tidewater (synthetic) | TW-DH01 | Kingsport District Hospital | district_hospital | yes |
+
+Routes: complete within each region (12 + 12) plus three inter-region trunk links
+(NV-CMS07↔SM-RH01, NV-CMS07↔TW-CMS04, NV-DH02↔TW-DH01) → **72** routes in total. Facilities with no
+direct route to a recipient appear as rejected donors (`NO_TRANSPORT_ROUTE`).
+
+Scenarios: S11 SM-CHC03 × AMX critical (donor SM-RH01 feasible, SM-DH02 protected) · S12 TW-CHC02
+× PCM critical (donors TW-CMS04, TW-DH01) · S13 SM-DH02 × ORS critical · S14 TW-DH01 × OXY critical,
+TW-CMS04 holds 300 OXY expiring D+35. Two extra demand anomalies (SM-RH01 × PCM, TW-CMS04 × IBU).
+Resulting totals: 15 facilities, 271 forecast pairs, 15 critical, 4 high, 5 medium.
+
 **Medicines (20)** — each row is one canonical presentation (M1):
 AMX-500-CAP amoxicillin 500 mg capsule · AMX-250-SUS amoxicillin 250 mg/5 mL suspension (bottle) · PCM-500-TAB paracetamol 500 mg tablet · PCM-120-SYR paracetamol 120 mg/5 mL syrup (bottle) · MET-500-TAB metformin 500 mg tablet · AML-5-TAB amlodipine 5 mg tablet · ENA-5-TAB enalapril 5 mg tablet · ORS-SACH oral rehydration salts sachet · ZNC-20-DTB zinc 20 mg dispersible tablet · INS-HUM-100 human insulin 100 IU/mL vial (**cold chain**) · OXY-10-INJ oxytocin 10 IU/mL ampoule (**cold chain**) · CRO-1G-INJ ceftriaxone 1 g vial · SAL-100-INH salbutamol 100 mcg inhaler · ALU-20-120 artemether/lumefantrine 20/120 mg tablet · FEF-TAB ferrous sulfate + folic acid tablet · MGS-500-INJ magnesium sulfate 500 mg/mL ampoule · RL-500-INF Ringer's lactate 500 mL bag · OMP-20-CAP omeprazole 20 mg capsule · GEN-40-INJ gentamicin 40 mg/mL ampoule · IBU-400-TAB ibuprofen 400 mg tablet.
 

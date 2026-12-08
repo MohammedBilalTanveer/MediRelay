@@ -31,7 +31,7 @@ _Last updated: 2026-12-08, after the upgrade plan U0–U11 (commit `293c757` and
 | Digital Twin (3D, lazy) + 2D fallback + accessible table | Verified | page tests incl. no-WebGL fallback; 3D canvas renders in Edge |
 | Crisis Simulation Lab (isolated snapshots) | Verified | `test_api_simulations.py` fingerprints the live ledger before/after every event type; E2E scenario run |
 | AI Copilot (read-only tools, rule-based fallback, honest labels) | Verified | `test_assistant.py`; E2E question answered |
-| Upgrade plan U0–U11 | Done | `docs/UPGRADE_TASK_BOARD.md` (audit results and known limits) |
+| Upgrade plan U0–U11 | Done | completed 2026-12-08; the process boards were removed in the cleanup (still in git history) |
 | Seeded transfer evidence (D-059) | Fixed | detail page crashed for seeded transfers; now shows the provenance note |
 
 ## Known limits (not done)

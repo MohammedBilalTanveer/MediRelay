@@ -3,7 +3,7 @@
 *Predict. Simulate. Optimise. Prevent.* — a medicine-supply decision-support prototype for a
 **Regional Healthcare Supply Coordinator** (PromptWars × TCU: The Last-Mile Healthcare Crisis).
 
-> **All data is synthetic.** Facilities, region, routes, suppliers, batches and consumption are
+> **All data is synthetic.** Facilities, regions, routes, suppliers, batches and consumption are
 > fictional. This is not an EMR, clinical decision system or live dispatch system and gives no
 > clinical advice. There is no login: approvals and dispatches are **simulated demo actions**.
 
@@ -24,6 +24,15 @@
 
 Every quantity is computed by the FastAPI backend; the React app only displays API data.
 Units are never summed across different medicines.
+
+## Demo data
+
+A deterministic synthetic seed (`backend/app/seed/`, spec in
+[`docs/SEED_DATA_SPEC.md`](docs/SEED_DATA_SPEC.md)) loads **3 fictional regions** — Northvale (7
+facilities), Southmoor (4) and Tidewater (4) — with 20 medicines, 4 suppliers, 72 routes, ~500
+batches and 90 days of consumption. It includes hand-checked scenarios: critical shortages with
+eligible and protected donors, near-expiry stock, recalls, supplier delays, competing proposals and
+demand anomalies. Same business date → identical data on every run.
 
 ## Architecture
 
@@ -58,6 +67,26 @@ Prerequisites: Python 3.12, Node ≥ 22.12, Docker Desktop (running).
    npm run dev
    ```
 
+## Deploying (Render API + Vercel frontend)
+
+1. **Backend + database on Render.** Push the repository, then in Render choose
+   *New → Blueprint* and select it. [`render.yaml`](render.yaml) creates a free PostgreSQL 17
+   database and the `medirelay-sentinel-api` web service. When prompted, set `CORS_ORIGINS` to
+   your frontend URL (e.g. `https://your-app.vercel.app`); leave the AI variables empty unless you
+   want Claude answers. On every start the service runs `alembic upgrade head`, then
+   `python -m scripts.seed_demo_data --if-empty --allow-production` (loads the synthetic data
+   **only into an empty database**, never overwriting), then starts uvicorn. Health check:
+   `/health`.
+2. **Frontend on Vercel.** Set the project root to `frontend/` (framework: Vite). If your Render
+   service URL differs from `https://medirelay-sentinel-api.onrender.com`, edit the two rewrite
+   destinations in [`frontend/vercel.json`](frontend/vercel.json); the browser then calls `/api`
+   on the same origin and Vercel proxies it to Render.
+3. **Refreshing hosted data.** "Reset demo data" is disabled when `APP_ENV=production`. To reload
+   the seed after a seed change, open the Render service *Shell* and run
+   `python -m scripts.seed_demo_data --allow-production` (replaces all demo tables).
+
+The free Render plan sleeps when idle, so the first request after a pause can take ~1 minute.
+
 ### Optional AI provider
 
 The Copilot works without any key (rule-based mode, clearly labelled). To use Claude, set in
@@ -85,8 +114,8 @@ Submission hygiene: `bash scripts/verify_submission.sh`.
 
 ## Documents
 
-[Final plan](docs/IMPLEMENTATION_PLAN_FINAL.md) · [Upgrade plan](docs/MediRelay_Sentinel_Existing_Website_Upgrade_Plan.md) ·
-[Domain rules](docs/DOMAIN_RULES.md) · [API contract](docs/API_CONTRACT.md) ·
+[Final plan](docs/IMPLEMENTATION_PLAN_FINAL.md) · [v4 plan](docs/IMPLEMENTATION_PLAN.md) ·
+[Architecture](docs/ARCHITECTURE.md) · [Domain rules](docs/DOMAIN_RULES.md) ·
+[API contract](docs/API_CONTRACT.md) · [Seed data](docs/SEED_DATA_SPEC.md) ·
 [Decisions](docs/DECISIONS.md) · [Test plan](docs/TEST_PLAN.md) · [Project state](docs/PROJECT_STATE.md) ·
-[Upgrade baseline](docs/UPGRADE_BASELINE.md) · [Assets & licences](docs/ASSETS.md) ·
-[Assumptions & limitations](docs/ASSUMPTIONS_AND_LIMITATIONS.md)
+[Assets & licences](docs/ASSETS.md) · [Assumptions & limitations](docs/ASSUMPTIONS_AND_LIMITATIONS.md)
