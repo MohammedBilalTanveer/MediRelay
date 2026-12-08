@@ -74,7 +74,7 @@ export function AnomaliesPage() {
           role="search"
           aria-label="Filter anomalies"
           onSubmit={(event) => event.preventDefault()}
-          className="flex flex-wrap items-end gap-3 border-b border-line p-4"
+          className="flex flex-wrap items-end gap-3 border-b border-line bg-surface-subtle p-4"
         >
           <FacilityMedicineFilters
             facilityId={facilityId}

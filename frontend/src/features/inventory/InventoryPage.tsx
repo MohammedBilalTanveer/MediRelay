@@ -192,7 +192,7 @@ export function InventoryPage() {
           role="search"
           aria-label="Filter inventory"
           onSubmit={(event) => event.preventDefault()}
-          className="flex flex-wrap items-end gap-3 border-b border-line p-4"
+          className="flex flex-wrap items-end gap-3 border-b border-line bg-surface-subtle p-4"
         >
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Search
@@ -344,7 +344,7 @@ export function InventoryPage() {
               </thead>
               <tbody>
                 {query.data.items.map((batch) => (
-                  <tr key={batch.id} className="hover:bg-surface-muted/50">
+                  <tr key={batch.id}>
                     <td className={`${tdClass} min-w-40`}>
                       {batch.medicine.name}
                       <span className="block text-xs text-ink-muted">

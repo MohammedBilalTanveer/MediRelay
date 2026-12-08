@@ -96,7 +96,7 @@ export function ForecastsTable({ rows, caption }: { rows: StockoutRiskRow[]; cap
             <td className={tdClass}>
               <RiskBadge level={row.risk_level} />
             </td>
-            <td className={`${tdClass} min-w-40 text-xs text-ink-muted`}>
+            <td className={`${tdClass} min-w-56 text-xs leading-snug text-ink-muted`}>
               {row.reason_codes.length === 0
                 ? 'No reasons recorded'
                 : row.reason_codes.slice(0, 2).map(reasonText).join('; ')}

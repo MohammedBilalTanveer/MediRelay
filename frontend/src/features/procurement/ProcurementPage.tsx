@@ -309,7 +309,7 @@ export function ProcurementPage() {
           role="search"
           aria-label="Filter recommendations"
           onSubmit={(event) => event.preventDefault()}
-          className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-end gap-3 border-b border-line p-4"
+          className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-end gap-3 border-b border-line bg-surface-subtle p-4"
         >
           <label className={fieldWrap}>
             Facility

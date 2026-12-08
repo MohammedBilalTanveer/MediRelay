@@ -70,7 +70,7 @@ export function StockoutForecastsPage() {
           role="search"
           aria-label="Filter forecasts"
           onSubmit={(event) => event.preventDefault()}
-          className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-end gap-3 border-b border-line p-4"
+          className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-end gap-3 border-b border-line bg-surface-subtle p-4"
         >
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Facility

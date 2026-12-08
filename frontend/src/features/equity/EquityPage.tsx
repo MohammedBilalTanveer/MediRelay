@@ -52,7 +52,7 @@ function ShareChart({ rows }: { rows: EquityFacility[] }) {
     <ChartPanel
       title="Share of network critical and high pairs"
       summary={`Each facility's share of all critical and high stockout-risk pairs in the network, for ${rows.length} facilities. Underserved facilities are marked with an asterisk.`}
-      chartHeightClass={data.length > 8 ? 'h-[28rem]' : 'h-72'}
+      chartHeightClass={data.length > 12 ? 'h-[44rem]' : data.length > 8 ? 'h-[28rem]' : 'h-72'}
       chart={
         <ResponsiveContainer width="100%" height="100%" initialDimension={CHART_INITIAL_SIZE}>
           <BarChart

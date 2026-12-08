@@ -107,7 +107,7 @@ export function ActivityPage() {
           role="search"
           aria-label="Filter audit log"
           onSubmit={(event) => event.preventDefault()}
-          className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-end gap-3 border-b border-line p-4"
+          className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-end gap-3 border-b border-line bg-surface-subtle p-4"
         >
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Entity type
@@ -241,7 +241,7 @@ export function ActivityPage() {
                             aria-expanded={open}
                             aria-controls={detailId}
                             onClick={() => toggle(entry.id)}
-                            className="text-sm font-medium text-primary-ink hover:underline"
+                            className="whitespace-nowrap text-sm font-medium text-primary-ink hover:underline"
                           >
                             {open ? 'Hide' : 'Show'} before/after
                             <span className="sr-only"> for {entry.action}</span>

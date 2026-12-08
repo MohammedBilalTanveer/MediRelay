@@ -64,7 +64,7 @@ export function TransfersPage() {
           role="search"
           aria-label="Filter transfers"
           onSubmit={(event) => event.preventDefault()}
-          className="flex flex-wrap items-end gap-3 border-b border-line p-4"
+          className="flex flex-wrap items-end gap-3 border-b border-line bg-surface-subtle p-4"
         >
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Status
@@ -141,7 +141,7 @@ export function TransfersPage() {
               <tbody>
                 {query.data.items.map((t) => (
                   <tr key={t.id}>
-                    <td className={tdClass}>
+                    <td className={`${tdClass} whitespace-nowrap`}>
                       <Link to={`/transfers/${encodeURIComponent(t.id)}`} className={linkClass}>
                         {t.proposal_code}
                       </Link>

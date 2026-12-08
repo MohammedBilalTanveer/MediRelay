@@ -266,23 +266,20 @@ function CriticalShortcuts({
       <p className="px-4 pt-0.5 text-[0.8125rem] text-ink-muted">
         Ranked by the stockout forecast. Choose one to load its donor options.
       </p>
-      <div className="p-4 pt-3">
+      <div className="pt-3 sm:p-4 sm:pt-3">
         <DataTable caption="Critical facility–medicine pairs">
           <thead>
             <tr>
               <th scope="col" className={thClass}>
-                Facility
+                Facility / medicine
               </th>
-              <th scope="col" className={thClass}>
-                Medicine
-              </th>
-              <th scope="col" className={thNumClass}>
+              <th scope="col" className={`${thNumClass} hidden sm:table-cell`}>
                 Usable stock
               </th>
               <th scope="col" className={thNumClass}>
-                Days to stockout
+                Days left
               </th>
-              <th scope="col" className={thClass}>
+              <th scope="col" className={`${thClass} hidden sm:table-cell`}>
                 Risk
               </th>
               <th scope="col" className={thClass}>
@@ -293,18 +290,20 @@ function CriticalShortcuts({
           <tbody>
             {risks.data.items.map((row) => (
               <tr key={`${row.facility.id}:${row.medicine.id}`}>
-                <td className={tdClass}>{row.facility.name}</td>
-                <td className={tdClass}>{row.medicine.name}</td>
-                <td className={tdNumClass}>
+                <td className={`${tdClass} min-w-32`}>
+                  <span className="block font-medium">{row.facility.name}</span>
+                  <span className="block text-xs text-ink-muted">{row.medicine.name}</span>
+                </td>
+                <td className={`${tdNumClass} hidden sm:table-cell`}>
                   {formatQuantity(row.usable_available_quantity)} {row.medicine.base_unit}
                 </td>
                 <td className={tdNumClass}>{row.days_until_stockout ?? '—'}</td>
-                <td className={tdClass}>
+                <td className={`${tdClass} hidden sm:table-cell`}>
                   <RiskBadge level={row.risk_level} />
                 </td>
                 <td className={`${tdClass} text-right`}>
                   <ActionButton onClick={() => onPick(row.facility.id, row.medicine.id)}>
-                    Find donors
+                    <span className="whitespace-nowrap">Find donors</span>
                     <span className="sr-only">
                       {' '}
                       for {row.medicine.name} at {row.facility.name}
@@ -459,7 +458,7 @@ export function RedistributionPage() {
           role="search"
           aria-label="Choose recipient"
           onSubmit={(event) => event.preventDefault()}
-          className="flex flex-wrap items-end gap-3 border-b border-line p-4"
+          className="flex flex-wrap items-end gap-3 border-b border-line bg-surface-subtle p-4"
         >
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Recipient facility

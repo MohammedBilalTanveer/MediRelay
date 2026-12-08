@@ -156,7 +156,7 @@ export function SystemStatusPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="max-w-5xl space-y-6">
         <PageHeader
           title="System Status"
           description="API and database connectivity, demo business date, data mode, AI provider status and version. No secrets are shown."

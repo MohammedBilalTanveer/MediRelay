@@ -102,7 +102,7 @@ export function FacilitiesPage() {
           role="search"
           aria-label="Filter facilities"
           onSubmit={(event) => event.preventDefault()}
-          className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] items-end gap-3 border-b border-line p-4"
+          className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] items-end gap-3 border-b border-line bg-surface-subtle p-4"
         >
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Search
@@ -225,14 +225,14 @@ export function FacilitiesPage() {
               </thead>
               <tbody>
                 {query.data.items.map((facility) => (
-                  <tr key={facility.id} className="hover:bg-surface-muted/50">
+                  <tr key={facility.id}>
                     <th
                       scope="row"
                       className={`${tdClass} whitespace-nowrap text-left font-medium`}
                     >
                       {facility.code}
                     </th>
-                    <td className={tdClass}>
+                    <td className={`${tdClass} min-w-48`}>
                       <Link to={`/facilities/${facility.id}`} className={linkClass}>
                         {facility.name}
                       </Link>

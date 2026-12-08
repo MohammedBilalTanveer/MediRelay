@@ -214,7 +214,7 @@ export function FacilityDetailPage() {
               </thead>
               <tbody>
                 {summary.data.items.map((item) => (
-                  <tr key={item.medicine.id} className="hover:bg-surface-muted/50">
+                  <tr key={item.medicine.id}>
                     <th scope="row" className={`${tdClass} text-left font-medium`}>
                       <Link
                         to={`/inventory?facility_id=${encodeURIComponent(f.id)}&medicine_id=${encodeURIComponent(item.medicine.id)}`}
