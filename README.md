@@ -162,7 +162,7 @@ Submission hygiene: `bash scripts/verify_submission.sh`.
 
 ## Documents
 
-[Final plan](docs/IMPLEMENTATION_PLAN_FINAL.md) · [v4 plan](docs/IMPLEMENTATION_PLAN.md) ·
+[Authoritative implementation plan](docs/IMPLEMENTATION_PLAN.md) ·
 [Architecture](docs/ARCHITECTURE.md) · [Domain rules](docs/DOMAIN_RULES.md) ·
 [API contract](docs/API_CONTRACT.md) · [Seed data](docs/SEED_DATA_SPEC.md) ·
 [Decisions](docs/DECISIONS.md) · [Test plan](docs/TEST_PLAN.md) ·

@@ -7,11 +7,13 @@ _Updated: 2026-12-09._
 
 ## Verification provenance
 
-- Local checks below ran on 2026-12-09 against the working tree based on `main` commit
-  `249bef92aaa54d011a4456835b019dd4ebfaf054`. The refactor and earlier CI fixes were uncommitted;
-  results therefore describe that working tree, not a commit containing those changes.
-- Hosted workflow run [48087877629](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48087877629)
-  ran on 2026-12-08 at that base commit. It did not pass overall; details are recorded below.
+- Latest `main` commit: `e914d0b2d624aa761e4fd4189e69caffe5699cf1`
+  (`Refactor backend services and fix CI regressions`).
+- Latest hosted CI: [run 48133586439](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48133586439),
+  triggered 2026-12-08 18:43 UTC for that commit and completed successfully at 18:54 UTC.
+- Local quality runs on 2026-12-09 were executed before that commit was created, on its working-tree
+  predecessor `249bef92aaa54d011a4456835b019dd4ebfaf054`. They are recorded separately below;
+  the successful hosted run is the verification evidence for `e914d0b`.
 
 ## Latest local verification
 
@@ -28,25 +30,25 @@ _Updated: 2026-12-09._
 | Analytics benchmark | `.venv\Scripts\python.exe -m scripts.benchmark_analytics --pairs 271 1000 5000 --donors 5 15 30 --repeats 3` (`backend\`) | Passed; latest measurements are in `docs/TEST_PLAN.md` |
 | Traced-memory benchmark | `.venv\Scripts\python.exe -m scripts.benchmark_analytics --pairs 271 1000 --donors 5 --repeats 1 --memory` (`backend\`) | Passed; 2.97 MiB peak at 271 pairs and 10.76 MiB at 1,000 pairs |
 
-These are local results. No post-change hosted CI run was available.
+These are local results on the predecessor working tree. The later hosted verification of
+`e914d0b` is summarized next.
 
-## Hosted CI evidence
+## Latest hosted CI evidence
 
-Workflow run `48087877629` was created 2026-12-08 14:58 UTC for commit
-`249bef92aaa54d011a4456835b019dd4ebfaf054`:
+Workflow run [48133586439](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48133586439)
+completed successfully on 2026-12-08 for commit `e914d0b2d624aa761e4fd4189e69caffe5699cf1`:
 
 | Job | Result | Recorded finding |
 |---|---|---|
-| Dependency and secret scans | Passed | Hosted scan job succeeded |
-| Frontend checks | Passed | Lint, typecheck, formatting, frontend tests and build succeeded |
-| Backend checks | Failed | `test_rate_limit_21st_request_is_429` still received 429 after the test reset the limiter |
-| Playwright workflows and accessibility | Failed | Procurement lifecycle expected a stale received-state message; `/system` overflowed by 6 px at 768×1024 |
-| Pull request dependency review | Skipped | The workflow was a push, not a pull request |
+| Backend checks | Passed | Ruff lint/format and Mypy passed; full unit + PostgreSQL integration suite: 497 passed |
+| Frontend checks | Passed | ESLint, TypeScript, Prettier, 18 files / 138 tests, and production build passed |
+| Playwright workflows and accessibility | Passed | 28/28 tests passed; 17 axe page scans passed; layout passed at six viewport sizes |
+| Dependency and secret scans | Passed | Python dependency audit passed; `npm audit` found 0 vulnerabilities; environment-file check passed; Gitleaks reported no leaks |
+| Pull request dependency review | Skipped | Run was triggered by a push, not a pull request |
 
-The local changes include fixes for the backend limiter test and the two browser failures, but
-Playwright was not rerun locally because ports 8000 and 5173 were already occupied by processes
-whose ownership and database target were unknown. The changes have not been verified by a later
-hosted workflow run.
+The Playwright run used the disposable CI database and synthetic seed. Automated axe coverage was
+for 17 pages; automated layout coverage included 1920×1080, 1600×900, 1366×768, 1024×768,
+768×1024 and 390×844.
 
 ## Refactoring status
 
@@ -73,11 +75,16 @@ hosted workflow run.
 
 ## Remaining verification gaps and known product limits
 
-- Playwright E2E, current-tree accessibility scans, and visual keyboard/focus review were not run
-  locally. The last hosted E2E run failed as listed above; no later hosted pass is claimed.
+- Manual keyboard-only and screen-reader review were not performed; axe and responsive browser
+  checks are automated coverage, not a substitute for that review.
+- A production deployment smoke test and verification of existing hosted database persistence
+  across application restarts were not performed. CI seeding verifies the disposable test database,
+  not a hosted production database.
 - Read-only PostgreSQL API latency and SQL-count benchmarks were not run.
-- No separate security review or post-change hosted dependency/secret scan was run. The historic
-  hosted scan passed only for the base commit listed above.
+- No separate security review was run. The latest hosted dependency and secret scans passed on
+  `e914d0b`.
+- Pull request dependency review remains unverified because the latest workflow was triggered by a
+  push; that job was skipped by design.
 - Frontend build succeeds but warns that the main and Digital Twin chunks exceed the configured
   size warning threshold.
 - Some UI filters (Procurement search/supplier/region; Forecast/Expiry category and data-quality)

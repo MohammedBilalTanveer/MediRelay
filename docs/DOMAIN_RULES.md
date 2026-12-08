@@ -2,7 +2,7 @@
 
 **Status:** Frozen. Change only through an entry in `docs/DECISIONS.md` approved by the lead.
 **Applies to:** backend algorithms/services, API, UI display, AI tools, scenario engine, tests, seed data.
-**Derived from:** `docs/IMPLEMENTATION_PLAN.md` §3, §6, §7, §8. Where this file is more specific, this file wins.
+**Derived from:** `docs/IMPLEMENTATION_PLAN.md` sections 0, 6, 7, 8 and 12. Where this file is more specific, this file wins.
 
 Rule IDs (e.g. `Q4`, `R2`) are referenced by tests and code comments.
 

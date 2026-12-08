@@ -1,8 +1,8 @@
 # MediRelay Sentinel — Claude Code Project Rules (v4)
 
 ## Source of truth
-- Follow `docs/IMPLEMENTATION_PLAN.md` (v4) and the current `docs/DOMAIN_RULES.md`, `docs/API_CONTRACT.md`, `docs/ARCHITECTURE.md`, `docs/TEST_PLAN.md`, `docs/TEST_MATRIX.md`, `docs/PROJECT_STATE.md` and `docs/DECISIONS.md`.
-- If a required contract file is missing/stale, the lead must create/update it before parallel implementation.
+- Follow the consolidated authoritative `docs/IMPLEMENTATION_PLAN.md` and the current `docs/DOMAIN_RULES.md`, `docs/API_CONTRACT.md`, `docs/ARCHITECTURE.md`, `docs/TEST_PLAN.md`, `docs/TEST_MATRIX.md`, `docs/PROJECT_STATE.md` and `docs/DECISIONS.md`.
+- If a required contract file is missing or stale, update it before implementation.
 - Do not rebuild work already present. Audit first and preserve useful code.
 - Use `docs/PROJECT_STATE.md` and `docs/TEST_MATRIX.md` for current verification status. Every reported result must state its execution date and commit context; historical CI outcomes must not be presented as current passes.
 
