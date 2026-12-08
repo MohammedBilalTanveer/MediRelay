@@ -5,6 +5,7 @@ import { LoadingState } from '../components/common/QueryState';
 import { AppShell } from '../components/layout/AppShell';
 import { OverviewPage } from '../features/overview/OverviewPage';
 import { NotFoundPage } from './NotFoundPage';
+import { RouteErrorPage } from './RouteErrorPage';
 
 /**
  * Route-level code splitting: every page except the landing Overview is loaded on demand,
@@ -120,7 +121,8 @@ export const routes: RouteObject[] = [
     path: '/',
     element: <AppShell />,
     hydrateFallbackElement: <LoadingState label="Loading MediRelay Sentinel…" />,
-    children: appRoutes,
+    // Pathless layout route: a page error renders inside the shell, keeping navigation usable.
+    children: [{ errorElement: <RouteErrorPage />, children: appRoutes }],
   },
   { path: '*', element: <NotFoundPage /> },
 ];
