@@ -17,6 +17,7 @@ import { DataQualityBadge, RiskBadge } from '../../components/common/RiskBadge';
 import { labelize, medicineLabel } from '../../components/common/labels';
 import { useStockoutDetail } from '../../lib/api/analytics';
 import { formatDate, formatQuantity } from '../../lib/format';
+import { parseOptionalBoundedIntegerParam } from '../../lib/url-params';
 import { ConsumptionHistoryChart, ProjectionChart } from './ForecastCharts';
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -35,8 +36,7 @@ function num(value: number | null, digits = 2): string {
 export function StockoutDetailPage() {
   const { facilityId = '', medicineId = '' } = useParams();
   const [params] = useSearchParams();
-  const rawHorizon = Number(params.get('horizon_days'));
-  const horizon = rawHorizon >= 7 && rawHorizon <= 180 ? rawHorizon : '';
+  const horizon = parseOptionalBoundedIntegerParam(params.get('horizon_days'), 7, 180);
   const query = useStockoutDetail(facilityId, medicineId, horizon);
 
   if (query.isPending) return <LoadingState label="Loading forecast…" variant="page" />;

@@ -12,12 +12,13 @@ import { RouteErrorPage } from './RouteErrorPage';
  * so the first paint does not download charts, tables and the 3D twin for every screen.
  * The router resolves `lazy` before rendering, so pages never flash an empty shell.
  */
-type PageModule = Record<string, unknown>;
-
-function page<M extends PageModule>(load: () => Promise<M>, name: keyof M & string) {
+function page<K extends string, M extends Record<K, ComponentType>>(
+  load: () => Promise<M>,
+  name: K,
+) {
   return async () => {
     const module = await load();
-    return { Component: module[name] as ComponentType };
+    return { Component: module[name] };
   };
 }
 

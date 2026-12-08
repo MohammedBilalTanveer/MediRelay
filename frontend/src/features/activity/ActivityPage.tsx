@@ -15,6 +15,7 @@ import { labelize } from '../../components/common/labels';
 import { StateTable } from '../../components/common/workflowUi';
 import { formatDateTime } from '../../lib/workflow';
 import { useAuditLogs } from '../../lib/api/workflow';
+import { parseBoundedIntegerParam, parseOptionalEnumParam } from '../../lib/url-params';
 import { ACTOR_TYPES } from '../../types/api';
 
 const PAGE_SIZE = 25;
@@ -55,10 +56,10 @@ export function ActivityPage() {
   const [params, setParams] = useSearchParams();
   const entityType = params.get('entity_type') ?? '';
   const action = params.get('action') ?? '';
-  const actorType = params.get('actor_type') ?? '';
+  const actorType = parseOptionalEnumParam(params.get('actor_type'), ACTOR_TYPES);
   const from = params.get('from') ?? '';
   const to = params.get('to') ?? '';
-  const page = Math.max(1, Number(params.get('page')) || 1);
+  const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   function update(changes: Record<string, string>) {

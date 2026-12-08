@@ -7,43 +7,57 @@ _Updated: 2026-12-09._
 
 ## Verification provenance
 
-- Latest `main` commit: `e914d0b2d624aa761e4fd4189e69caffe5699cf1`
-  (`Refactor backend services and fix CI regressions`).
-- Latest hosted CI: [run 48133586439](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48133586439),
-  triggered 2026-12-08 18:43 UTC for that commit and completed successfully at 18:54 UTC.
-- Local quality runs on 2026-12-09 were executed before that commit was created, on its working-tree
-  predecessor `249bef92aaa54d011a4456835b019dd4ebfaf054`. They are recorded separately below;
-  the successful hosted run is the verification evidence for `e914d0b`.
+- Latest `main` branch head at the audit baseline: `aef57493e72e0be372e62f5b9f7fc56c5c29d806`
+  (documentation-only).
+- Latest hosted CI: [run 48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
+  completed successfully for `aef5749` on 2026-12-08. Backend, frontend, Playwright/accessibility,
+  and dependency/secret-scan jobs passed; pull-request dependency review was skipped for the push.
+- The latest application-source revision covered by the preceding successful hosted run is
+  `e914d0b2d624aa761e4fd4189e69caffe5699cf1`, [run 48133586439](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48133586439).
+- This remediation work is uncommitted and based on `aef5749`. Local checks below were executed on
+  2026-12-09 against that changed worktree; neither hosted run verifies these uncommitted edits.
 
-## Latest local verification
+## Latest local remediation verification
 
 | Area | Command (working directory) | Result |
 |---|---|---|
-| Backend unit tests | `.venv\Scripts\python.exe -m pytest tests\unit -q` (`backend\`) | Passed: 338 tests |
-| Backend full suite | `.venv\Scripts\python.exe -m pytest -q` (`backend\`) | Passed: 497 tests, including PostgreSQL integration; 630.56 seconds |
-| Backend lint | `.venv\Scripts\python.exe -m ruff check .` (`backend\`) | Passed |
-| Backend format | `.venv\Scripts\python.exe -m ruff format --check .` (`backend\`) | Passed: 158 files already formatted |
-| Backend type check | `.venv\Scripts\python.exe -m mypy app` (`backend\`) | Passed: no issues in 118 source files |
-| Frontend type check, lint, formatting | `npm run typecheck` · `npm run lint` · `npm run format:check` (`frontend\`) | All passed |
-| Frontend tests | `npm run test` (`frontend\`) | Passed: 18 files, 138 tests |
-| Frontend production build | `npm run build` (`frontend\`) | Passed; emitted chunk-size warnings: main chunk 874.33 kB and Digital Twin chunk 1,040.79 kB |
-| Analytics benchmark | `.venv\Scripts\python.exe -m scripts.benchmark_analytics --pairs 271 1000 5000 --donors 5 15 30 --repeats 3` (`backend\`) | Passed; latest measurements are in `docs/TEST_PLAN.md` |
-| Traced-memory benchmark | `.venv\Scripts\python.exe -m scripts.benchmark_analytics --pairs 271 1000 --donors 5 --repeats 1 --memory` (`backend\`) | Passed; 2.97 MiB peak at 271 pairs and 10.76 MiB at 1,000 pairs |
+| Backend full suite | `.venv\Scripts\python -m pytest -q` (`backend\`) | Passed: 498 tests, including isolated PostgreSQL integration; 523.35 seconds |
+| Backend lint | `.venv\Scripts\python -m ruff check .` (`backend\`) | Passed |
+| Backend format | `.venv\Scripts\python -m ruff format --check .` (`backend\`) | Passed: 160 files already formatted |
+| Backend type check | `.venv\Scripts\python -m mypy app` (`backend\`) | Passed: no issues in 118 source files |
+| OpenAPI snapshot | `.venv\Scripts\python -m scripts.export_openapi --check` (`backend\`) | Passed |
+| Frontend type check | `npm run typecheck` (`frontend\`) | Passed |
+| Frontend lint | `npm run lint` (`frontend\`) | Passed |
+| Frontend formatting | `npm run format:check` (`frontend\`) | Passed after formatting two flagged files; the final check was clean |
+| Frontend tests | `npm run test` (`frontend\`) | Passed: 20 files, 166 tests. An earlier full run had one timeout; the isolated test and complete rerun passed without changing timeout settings. |
+| Frontend production build | `npm run build` (`frontend\`) | Passed; main chunk 1,123.96 kB and Digital Twin chunk 1,040.79 kB; Vite warns chunks exceed 500 kB |
+| Frontend dependency audit | `npm audit --audit-level=moderate` (`frontend\`) | Passed: 0 vulnerabilities |
+| Playwright / accessibility | `npm run test:e2e` (`frontend\`) | Passed: 28 tests in 12.1 minutes, including 17 axe scans and six responsive viewports |
 
-These are local results on the predecessor working tree. The later hosted verification of
-`e914d0b` is summarized next.
+The backend and E2E checks used the configured isolated database whose name ends in `_test`.
+The E2E run used synthetic data; its temporary API/Vite processes were stopped afterward. No
+production database was used. No local `pip-audit`, Gitleaks, manual keyboard/screen-reader review,
+or performance benchmark was run for these uncommitted edits. Historical analytics benchmark
+measurements remain in `docs/TEST_PLAN.md` and are not measurements of this remediation tree.
+
+The final frontend run included typecheck, ESLint, Prettier, 166 Vitest tests and production build.
+The first final-gate attempt reported Prettier differences in two edited inventory files; those
+files were formatted and the subsequent formatting check passed. `git diff --check` and final diff
+review also passed.
+The 28-test Playwright/accessibility run preceded the final URL-bound refinements; those refinements
+were covered by the final frontend unit suite and do not alter layout or workflow rendering.
 
 ## Latest hosted CI evidence
 
-Workflow run [48133586439](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48133586439)
-completed successfully on 2026-12-08 for commit `e914d0b2d624aa761e4fd4189e69caffe5699cf1`:
+Workflow run [48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
+completed successfully on 2026-12-08 for commit `aef57493e72e0be372e62f5b9f7fc56c5c29d806`:
 
 | Job | Result | Recorded finding |
 |---|---|---|
-| Backend checks | Passed | Ruff lint/format and Mypy passed; full unit + PostgreSQL integration suite: 497 passed |
-| Frontend checks | Passed | ESLint, TypeScript, Prettier, 18 files / 138 tests, and production build passed |
-| Playwright workflows and accessibility | Passed | 28/28 tests passed; 17 axe page scans passed; layout passed at six viewport sizes |
-| Dependency and secret scans | Passed | Python dependency audit passed; `npm audit` found 0 vulnerabilities; environment-file check passed; Gitleaks reported no leaks |
+| Backend checks | Passed | CI backend lint, type-check and unit/PostgreSQL test steps passed |
+| Frontend checks | Passed | CI lint, type-check, format, test and production-build steps passed |
+| Playwright workflows and accessibility | Passed | 28/28 tests passed; 17 axe page scans and six layout viewport checks passed |
+| Dependency and secret scans | Passed | Python and npm dependency audits, environment-file check and Gitleaks passed |
 | Pull request dependency review | Skipped | Run was triggered by a push, not a pull request |
 
 The Playwright run used the disposable CI database and synthetic seed. Automated axe coverage was
@@ -82,11 +96,14 @@ for 17 pages; automated layout coverage included 1920×1080, 1600×900, 1366×76
   not a hosted production database.
 - Read-only PostgreSQL API latency and SQL-count benchmarks were not run.
 - No separate security review was run. The latest hosted dependency and secret scans passed on
-  `e914d0b`.
+  `aef5749`; those scans do not cover the current uncommitted remediation edits.
 - Pull request dependency review remains unverified because the latest workflow was triggered by a
   push; that job was skipped by design.
 - Frontend build succeeds but warns that the main and Digital Twin chunks exceed the configured
   size warning threshold.
+- The frontend API client validates successful JSON responses against a backend-generated OpenAPI
+  snapshot; local and CI freshness checks cover the snapshot, while hosted CI has not yet run on the
+  current uncommitted changes.
 - Some UI filters (Procurement search/supplier/region; Forecast/Expiry category and data-quality)
   and FEFO position in the Inventory drawer still require contract changes.
 

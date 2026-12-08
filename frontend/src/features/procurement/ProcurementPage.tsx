@@ -28,16 +28,16 @@ import { useProcurementRecommendations } from '../../lib/api/decisions';
 import { useFacilities, useMedicines } from '../../lib/api/inventory';
 import { useCreateProposal } from '../../lib/api/workflow';
 import { formatDate, formatQuantity } from '../../lib/format';
+import { parseBoundedIntegerParam, parseOptionalEnumParam } from '../../lib/url-params';
 import {
   PROCUREMENT_RECOMMENDATION_STATUSES,
   type ProcurementRecommendation,
-  type ProcurementRecommendationStatus,
 } from '../../types/api';
 import { ReasonList } from '../redistribution/RedistributionPage';
 
 const PAGE_SIZE = 25;
 
-const STATUS_TONE: Record<ProcurementRecommendationStatus, StatusTone> = {
+const STATUS_TONE: Record<(typeof PROCUREMENT_RECOMMENDATION_STATUSES)[number], StatusTone> = {
   order_recommended: 'warning',
   no_order_needed: 'success',
   not_computable: 'neutral',
@@ -256,12 +256,15 @@ export function ProcurementPage() {
   const [params, setParams] = useSearchParams();
   const facilityId = params.get('facility_id') ?? '';
   const medicineId = params.get('medicine_id') ?? '';
-  const status = params.get('recommendation_status') ?? '';
+  const status = parseOptionalEnumParam(
+    params.get('recommendation_status'),
+    PROCUREMENT_RECOMMENDATION_STATUSES,
+  );
   const supplier = params.get('supplier') ?? '';
   const region = params.get('region') ?? '';
   const search = params.get('search') ?? '';
   const [selected, setSelected] = useState<ProcurementRecommendation | null>(null);
-  const page = Math.max(1, Number(params.get('page')) || 1);
+  const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
 
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
@@ -281,7 +284,7 @@ export function ProcurementPage() {
   const query = useProcurementRecommendations({
     facility_id: facilityId,
     medicine_id: medicineId,
-    recommendation_status: status as ProcurementRecommendationStatus | '',
+    recommendation_status: status,
     supplier,
     region,
     search,

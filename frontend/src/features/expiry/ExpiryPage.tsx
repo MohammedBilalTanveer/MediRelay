@@ -25,27 +25,34 @@ import { ExpiryRiskBadge } from '../../components/common/RiskBadge';
 import { useExpiryRisks } from '../../lib/api/analytics';
 import { formatDate, formatQuantity } from '../../lib/format';
 import {
+  parseBoundedIntegerParam,
+  parseOptionalEnumParam,
+  parseOptionalIntegerParam,
+} from '../../lib/url-params';
+import {
   DATA_QUALITY_STATUSES,
   EXPIRY_ASSESSMENT_STATUSES,
   EXPIRY_RISK_LEVELS,
   EXPIRY_WINDOWS,
-  type ExpiryAssessmentStatus,
-  type ExpiryRiskLevel,
-  type DataQualityStatus,
 } from '../../types/api';
 
 const PAGE_SIZE = 25;
 
 export function ExpiryPage() {
   const [params, setParams] = useSearchParams();
-  const rawWindow = Number(params.get('window_days'));
-  const windowDays = (EXPIRY_WINDOWS as readonly number[]).includes(rawWindow) ? rawWindow : 90;
-  const riskLevel = params.get('risk_level') ?? '';
-  const status = params.get('assessment_status') ?? '';
-  const dataQualityStatus = params.get('data_quality_status') ?? '';
+  const windowDays = parseOptionalIntegerParam(params.get('window_days'), EXPIRY_WINDOWS) || 90;
+  const riskLevel = parseOptionalEnumParam(params.get('risk_level'), EXPIRY_RISK_LEVELS);
+  const status = parseOptionalEnumParam(
+    params.get('assessment_status'),
+    EXPIRY_ASSESSMENT_STATUSES,
+  );
+  const dataQualityStatus = parseOptionalEnumParam(
+    params.get('data_quality_status'),
+    DATA_QUALITY_STATUSES,
+  );
   const facilityId = params.get('facility_id') ?? '';
   const medicineId = params.get('medicine_id') ?? '';
-  const page = Math.max(1, Number(params.get('page')) || 1);
+  const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
 
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
@@ -63,9 +70,9 @@ export function ExpiryPage() {
     facility_id: facilityId,
     medicine_id: medicineId,
     window_days: windowDays,
-    risk_level: riskLevel as ExpiryRiskLevel | '',
-    assessment_status: status as ExpiryAssessmentStatus | '',
-    data_quality_status: dataQualityStatus as DataQualityStatus | '',
+    risk_level: riskLevel,
+    assessment_status: status,
+    data_quality_status: dataQualityStatus,
     page,
     page_size: PAGE_SIZE,
   });

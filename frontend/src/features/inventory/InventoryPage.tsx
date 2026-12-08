@@ -25,8 +25,14 @@ import { SlideOverDrawer } from '../../components/common/SlideOverDrawer';
 import { WidgetHeader } from '../../components/common/WidgetPanel';
 import { useBatch, useBatches, useFacilities, useMedicines } from '../../lib/api/inventory';
 import { formatDate, formatQuantity } from '../../lib/format';
+import {
+  parseBoundedIntegerParam,
+  parseEnumParam,
+  parseOptionalBoundedIntegerParam,
+  parseOptionalEnumParam,
+} from '../../lib/url-params';
 import { describeExpiry, SORT_OPTIONS } from './expiry';
-import { BATCH_STATUSES, type BatchRow, type BatchSort, type BatchStatus } from '../../types/api';
+import { BATCH_STATUSES, type BatchRow } from '../../types/api';
 
 const PAGE_SIZE = 25;
 
@@ -148,11 +154,15 @@ export function InventoryPage() {
   const [params, setParams] = useSearchParams();
   const facilityId = params.get('facility_id') ?? '';
   const medicineId = params.get('medicine_id') ?? '';
-  const status = params.get('status') ?? '';
-  const expiring = params.get('expiring_within_days') ?? '';
+  const status = parseOptionalEnumParam(params.get('status'), BATCH_STATUSES);
+  const expiring = parseOptionalBoundedIntegerParam(params.get('expiring_within_days'), 0, 3650);
   const search = params.get('search') ?? '';
-  const sort = (params.get('sort') ?? 'expires_on') as BatchSort;
-  const page = Math.max(1, Number(params.get('page')) || 1);
+  const sort = parseEnumParam(
+    params.get('sort'),
+    SORT_OPTIONS.map((option) => option.value),
+    'expires_on',
+  );
+  const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
   const [selected, setSelected] = useState<BatchRow | null>(null);
 
   function update(changes: Record<string, string>) {
@@ -171,8 +181,8 @@ export function InventoryPage() {
   const query = useBatches({
     facility_id: facilityId,
     medicine_id: medicineId,
-    status: status as BatchStatus | '',
-    expiring_within_days: expiring ? Number(expiring) : '',
+    status,
+    expiring_within_days: expiring,
     search,
     sort,
     page,

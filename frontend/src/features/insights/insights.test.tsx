@@ -2,7 +2,12 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { jsonResponse, renderWithProviders } from '../../test/render';
+import {
+  asFacilitySummary,
+  asMedicine,
+  jsonResponse,
+  renderWithProviders,
+} from '../../test/render';
 import type {
   AnalyticsMeta,
   AnomalyRow,
@@ -81,8 +86,18 @@ function urls(mock: ReturnType<typeof stubApi>): string[] {
 }
 
 const LISTS = {
-  '/api/v1/facilities': { items: [FACILITY, FACILITY_2], total: 2, page: 1, page_size: 100 },
-  '/api/v1/medicines': { items: [MEDICINE], total: 1, page: 1, page_size: 100 },
+  '/api/v1/facilities': {
+    items: [asFacilitySummary(FACILITY), asFacilitySummary(FACILITY_2)],
+    total: 2,
+    page: 1,
+    page_size: 100,
+  },
+  '/api/v1/medicines': {
+    items: [asMedicine(MEDICINE)],
+    total: 1,
+    page: 1,
+    page_size: 100,
+  },
 };
 
 const ANOMALY: AnomalyRow = {

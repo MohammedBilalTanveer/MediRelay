@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { jsonResponse } from '../../test/render';
+import { asFacilitySummary, asMedicine, jsonResponse } from '../../test/render';
 import type {
   FacilityRef,
   MedicineRef,
@@ -97,6 +97,7 @@ function proposal(status: ProcurementStatus): ProcurementProposal {
     created_at: '2026-12-07T08:00:00Z',
     reviewed_by_label: null,
     reviewed_at: null,
+    status_reason: null,
     history: [],
   };
 }
@@ -139,12 +140,17 @@ describe('procurement proposals', () => {
     const mock = stubFetch({
       'GET /api/v1/meta': META,
       'GET /api/v1/facilities': {
-        items: [{ ...FACILITY, region: 'Northvale (synthetic)' }],
+        items: [asFacilitySummary(FACILITY)],
         total: 1,
         page: 1,
         page_size: 100,
       },
-      'GET /api/v1/medicines': { items: [MEDICINE], total: 1, page: 1, page_size: 100 },
+      'GET /api/v1/medicines': {
+        items: [asMedicine(MEDICINE)],
+        total: 1,
+        page: 1,
+        page_size: 100,
+      },
       'GET /api/v1/procurement/recommendations': {
         items: [RECOMMENDATION],
         total: 1,
@@ -210,8 +216,18 @@ describe('procurement proposals', () => {
     const user = userEvent.setup();
     const mock = stubFetch({
       'GET /api/v1/meta': META,
-      'GET /api/v1/facilities': { items: [FACILITY], total: 1, page: 1, page_size: 100 },
-      'GET /api/v1/medicines': { items: [MEDICINE], total: 1, page: 1, page_size: 100 },
+      'GET /api/v1/facilities': {
+        items: [asFacilitySummary(FACILITY)],
+        total: 1,
+        page: 1,
+        page_size: 100,
+      },
+      'GET /api/v1/medicines': {
+        items: [asMedicine(MEDICINE)],
+        total: 1,
+        page: 1,
+        page_size: 100,
+      },
       'GET /api/v1/procurement/recommendations': {
         items: [
           RECOMMENDATION,
@@ -273,8 +289,18 @@ describe('procurement proposals', () => {
     const user = userEvent.setup();
     stubFetch({
       'GET /api/v1/meta': META,
-      'GET /api/v1/facilities': { items: [FACILITY], total: 1, page: 1, page_size: 100 },
-      'GET /api/v1/medicines': { items: [MEDICINE], total: 1, page: 1, page_size: 100 },
+      'GET /api/v1/facilities': {
+        items: [asFacilitySummary(FACILITY)],
+        total: 1,
+        page: 1,
+        page_size: 100,
+      },
+      'GET /api/v1/medicines': {
+        items: [asMedicine(MEDICINE)],
+        total: 1,
+        page: 1,
+        page_size: 100,
+      },
       'GET /api/v1/procurement/recommendations': {
         items: [{ ...RECOMMENDATION, pack_size: null }],
         total: 1,

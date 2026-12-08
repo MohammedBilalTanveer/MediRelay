@@ -23,6 +23,7 @@ import {
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { useRunSimulation, useSimulations } from '../../lib/api/simulations';
 import { formatDate } from '../../lib/format';
+import { parseBoundedIntegerParam } from '../../lib/url-params';
 import { useUpdateParams } from '../../lib/useUpdateParams';
 import { formatDateTime, useDemoActions } from '../../lib/workflow';
 import { SIMULATION_LABEL, type CreatedSource } from '../../types/api';
@@ -197,7 +198,7 @@ function ScenarioBuilder() {
 
 function ScenarioHistory() {
   const [params, updateParams] = useUpdateParams();
-  const page = Math.max(1, Number(params.get('page')) || 1);
+  const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
   const query = useSimulations(page);
 
   return (

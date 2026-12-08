@@ -7,15 +7,15 @@ the final submission-upgrade requirements. Follow it together with `docs/DOMAIN_
 `docs/API_CONTRACT.md` and `docs/DECISIONS.md`. Current verification evidence is maintained in
 `docs/PROJECT_STATE.md` and `docs/TEST_MATRIX.md`.
 
-- **Latest code commit:** `e914d0b2d624aa761e4fd4189e69caffe5699cf1`
-- **Latest hosted CI:** [run 48133586439](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48133586439)
-- **Hosted result:** Passed on 2026-12-08; local quality runs were performed 2026-12-09 on the
-  predecessor working tree based on `249bef92aaa54d011a4456835b019dd4ebfaf054`.
+- **Latest repository commit:** `aef57493e72e0be372e62f5b9f7fc56c5c29d806` (documentation-only;
+  latest application-source commit: `e914d0b2d624aa761e4fd4189e69caffe5699cf1`).
+- **Latest hosted CI:** [run 48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
+  on the latest repository commit; completed successfully on 2026-12-08.
 
 | Verification area | Latest evidence |
 |---|---|
-| Backend CI | Passed: Ruff lint/format, Mypy, and 497 unit + PostgreSQL tests |
-| Frontend CI | Passed: ESLint, TypeScript, Prettier, 138 tests, and production build |
+| Backend CI | Passed: Ruff lint/format, Mypy, and the complete unit + PostgreSQL test suite |
+| Frontend CI | Passed: ESLint, TypeScript, Prettier, Vitest, and production build |
 | Playwright/accessibility | Passed: 28 tests; 17 axe page scans; responsive layout at six viewport sizes |
 | Dependency/secret scans | Passed: Python audit, npm audit (0 vulnerabilities), tracked environment-file check, and Gitleaks (no leaks) |
 | Pull request dependency review | Skipped because the successful run was triggered by a push |
@@ -24,6 +24,24 @@ the final submission-upgrade requirements. Follow it together with `docs/DOMAIN_
 Hosted browser testing used a disposable PostgreSQL database and synthetic seed. Automated axe
 and responsive checks do not replace manual assistive-technology testing. No production database
 was accessed or reset.
+
+## Code-quality remediation status (2026-12-09)
+
+This remediation is being performed on the uncommitted worktree based on `aef5749`. The hosted
+workflow on that commit verifies only the committed base, not these local edits.
+
+| Phase | Status | Evidence / remaining work |
+|---|---|---|
+| 0. Baseline inspection | Complete | Clean `main` baseline at `aef57493`; reviewed the remediation plan, source, tests, contracts, current branch and uncommitted status before editing |
+| 1. Frontend trust boundaries | Implemented and verified | Generated OpenAPI snapshot checked in CI; Ajv validates responses; key-level contract drift tests; shared enum/numeric URL parsers; strict `ActionError` guard |
+| 2. Backend type clarity | Implemented and verified | Procurement date uses `date`; redistribution carries expiry through an internal eligible-batch type with no expiry ignores |
+| 3. Route typing and optional improvements | Implemented and verified | Lazy loader constrains the named export to `ComponentType`; lock protects lazy DB initialization and has an 8-thread test; no arbitrary coverage threshold added |
+| 4. Documentation provenance | Updated | `PROJECT_STATE.md` and `TEST_MATRIX.md` distinguish latest branch head, application-source CI revision, hosted runs and current local changes |
+| 5. Full verification and final review | Complete | Backend: 498 tests; frontend: 166 tests; Playwright: 28 tests; configured type/lint/format/build checks passed. `git diff --check` passed and the final diff was reviewed |
+
+Coverage tooling/thresholds were not added: current configuration has no coverage runner or baseline,
+and the remediation plan cautions against arbitrary thresholds. Large modules/test files were not
+split solely due to size.
 
 ### Historical baseline evidence (start of the upgrade)
 
@@ -119,6 +137,28 @@ implementation and relevant checks pass.
   requirements, final-upgrade scope, current verification, workflow safety, Copilot constraints,
   performance expectations and acceptance gates are kept in one authority; outdated parallel
   model/session allocation instructions are not carried forward.
+- 2026-12-09: Completed code-quality remediation phases 0–4 on the uncommitted worktree based on
+  `aef57493e72e0be372e62f5b9f7fc56c5c29d806`. Added generated OpenAPI response validation and CI
+  freshness checking; corrected endpoint test fixtures; introduced shared strict URL enum/integer
+  parsing and malformed failed-check filtering; typed procurement dates and redistribution expiry;
+  constrained lazy route exports; and protected lazy database initialization with a concurrency
+  regression test. `PROJECT_STATE.md` and `TEST_MATRIX.md` now identify `aef5749` as the branch
+  baseline, `e914d0b` as the prior source revision, and successful hosted run `48141471247`.
+- 2026-12-09: Current local verification on the uncommitted `aef5749` worktree: backend `pytest -q`
+  passed 498 tests (including isolated PostgreSQL) in 523.35 seconds; Ruff, Ruff format, Mypy and
+  OpenAPI freshness passed. Frontend typecheck, ESLint, Prettier, 163 tests and build passed; build
+  still warns about large main and Digital Twin chunks. Local Playwright passed 28 tests in 12.1
+  minutes, with 17 axe scans and six responsive viewports, against the isolated `_test` database.
+  An earlier full Vitest attempt had one timeout; the isolated test and complete rerun passed without
+  modifying timeout settings. No local security audit, manual assistive-technology review,
+  production deployment check or performance benchmark was run for these uncommitted changes.
+- 2026-12-09: Completed the final code-quality review on the uncommitted worktree. Strict decimal
+  parsing now rejects exponent/hex notation; inventory expiry-day URLs retain the API's 0–3650
+  range, and redistribution horizons match the API's 7–90 range. Frontend typecheck, lint, all 166
+  tests and production build passed; Prettier initially flagged two edited files, which were
+  formatted and then passed `npm run format:check`. `git diff --check` passed. The build still
+  warns that the main and Digital Twin chunks exceed 500 kB. `npm audit --audit-level=moderate`
+  reported zero vulnerabilities. No commit or push was made.
 
 ---
 

@@ -44,6 +44,9 @@ jobs:
       - name: Install pinned backend dependencies
         working-directory: backend
         run: python -m pip install -r requirements-dev.txt
+      - name: Verify generated OpenAPI contract
+        working-directory: backend
+        run: python -m scripts.export_openapi --check
       - name: Ruff lint
         working-directory: backend
         run: python -m ruff check .

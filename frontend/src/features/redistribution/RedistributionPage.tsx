@@ -24,6 +24,7 @@ import { RiskBadge } from '../../components/common/RiskBadge';
 import { useFacilities, useMedicines } from '../../lib/api/inventory';
 import { useCreateTransfer } from '../../lib/api/workflow';
 import { formatDate, formatQuantity } from '../../lib/format';
+import { parseOptionalBoundedIntegerParam } from '../../lib/url-params';
 import { StrategyComparison } from './StrategyComparison';
 import type { DonorCandidate, RedistributionRecipient } from '../../types/api';
 import { medicineLabel } from '../../components/common/labels';
@@ -323,8 +324,7 @@ export function RedistributionPage() {
   const [params, setParams] = useSearchParams();
   const facilityId = params.get('facility_id') ?? '';
   const medicineId = params.get('medicine_id') ?? '';
-  const rawHorizon = Number(params.get('horizon_days'));
-  const horizon = rawHorizon >= 7 && rawHorizon <= 180 ? rawHorizon : '';
+  const horizon = parseOptionalBoundedIntegerParam(params.get('horizon_days'), 7, 90);
 
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params);

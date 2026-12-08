@@ -1,8 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { jsonResponse, renderWithProviders } from '../../test/render';
+import { asFacilitySummary, jsonResponse, renderWithProviders } from '../../test/render';
 import type { BatchDetail, BatchRow, FacilityRef, MedicineRef } from '../../types/api';
 import { BatchDetailPage } from './BatchDetailPage';
 import { InventoryPage } from './InventoryPage';
@@ -52,7 +54,7 @@ function inventoryFetch(batches: BatchRow[]) {
   return vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
     if (url.startsWith('/api/v1/facilities'))
-      return Promise.resolve(jsonResponse(page([FACILITY])));
+      return Promise.resolve(jsonResponse(page([asFacilitySummary(FACILITY)])));
     if (url.startsWith('/api/v1/medicines')) {
       return Promise.resolve(
         jsonResponse(
@@ -67,6 +69,53 @@ function inventoryFetch(batches: BatchRow[]) {
 }
 
 describe('InventoryPage', () => {
+  it('falls back safely for invalid URL filters and numeric parameters', async () => {
+    const fetchMock = inventoryFetch([BATCH]);
+    vi.stubGlobal('fetch', fetchMock);
+    const router = createMemoryRouter([{ path: '/inventory', element: <InventoryPage /> }], {
+      initialEntries: [
+        '/inventory?status=not-a-real-status&sort=not-a-real-sort&expiring_within_days=30.5&page=2.5',
+      ],
+    });
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    await screen.findByRole('link', { name: 'LOT-777' });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/inventory?sort=expires_on&page=1&page_size=25',
+      expect.anything(),
+    );
+    expect(screen.getByLabelText('Status')).toHaveValue('');
+    expect(screen.getByLabelText('Expiring within')).toHaveValue('');
+    expect(screen.getByLabelText('Sort by')).toHaveValue('expires_on');
+  });
+
+  it('preserves valid backend expiry-day values outside the select presets', async () => {
+    const fetchMock = inventoryFetch([BATCH]);
+    vi.stubGlobal('fetch', fetchMock);
+    const router = createMemoryRouter([{ path: '/inventory', element: <InventoryPage /> }], {
+      initialEntries: ['/inventory?expiring_within_days=10'],
+    });
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    await screen.findByRole('link', { name: 'LOT-777' });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/inventory?expiring_within_days=10&sort=expires_on&page=1&page_size=25',
+      expect.anything(),
+    );
+  });
+
   it('renders batches and updates the request on filter and sort changes', async () => {
     const fetchMock = inventoryFetch([BATCH]);
     vi.stubGlobal('fetch', fetchMock);

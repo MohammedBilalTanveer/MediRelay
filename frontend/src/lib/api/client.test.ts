@@ -1,20 +1,29 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { jsonResponse } from '../../test/render';
+import type { DemoResetResponse } from '../../types/api';
 import { ApiError, apiRequest } from './client';
 
 describe('apiRequest', () => {
-  it('returns the parsed body on success and sends JSON headers', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ value: 42 }));
+  it('returns a schema-valid body and sends JSON headers', async () => {
+    const reset: DemoResetResponse = {
+      reset_at: '2026-12-07T10:00:00Z',
+      business_date: '2026-12-07',
+      message: 'Synthetic demo data reset.',
+    };
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(reset));
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(apiRequest<{ value: number }>('/api/v1/x', { json: { a: 1 } })).resolves.toEqual({
-      value: 42,
-    });
+    await expect(
+      apiRequest<DemoResetResponse>('/api/v1/demo/reset', {
+        method: 'POST',
+        json: { confirm: 'RESET_DEMO_DATA' },
+      }),
+    ).resolves.toEqual(reset);
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     const headers = init.headers as Headers;
     expect(headers.get('Content-Type')).toBe('application/json');
-    expect(init.body).toBe('{"a":1}');
+    expect(init.body).toBe('{"confirm":"RESET_DEMO_DATA"}');
   });
 
   it('maps the contract error shape to ApiError', async () => {
@@ -52,6 +61,41 @@ describe('apiRequest', () => {
     await expect(apiRequest('/api/v1/x')).rejects.toMatchObject({
       status: 502,
       code: 'HTTP_ERROR',
+    });
+  });
+
+  it('uses a generic HTTP_ERROR when an error envelope has malformed details', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          jsonResponse({ error: { code: 'INVALID', message: 'Bad response.', details: [] } }, 409),
+        ),
+    );
+    await expect(apiRequest('/api/v1/x')).rejects.toMatchObject({
+      status: 409,
+      code: 'HTTP_ERROR',
+    });
+  });
+
+  it('rejects success bodies that violate the documented response schema', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ status: 'ok' })));
+    await expect(apiRequest('/health')).rejects.toMatchObject({
+      status: 200,
+      code: 'INVALID_RESPONSE',
+      details: {
+        reason: 'The response did not match the documented API schema.',
+      },
+    });
+  });
+
+  it('rejects successful responses without a matching documented operation', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ value: 42 })));
+    await expect(apiRequest('/api/v1/not-in-the-contract')).rejects.toMatchObject({
+      status: 200,
+      code: 'INVALID_RESPONSE',
+      details: { reason: 'No matching API operation was found.' },
     });
   });
 

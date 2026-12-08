@@ -194,8 +194,15 @@ def _summary(r: _Recipient) -> RecipientSummary:
 
 
 @dataclass(frozen=True, slots=True)
+class _EligibleBatch:
+    batch: BatchState
+    expires_on: date
+
+
+@dataclass(frozen=True, slots=True)
 class _Alloc:
     batch: BatchState
+    expires_on: date
     absorbable: int
     take: int
 
@@ -203,7 +210,7 @@ class _Alloc:
 def _allocate(
     recipient: _Recipient,
     adc: Decimal,
-    eligible: Sequence[BatchState],
+    eligible: Sequence[_EligibleBatch],
     arrival: date,
     need: int,
     surplus: int,
@@ -214,11 +221,12 @@ def _allocate(
     remaining_need = need
     remaining_surplus = surplus
     result: list[_Alloc] = []
-    for batch in sorted(eligible, key=lambda b: (b.expires_on or date.max, b.batch_id)):
-        assert batch.expires_on is not None  # noqa: S101 - eligibility guarantees a known expiry
-        cutoff = batch.expires_on - buffer_days
+    for candidate in sorted(eligible, key=lambda item: (item.expires_on, item.batch.batch_id)):
+        batch = candidate.batch
+        expires_on = candidate.expires_on
+        cutoff = expires_on - buffer_days
         key = f"candidate:{batch.batch_id}"
-        probe = Arrival(arrival, Lot(key, batch.available, batch.expires_on))
+        probe = Arrival(arrival, Lot(key, batch.available, expires_on))
         projection = project_inventory(
             as_of=recipient.as_of,
             horizon_days=(cutoff - recipient.as_of).days,  # consumption in [A, cutoff)
@@ -229,9 +237,9 @@ def _allocate(
         outcome = next(o for o in projection.lots if o.lot_key == key)
         absorbable = floor_units(outcome.consumed)
         take = max(0, min(remaining_need, batch.available, absorbable, remaining_surplus))
-        result.append(_Alloc(batch, absorbable, take))
+        result.append(_Alloc(batch, expires_on, absorbable, take))
         if take > 0:
-            placed.append(Arrival(arrival, Lot(key, take, batch.expires_on)))
+            placed.append(Arrival(arrival, Lot(key, take, expires_on)))
             remaining_need -= take
             remaining_surplus -= take
     return result
@@ -368,7 +376,7 @@ def _evaluate(
     if protected is not None and surplus == 0:  # 6
         add(ReasonCode.DONOR_PROTECTED_STOCK_BREACH)
 
-    eligible: list[BatchState] = []
+    eligible: list[_EligibleBatch] = []
     addressable = 0
     if arrival is not None:
         # 7: B4-eligible batches (cold chain was handled at candidate level in check 4)
@@ -376,11 +384,10 @@ def _evaluate(
             b for b in data.batches if is_usable(b, as_of) and only_batch_id in (None, b.batch_id)
         ]
         earliest_ok = arrival + timedelta(days=policy.receiving_buffer_days)
-        eligible = [
-            b
-            for b in usable
-            if b.available > 0 and b.expires_on is not None and b.expires_on > earliest_ok
-        ]
+        for batch in usable:
+            expires_on = batch.expires_on
+            if batch.available > 0 and expires_on is not None and expires_on > earliest_ok:
+                eligible.append(_EligibleBatch(batch, expires_on))
         if not eligible:
             if usable and all(b.available == 0 for b in usable):
                 add(ReasonCode.STOCK_ALREADY_RESERVED)
@@ -430,7 +437,7 @@ def _evaluate(
             BatchAllocation(
                 a.batch.batch_id,
                 a.batch.batch_number,
-                a.batch.expires_on,  # type: ignore[arg-type]
+                a.expires_on,
                 a.batch.available,
                 a.absorbable,
                 0,
@@ -461,7 +468,7 @@ def _evaluate(
         BatchAllocation(
             a.batch.batch_id,
             a.batch.batch_number,
-            a.batch.expires_on,  # type: ignore[arg-type]
+            a.expires_on,
             a.batch.available,
             a.absorbable,
             taken[a.batch.batch_id],

@@ -35,6 +35,7 @@ import { labelize } from '../../components/common/labels';
 import { reasonText } from '../../components/common/reasonCodes';
 import { useEquity } from '../../lib/api/insights';
 import { formatDate } from '../../lib/format';
+import { parseBoundedIntegerParam } from '../../lib/url-params';
 import { useUpdateParams } from '../../lib/useUpdateParams';
 import type { EquityFacility } from '../../types/api';
 
@@ -125,9 +126,7 @@ function ShareChart({ rows }: { rows: EquityFacility[] }) {
 
 export function EquityPage() {
   const [params, update] = useUpdateParams();
-  const rawLookback = Number(params.get('lookback_days'));
-  const lookback =
-    rawLookback >= 7 && rawLookback <= 90 ? Math.round(rawLookback) : DEFAULT_LOOKBACK;
+  const lookback = parseBoundedIntegerParam(params.get('lookback_days'), 7, 90, DEFAULT_LOOKBACK);
   const query = useEquity({ lookback_days: lookback });
   const options = LOOKBACK_OPTIONS.includes(lookback as (typeof LOOKBACK_OPTIONS)[number])
     ? [...LOOKBACK_OPTIONS]

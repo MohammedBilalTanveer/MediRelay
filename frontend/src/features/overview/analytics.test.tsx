@@ -242,7 +242,11 @@ const TREND: ConsumptionTrend = {
 };
 
 function page<T>(items: T[]) {
-  return { meta: META, items, total: items.length, page: 1, page_size: 25 };
+  return { items, total: items.length, page: 1, page_size: 25 };
+}
+
+function analyticsPage<T>(items: T[]) {
+  return { ...page(items), meta: META };
 }
 
 function stubApi() {
@@ -259,12 +263,24 @@ function stubApi() {
     if (url.startsWith('/api/v1/forecasts/stockout/f1/m1'))
       return Promise.resolve(jsonResponse(DETAIL));
     if (url.startsWith('/api/v1/forecasts/stockout'))
-      return Promise.resolve(jsonResponse(page([ROW])));
+      return Promise.resolve(jsonResponse(analyticsPage([ROW])));
     if (url.startsWith('/api/v1/expiry/risks'))
-      return Promise.resolve(jsonResponse(page([EXPIRY])));
+      return Promise.resolve(jsonResponse(analyticsPage([EXPIRY])));
     if (url === '/api/v1/meta')
       return Promise.resolve(
-        jsonResponse({ business_date: '2026-12-07', business_date_fixed: true }),
+        jsonResponse({
+          app_name: 'MediRelay Sentinel',
+          version: '1',
+          demo_mode: true,
+          app_mode: 'demo',
+          demo_actions_enabled: true,
+          business_date: '2026-12-07',
+          business_date_fixed: true,
+          ai_provider_status: 'not_configured',
+          supported_scenario_types: [],
+          algorithm_versions: {},
+          data_notice: 'Synthetic data only.',
+        }),
       );
     return Promise.resolve(
       jsonResponse({ error: { code: 'NOT_FOUND', message: 'x', details: {} } }, 404),
@@ -517,6 +533,39 @@ describe('OverviewPage', () => {
 });
 
 describe('StockoutForecastsPage', () => {
+  it('ignores invalid URL enums and rejects fractional horizons and pages', async () => {
+    const fetchMock = stubApi();
+    const router = createMemoryRouter(
+      [{ path: '/forecasts', element: <StockoutForecastsPage /> }],
+      {
+        initialEntries: [
+          '/forecasts?risk_level=not-a-risk&data_quality_status=unknown&horizon_days=12.5&page=2.5',
+        ],
+      },
+    );
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    await screen.findByRole('table', { name: 'Stockout forecasts' });
+    expect(
+      urls(fetchMock).some(
+        (url) =>
+          url.startsWith('/api/v1/forecasts/stockout?') &&
+          url.includes('horizon_days=30') &&
+          url.includes('page=1') &&
+          !url.includes('risk_level=not-a-risk') &&
+          !url.includes('data_quality_status=unknown'),
+      ),
+    ).toBe(true);
+    expect(screen.getByLabelText('Risk level')).toHaveValue('');
+    expect(screen.getByLabelText('Demand data quality')).toHaveValue('');
+  });
+
   it('puts risk and demand data-quality filters into the request', async () => {
     const fetchMock = stubApi();
     renderWithProviders(<StockoutForecastsPage />);

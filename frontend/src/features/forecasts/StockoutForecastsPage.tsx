@@ -13,12 +13,8 @@ import { WidgetHeader } from '../../components/common/WidgetPanel';
 import { labelize, medicineLabel } from '../../components/common/labels';
 import { useFacilities, useMedicines } from '../../lib/api/inventory';
 import { useStockoutRisks } from '../../lib/api/analytics';
-import {
-  DATA_QUALITY_STATUSES,
-  STOCKOUT_RISK_LEVELS,
-  type DataQualityStatus,
-  type StockoutRiskLevel,
-} from '../../types/api';
+import { parseBoundedIntegerParam, parseOptionalEnumParam } from '../../lib/url-params';
+import { DATA_QUALITY_STATUSES, STOCKOUT_RISK_LEVELS } from '../../types/api';
 import { formatDate } from '../../lib/format';
 import { ForecastsTable } from './ForecastsTable';
 
@@ -26,13 +22,15 @@ const PAGE_SIZE = 25;
 
 export function StockoutForecastsPage() {
   const [params, setParams] = useSearchParams();
-  const riskLevel = params.get('risk_level') ?? '';
-  const dataQualityStatus = params.get('data_quality_status') ?? '';
+  const riskLevel = parseOptionalEnumParam(params.get('risk_level'), STOCKOUT_RISK_LEVELS);
+  const dataQualityStatus = parseOptionalEnumParam(
+    params.get('data_quality_status'),
+    DATA_QUALITY_STATUSES,
+  );
   const facilityId = params.get('facility_id') ?? '';
   const medicineId = params.get('medicine_id') ?? '';
-  const rawHorizon = Number(params.get('horizon_days'));
-  const horizon = rawHorizon >= 7 && rawHorizon <= 180 ? Math.round(rawHorizon) : 30;
-  const page = Math.max(1, Number(params.get('page')) || 1);
+  const horizon = parseBoundedIntegerParam(params.get('horizon_days'), 7, 180, 30);
+  const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
 
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
@@ -49,8 +47,8 @@ export function StockoutForecastsPage() {
   const query = useStockoutRisks({
     facility_id: facilityId,
     medicine_id: medicineId,
-    risk_level: riskLevel as StockoutRiskLevel | '',
-    data_quality_status: dataQualityStatus as DataQualityStatus | '',
+    risk_level: riskLevel,
+    data_quality_status: dataQualityStatus,
     horizon_days: horizon,
     page,
     page_size: PAGE_SIZE,

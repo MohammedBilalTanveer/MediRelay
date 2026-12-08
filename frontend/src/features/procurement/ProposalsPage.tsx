@@ -24,16 +24,17 @@ import { ProcurementStatusBadge } from '../../components/common/workflowUi';
 import { useFacilities } from '../../lib/api/inventory';
 import { useProposals } from '../../lib/api/workflow';
 import { formatQuantity } from '../../lib/format';
-import { PROCUREMENT_STATUSES, type ProcurementStatus } from '../../types/api';
+import { parseBoundedIntegerParam, parseOptionalEnumParam } from '../../lib/url-params';
+import { PROCUREMENT_STATUSES } from '../../types/api';
 import { formatDateTime } from '../../lib/workflow';
 
 const PAGE_SIZE = 25;
 
 export function ProposalsPage() {
   const [params, setParams] = useSearchParams();
-  const status = params.get('status') ?? '';
+  const status = parseOptionalEnumParam(params.get('status'), PROCUREMENT_STATUSES);
   const facilityId = params.get('facility_id') ?? '';
-  const page = Math.max(1, Number(params.get('page')) || 1);
+  const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
 
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
@@ -47,7 +48,7 @@ export function ProposalsPage() {
 
   const facilities = useFacilities({ page_size: 100 });
   const query = useProposals({
-    status: status as ProcurementStatus | '',
+    status,
     facility_id: facilityId,
     page,
     page_size: PAGE_SIZE,

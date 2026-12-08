@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Mapping
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy import select
@@ -82,7 +82,7 @@ def _state(p: ProcurementProposal) -> dict[str, Any]:
 
 
 def _supplier_option(
-    options: tuple[SupplierOption, ...], supplier_id: uuid.UUID, as_of: Any
+    options: tuple[SupplierOption, ...], supplier_id: uuid.UUID, as_of: date
 ) -> SupplierOption | None:
     return select_supplier_option([o for o in options if o.supplier_id == str(supplier_id)], as_of)
 

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { jsonResponse, renderWithProviders } from '../../test/render';
+import { asFacilitySummary, jsonResponse, renderWithProviders } from '../../test/render';
 import type { AssistantChatResponse } from '../../types/api';
 import { CopilotPage } from './CopilotPage';
 
@@ -56,13 +56,13 @@ function stub(chat: Handler) {
       return Promise.resolve(
         jsonResponse({
           items: [
-            {
+            asFacilitySummary({
               id: 'f-1',
               code: 'NV-RH01',
               name: 'Northvale Regional Hospital',
               facility_type: 'regional_hospital',
               status: 'active',
-            },
+            }),
           ],
           total: 1,
           page: 1,

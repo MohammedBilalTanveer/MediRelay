@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ResetDemoControl } from '../../components/layout/ResetDemoControl';
 import { allowedBatchStatuses } from '../../lib/workflow';
-import { jsonResponse } from '../../test/render';
+import { asFacilitySummary, asMedicine, jsonResponse } from '../../test/render';
 import type {
   AnalyticsMeta,
   DonorCandidate,
@@ -128,6 +128,7 @@ function transfer(status: TransferStatus): TransferDetail {
     evidence: CANDIDATE,
     algorithm_version: 'v1',
     notes: null,
+    status_reason: null,
     reservations: [],
     history: [
       {
@@ -196,8 +197,18 @@ describe('create transfer proposal from a candidate', () => {
     const user = userEvent.setup();
     const mock = stubFetch({
       'GET /api/v1/meta': meta(true),
-      'GET /api/v1/facilities': { items: [RECIPIENT], total: 1, page: 1, page_size: 100 },
-      'GET /api/v1/medicines': { items: [MEDICINE], total: 1, page: 1, page_size: 100 },
+      'GET /api/v1/facilities': {
+        items: [asFacilitySummary(RECIPIENT)],
+        total: 1,
+        page: 1,
+        page_size: 100,
+      },
+      'GET /api/v1/medicines': {
+        items: [asMedicine(MEDICINE)],
+        total: 1,
+        page: 1,
+        page_size: 100,
+      },
       'GET /api/v1/redistribution/options': {
         meta: META_ANALYTICS,
         recipient: {

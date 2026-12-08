@@ -80,12 +80,14 @@ frontend/src/
 ├── features/           # overview, facilities, inventory, forecasts, backtest, expiry,
 │                       # redistribution, procurement, transfers, simulations, assistant,
 │                       # anomalies, equity, digital-twin, activity, system-status
-├── lib/                # api client (fetch wrapper, error mapping), query keys, formatters (dates, numbers)
+├── lib/                # API client (OpenAPI response validation, fetch/error mapping), query keys and formatters
 ├── types/api.ts        # TS mirror of backend schemas — lead-owned
 ├── styles/             # tokens.css (plan §10.2 tokens), globals
 └── test/               # setup, MSW-free fixtures for component tests only
 ```
 - Server state: TanStack Query only. UI state: React state (no Zustand unless needed).
+- The backend-generated OpenAPI snapshot in `src/generated/openapi.json` is checked for freshness
+  in CI; the API client validates successful JSON responses against it before returning data.
 - The frontend never computes authoritative quantities, risk, dates or routes; it formats backend values.
 - Fixtures live only under `src/test/` or `*.test.tsx`; production code never imports them.
 - Routes lazy-loaded; `digital-twin` loads Three.js only on that route.

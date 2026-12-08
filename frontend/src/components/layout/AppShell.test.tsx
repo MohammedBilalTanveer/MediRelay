@@ -5,15 +5,66 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { jsonResponse } from '../../test/render';
+import type { DashboardSummary, MetaResponse } from '../../types/api';
 import { AppShell, SIDEBAR_STORAGE_KEY } from './AppShell';
 import { activeNavItem, NAV_GROUPS, NAV_ITEMS } from './navItems';
+
+const META: MetaResponse = {
+  app_name: 'MediRelay Sentinel',
+  version: '1',
+  demo_mode: true,
+  app_mode: 'demo',
+  demo_actions_enabled: true,
+  business_date: '2026-12-07',
+  business_date_fixed: true,
+  ai_provider_status: 'not_configured',
+  supported_scenario_types: [],
+  algorithm_versions: {},
+  data_notice: 'Synthetic data only.',
+};
+
+function dashboardSummary(pendingApprovals: number): DashboardSummary {
+  return {
+    meta: {
+      as_of: '2026-12-07',
+      algorithm_version: 'dashboard-1.0.0',
+      policy: {},
+      assumptions: [],
+      limitations: [],
+      warnings: [],
+      reason_codes: [],
+    },
+    kpis: {
+      facilities_monitored: 0,
+      medicines_tracked: 0,
+      stockout_risk_counts: { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 },
+      expiry_at_risk_batches: 0,
+      pending_transfer_approvals: 0,
+      pending_procurement_approvals: 0,
+      pending_approvals: pendingApprovals,
+      transfers_in_transit: 0,
+      window_days: 30,
+      approved_transfers_in_window: 0,
+      demand_anomalies_in_window: 0,
+      procurement_actions: 0,
+    },
+    critical_items: [],
+    facility_health: [],
+    upcoming_expiry: [],
+    recent_activity: [],
+  };
+}
 
 beforeEach(() => {
   window.localStorage.clear();
   vi.stubGlobal(
     'fetch',
-    vi.fn(() =>
-      Promise.resolve(jsonResponse({ business_date: '2026-12-07', business_date_fixed: true })),
+    vi.fn((input: RequestInfo | URL) =>
+      Promise.resolve(
+        String(input).startsWith('/api/v1/dashboard')
+          ? jsonResponse(dashboardSummary(0))
+          : jsonResponse(META),
+      ),
     ),
   );
 });
@@ -77,10 +128,8 @@ describe('AppShell', () => {
       vi.fn((input: RequestInfo | URL) =>
         Promise.resolve(
           String(input).startsWith('/api/v1/dashboard')
-            ? jsonResponse({
-                kpis: { pending_approvals: 3 },
-              })
-            : jsonResponse({ business_date: '2026-12-07', business_date_fixed: true }),
+            ? jsonResponse(dashboardSummary(3))
+            : jsonResponse(META),
         ),
       ),
     );

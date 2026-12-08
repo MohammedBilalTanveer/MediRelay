@@ -23,13 +23,12 @@ import { StockHealthBar, StockHealthLegend } from '../../components/common/Stock
 import { WidgetHeader } from '../../components/common/WidgetPanel';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { useFacilities } from '../../lib/api/inventory';
+import { parseBoundedIntegerParam, parseOptionalEnumParam } from '../../lib/url-params';
 import {
   FACILITY_STATUSES,
   FACILITY_TYPES,
   STOCKOUT_RISK_LEVELS,
-  type FacilityStatus,
   type FacilitySummary,
-  type FacilityType,
 } from '../../types/api';
 
 const PAGE_SIZE = 25;
@@ -57,10 +56,10 @@ function monitored(counts: FacilitySummary['risk_counts']): string {
 export function FacilitiesPage() {
   const [params, setParams] = useSearchParams();
   const search = params.get('search') ?? '';
-  const facilityType = params.get('facility_type') ?? '';
-  const status = params.get('status') ?? '';
+  const facilityType = parseOptionalEnumParam(params.get('facility_type'), FACILITY_TYPES);
+  const status = parseOptionalEnumParam(params.get('status'), FACILITY_STATUSES);
   const region = params.get('region') ?? '';
-  const page = Math.max(1, Number(params.get('page')) || 1);
+  const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
 
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
@@ -77,8 +76,8 @@ export function FacilitiesPage() {
   const regions = Array.from(new Set(allFacilities.data?.items.map((f) => f.region) ?? [])).sort();
   const query = useFacilities({
     search,
-    facility_type: facilityType as FacilityType | '',
-    status: status as FacilityStatus | '',
+    facility_type: facilityType,
+    status,
     region,
     page,
     page_size: PAGE_SIZE,

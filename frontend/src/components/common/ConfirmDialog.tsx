@@ -12,6 +12,25 @@ export const REASON_MAX = 500;
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+interface FailedCheck {
+  check: string;
+  reason_code: string;
+  detail: string;
+}
+
+function isFailedCheck(value: unknown): value is FailedCheck {
+  return (
+    isRecord(value) &&
+    typeof value.check === 'string' &&
+    typeof value.reason_code === 'string' &&
+    typeof value.detail === 'string'
+  );
+}
+
 /** Inline display of a failed API call: message, code and any reason codes (§1.1). */
 export function ActionError({ error }: { error: unknown }) {
   if (!error) return null;
@@ -19,12 +38,7 @@ export function ActionError({ error }: { error: unknown }) {
   const raw = apiError?.details?.reason_codes;
   const codes = Array.isArray(raw) ? raw.filter((c): c is string => typeof c === 'string') : [];
   const checks = apiError?.details?.failed_checks;
-  const details = Array.isArray(checks)
-    ? checks.filter(
-        (c): c is { check: string; reason_code: string; detail: string } =>
-          typeof c === 'object' && c !== null,
-      )
-    : [];
+  const details = Array.isArray(checks) ? checks.filter(isFailedCheck) : [];
   return (
     <div
       role="alert"

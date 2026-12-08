@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { jsonResponse } from '../../test/render';
+import { asFacilitySummary, asMedicine, jsonResponse } from '../../test/render';
 import type {
   AnalyticsMeta,
   FacilityRef,
@@ -142,9 +142,26 @@ function stubApi(handlers: Record<string, Handler>) {
 function lists() {
   return {
     'GET /api/v1/meta': META_APP,
-    'GET /api/v1/facilities': { items: [RH01, CMS07], total: 2, page: 1, page_size: 100 },
-    'GET /api/v1/medicines': { items: [ORS], total: 1, page: 1, page_size: 100 },
-    'GET /api/v1/network/overview': { nodes: [], edges: [], transfers: [] },
+    'GET /api/v1/facilities': {
+      items: [asFacilitySummary(RH01), asFacilitySummary(CMS07)],
+      total: 2,
+      page: 1,
+      page_size: 100,
+    },
+    'GET /api/v1/medicines': {
+      items: [asMedicine(ORS)],
+      total: 1,
+      page: 1,
+      page_size: 100,
+    },
+    'GET /api/v1/network/overview': {
+      meta: META,
+      coordinate_system: 'schematic_normalised',
+      location_is_synthetic: true,
+      nodes: [],
+      edges: [],
+      transfers: [],
+    },
   };
 }
 
@@ -268,10 +285,27 @@ describe('ScenarioDetailPage', () => {
         return {
           id: 't-9',
           proposal_code: 'TR-0009',
+          status: 'proposed',
           donor: CMS07,
           recipient: RH01,
           medicine: ORS,
           proposed_quantity: 180,
+          estimated_transport_days: 2,
+          proposed_arrival_date: '2026-12-09',
+          expected_arrival_date: null,
+          created_source: 'demo_ui',
+          created_at: '2026-12-07T10:00:00Z',
+          reviewed_by_label: null,
+          reviewed_at: null,
+          items: [],
+          decision_summary: 'Rebuilt from current synthetic inventory.',
+          evidence: { seeded: true, note: 'Created from a scenario recommendation.' },
+          algorithm_version: 'redistribution-1.0.0',
+          notes: null,
+          status_reason: null,
+          reservations: [],
+          history: [],
+          revalidation: null,
         };
       },
     });

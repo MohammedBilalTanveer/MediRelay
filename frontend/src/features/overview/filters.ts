@@ -6,6 +6,7 @@ import type {
   TrendWindowDays,
 } from '../../types/api';
 import { STOCKOUT_RISK_LEVELS, TREND_WINDOWS } from '../../types/api';
+import { parseOptionalIntegerParam } from '../../lib/url-params';
 
 export const DEFAULT_WINDOW: TrendWindowDays = 30;
 
@@ -18,8 +19,8 @@ export interface OverviewFilterState {
 }
 
 export function parseFilters(params: URLSearchParams): OverviewFilterState {
-  const rawWindow = Number(params.get('window_days'));
-  const windowDays = TREND_WINDOWS.find((w) => w === rawWindow) ?? DEFAULT_WINDOW;
+  const windowDays =
+    parseOptionalIntegerParam(params.get('window_days'), TREND_WINDOWS) || DEFAULT_WINDOW;
   return {
     region: params.get('region') ?? '',
     facilityId: params.get('facility_id') ?? '',

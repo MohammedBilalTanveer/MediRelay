@@ -616,6 +616,7 @@ export interface TransferDetail extends TransferSummary {
   evidence: DonorCandidate | SeededEvidence;
   algorithm_version: string;
   notes: string | null;
+  status_reason: string | null;
   reservations: Reservation[];
   history: AuditLogEntry[];
   revalidation: TransferRevalidation | null;
@@ -650,6 +651,7 @@ export interface ProcurementProposal {
   created_at: ISODateTime;
   reviewed_by_label: string | null;
   reviewed_at: ISODateTime | null;
+  status_reason: string | null;
   history: AuditLogEntry[];
 }
 

@@ -24,15 +24,16 @@ import { TransferStatusBadge } from '../../components/common/workflowUi';
 import { useFacilities } from '../../lib/api/inventory';
 import { useTransfers } from '../../lib/api/workflow';
 import { formatDate, formatQuantity } from '../../lib/format';
-import { TRANSFER_STATUSES, type TransferStatus } from '../../types/api';
+import { parseBoundedIntegerParam, parseOptionalEnumParam } from '../../lib/url-params';
+import { TRANSFER_STATUSES } from '../../types/api';
 
 const PAGE_SIZE = 25;
 
 export function TransfersPage() {
   const [params, setParams] = useSearchParams();
-  const status = params.get('status') ?? '';
+  const status = parseOptionalEnumParam(params.get('status'), TRANSFER_STATUSES);
   const facilityId = params.get('facility_id') ?? '';
-  const page = Math.max(1, Number(params.get('page')) || 1);
+  const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
 
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
@@ -46,7 +47,7 @@ export function TransfersPage() {
 
   const facilities = useFacilities({ page_size: 100 });
   const query = useTransfers({
-    status: status as TransferStatus | '',
+    status,
     facility_id: facilityId,
     page,
     page_size: PAGE_SIZE,

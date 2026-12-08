@@ -22,6 +22,7 @@ import {
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { useAnomalies } from '../../lib/api/insights';
 import { formatDate } from '../../lib/format';
+import { parseBoundedIntegerParam } from '../../lib/url-params';
 import { useUpdateParams } from '../../lib/useUpdateParams';
 import type { AnomalyRow } from '../../types/api';
 import { medicineLabel } from '../../components/common/labels';
@@ -44,7 +45,7 @@ export function AnomaliesPage() {
   const [params, update] = useUpdateParams();
   const facilityId = params.get('facility_id') ?? '';
   const medicineId = params.get('medicine_id') ?? '';
-  const page = Math.max(1, Number(params.get('page')) || 1);
+  const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
 
   const query = useAnomalies({
     facility_id: facilityId,

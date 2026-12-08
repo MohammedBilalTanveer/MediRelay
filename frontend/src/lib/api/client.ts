@@ -1,4 +1,9 @@
 import type { ErrorResponse } from '../../types/api';
+import { validateApiResponse } from './response-validation';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 /** A failed API call, normalised to the contract error shape (API_CONTRACT §1.1). */
 export class ApiError extends Error {
@@ -27,13 +32,11 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
 }
 
 function isErrorResponse(body: unknown): body is ErrorResponse {
-  if (typeof body !== 'object' || body === null || !('error' in body)) return false;
-  const error = (body as { error: unknown }).error;
+  if (!isRecord(body)) return false;
+  const error = body.error;
+  if (!isRecord(error)) return false;
   return (
-    typeof error === 'object' &&
-    error !== null &&
-    typeof (error as { code?: unknown }).code === 'string' &&
-    typeof (error as { message?: unknown }).message === 'string'
+    typeof error.code === 'string' && typeof error.message === 'string' && isRecord(error.details)
   );
 }
 
@@ -53,6 +56,7 @@ async function readJson(response: Response): Promise<unknown> {
  */
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { acceptStatuses = [], json, headers, ...init } = options;
+  const method = init.method ?? 'GET';
   const requestHeaders = new Headers(headers);
   requestHeaders.set('Accept', 'application/json');
   if (json !== undefined) requestHeaders.set('Content-Type', 'application/json');
@@ -75,6 +79,15 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
         response.status,
         'INVALID_RESPONSE',
         'The API returned an empty response.',
+      );
+    }
+    const validation = validateApiResponse(path, method, response.status, body);
+    if (!validation.valid) {
+      throw new ApiError(
+        response.status,
+        'INVALID_RESPONSE',
+        'The API response did not match its documented contract.',
+        { reason: validation.reason, issues: validation.issues },
       );
     }
     return body as T;

@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NAV_GROUPS } from '../../components/layout/navItems';
-import { jsonResponse } from '../../test/render';
+import { asFacilitySummary, asMedicine, jsonResponse } from '../../test/render';
 import type {
   AnalyticsMeta,
   BatchRow,
@@ -91,12 +91,12 @@ const candidate = (over: Partial<DonorCandidate>): DonorCandidate => ({
 });
 
 const FACILITIES = {
-  items: [{ ...RECIPIENT }],
+  items: [asFacilitySummary(RECIPIENT)],
   total: 1,
   page: 1,
   page_size: 100,
 };
-const MEDICINES = { items: [{ ...MEDICINE }], total: 1, page: 1, page_size: 100 };
+const MEDICINES = { items: [asMedicine(MEDICINE)], total: 1, page: 1, page_size: 100 };
 
 function stubApi(handlers: Record<string, unknown>) {
   const fetchMock = vi.fn((input: RequestInfo | URL) => {
@@ -135,6 +135,7 @@ describe('RedistributionPage', () => {
       '/api/v1/facilities': FACILITIES,
       '/api/v1/medicines': MEDICINES,
       '/api/v1/forecasts/stockout': {
+        meta: META,
         items: [
           {
             facility: RECIPIENT,
