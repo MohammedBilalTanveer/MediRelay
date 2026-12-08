@@ -3,9 +3,9 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://medirelay-sentinel-api.onrender.com/api/:path*"
+      "destination": "https://medirelay.onrender.com/api/:path*"
     },
-    { "source": "/health", "destination": "https://medirelay-sentinel-api.onrender.com/health" },
+    { "source": "/health", "destination": "https://medirelay.onrender.com/health" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

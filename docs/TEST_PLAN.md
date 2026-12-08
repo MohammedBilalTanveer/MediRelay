@@ -1,6 +1,10 @@
-# MediRelay Sentinel — Test Plan (v1.0, 2026-12-07)
+# MediRelay Sentinel — Test Plan (v1.1, updated 2026-12-09)
 
 Testing is a release gate (plan §15). Never report a command as passing unless it ran; record exact command + exit code.
+
+Verification results below are dated and tied to the working tree based on `main` commit
+`249bef92aaa54d011a4456835b019dd4ebfaf054`. That tree contained uncommitted changes; see
+`docs/PROJECT_STATE.md` for the exact local suite results and hosted CI history.
 
 ## 1. Exact commands
 
@@ -93,8 +97,16 @@ Planned scenarios and where they are covered:
 Also: Copilot answers with an honest mode label (rule-based or AI) — `golden-flow.spec.ts`;
 axe WCAG 2.2 A/AA scan of all 17 pages, failing on serious/critical — `accessibility.spec.ts`;
 no page-level horizontal overflow on 24 routes at 1920×1080, 1600×900, 1366×768, 1024×768, 768×1024, 390×844 — `layout.spec.ts`.
-The browser E2E, axe and layout suites require the isolated seeded test deployment; they were not
-run because Docker Desktop is unavailable. Keyboard/focus behavior has not been manually reviewed.
+The browser E2E, axe and layout suites were not run locally on the changed working tree: ports
+8000 and 5173 were already occupied by processes whose ownership and database target were unknown.
+They were left untouched to avoid using or resetting an unknown database. Keyboard/focus behavior
+has not been manually reviewed.
+
+Hosted CI run `48087877629` on 2026-12-08 (commit
+`249bef92aaa54d011a4456835b019dd4ebfaf054`) executed the suite but failed overall: 24 passed, 2
+failed and 2 did not run. The 17 axe page scans passed; the procurement received-state assertion
+failed, and `/system` had 6 px of horizontal overflow at 768×1024. The local working-tree changes
+address these failures, but no later hosted run or local E2E run verifies them.
 
 ## 6. Milestone quality gate
 Backend tests, frontend tests, typecheck, lint/format pass; app starts with documented commands; no hard-coded operational metrics; no unhandled console errors; no secrets; size check passes (final release).
@@ -104,8 +116,8 @@ Backend tests, frontend tests, typecheck, lint/format pass; app starts with docu
 Run from `backend/` with the project virtual environment:
 
 ```powershell
-..\.venv\Scripts\python.exe -m scripts.benchmark_analytics --pairs 271 1000 5000 --donors 5 15 30 --repeats 3
-..\.venv\Scripts\python.exe -m scripts.benchmark_analytics --pairs 271 1000 --donors 5 --repeats 1 --memory
+.\.venv\Scripts\python.exe -m scripts.benchmark_analytics --pairs 271 1000 5000 --donors 5 15 30 --repeats 3
+.\.venv\Scripts\python.exe -m scripts.benchmark_analytics --pairs 271 1000 --donors 5 --repeats 1 --memory
 ```
 
 The deterministic database-free run measures stockout forecasting and procurement calculations
@@ -123,7 +135,7 @@ the benchmark rejects other hosts/database names and issues GET requests only. E
 
 ```powershell
 $env:TEST_DATABASE_URL = "postgresql+psycopg://127.0.0.1:5433/medirelay_test"
-..\.venv\Scripts\python.exe -m scripts.benchmark_analytics --pairs 271 --donors 5 --repeats 3 --include-api
+.\.venv\Scripts\python.exe -m scripts.benchmark_analytics --pairs 271 --donors 5 --repeats 3 --include-api
 ```
 
 `--memory` separately traces Python allocations while constructing and evaluating a scenario
@@ -132,21 +144,24 @@ defines a service-level target; compare pure calculations only on the same host/
 database, HTTP-server/network, browser-rendering or production-workload latency is implied by the
 pure results.
 
-Recorded pure-engine run (Windows 11; Python 3.12.5; median of three runs; 2026-12-08):
+Recorded pure-engine run (executed 2026-12-09; Windows 11; Python 3.12.5; median of three
+runs; working tree based on `249bef92aaa54d011a4456835b019dd4ebfaf054`, with uncommitted
+changes):
 
 | Pairs | Facilities / medicines | Forecast median | Forecast pairs/s | Procurement median | Procurement pairs/s | Scenario median |
 |---:|---:|---:|---:|---:|---:|---:|
-| 271 | 15 / 19 | 0.1880 s | 1,441.49 | 0.3137 s | 863.88 | 2.8921 s |
-| 1,000 | 44 / 23 | 0.6889 s | 1,451.59 | 1.0987 s | 910.17 | 11.1149 s |
-| 5,000 | 100 / 50 | 1.3353 s | 3,744.48 | 1.9520 s | 2,561.48 | 92.1628 s |
+| 271 | 15 / 19 | 0.1871 s | 1,448.42 | 0.2642 s | 1,025.74 | 1.9728 s |
+| 1,000 | 44 / 23 | 0.3614 s | 2,767.02 | 0.4282 s | 2,335.36 | 8.0624 s |
+| 5,000 | 100 / 50 | 1.1791 s | 4,240.52 | 1.8306 s | 2,731.34 | 75.5705 s |
 
 | Donors | Redistribution median | Strategy-comparison median |
 |---:|---:|---:|
-| 5 | 0.0059 s | 0.0130 s |
-| 15 | 0.0190 s | 0.0371 s |
-| 30 | 0.0419 s | 0.0827 s |
+| 5 | 0.0086 s | 0.0148 s |
+| 15 | 0.0217 s | 0.0458 s |
+| 30 | 0.0453 s | 0.0688 s |
 
-Separate one-repeat traced-memory run (same host/runtime): scenario profile peak was 2.97 MiB
-for 271 pairs and 10.76 MiB for 1,000 pairs. This is Python traced allocation, not process RSS.
-The local PostgreSQL service was unavailable, so the optional API benchmark and SQL query counts
-were not run. Database/API latency remains unmeasured; no page-size optimization is claimed.
+Separate one-repeat traced-memory run (executed 2026-12-09 on the same host/runtime): scenario
+profile peak was 2.97 MiB for 271 pairs and 10.76 MiB for 1,000 pairs. This is Python traced
+allocation, not process RSS.
+The optional API benchmark was not run, so API latency and SQL query counts remain unmeasured;
+no page-size optimization is claimed. PostgreSQL was available for the integration test suite.

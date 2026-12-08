@@ -161,7 +161,7 @@ export function SystemStatusPage() {
           title="System Status"
           description="API and database connectivity, demo business date, data mode, AI provider status and version. No secrets are shown."
         />
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <ServicesCard />
           <EnvironmentCard />
         </div>

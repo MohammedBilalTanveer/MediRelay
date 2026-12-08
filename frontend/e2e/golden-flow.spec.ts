@@ -116,7 +116,9 @@ test('procurement recommendation follows the simulated proposal lifecycle', asyn
   await page.getByLabel('Batch number').fill(`E2E-PROC-${Date.now()}`);
   await page.getByLabel('Expires on').fill('2030-12-31');
   await confirmDialog(page, 'Receive (simulated)');
-  await expect(page.getByText('No further actions: this proposal is received.')).toBeVisible();
+  await expect(
+    page.getByText('No further actions: this proposal is received simulated.'),
+  ).toBeVisible();
 });
 
 test('quarantine and recall batch statuses remain simulated and one-way', async ({
@@ -134,7 +136,7 @@ test('quarantine and recall batch statuses remain simulated and one-way', async 
   await quarantineDialog.getByLabel('New status').selectOption('quarantined');
   await quarantineDialog.getByLabel('Reason').fill('E2E quarantine verification');
   await confirmDialog(page, 'Change status (simulated)');
-  await expect(page.getByRole('status')).toContainText('Batch status changed to quarantined');
+  await expect(page.getByText('Batch status changed to quarantined (simulated).')).toBeVisible();
 
   await page.goto(`/inventory/batches/${encodeURIComponent(inventory.items[1]!.id)}`);
   await page.getByRole('button', { name: 'Change status (simulated)' }).click();

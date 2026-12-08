@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from app.api.rate_limit import PUBLIC_MUTATION_LIMIT
 from app.core.config import Settings
 from app.db.session import Database
 from app.main import create_app
@@ -416,6 +417,8 @@ def test_scenario_tool_rejects_bad_input_as_tool_error(
 
 
 def test_rate_limit_21st_request_is_429(client: TestClient) -> None:
+    # Keep the shared POST limit from masking the assistant-specific limit under test.
+    client.app.state.public_mutation_rate_limiter.max_requests = PUBLIC_MUTATION_LIMIT + 1
     for _ in range(20):
         assert chat(client, "hello").status_code == 200
     r = chat(client, "hello")
@@ -423,6 +426,7 @@ def test_rate_limit_21st_request_is_429(client: TestClient) -> None:
     assert r.json()["error"]["code"] == "RATE_LIMITED"
     assert client.get("/api/v1/assistant/status").status_code == 200  # status is not limited
     client.app.state.assistant_rate_limiter.reset()  # type: ignore[attr-defined]
+    client.app.state.public_mutation_rate_limiter.reset()
     assert chat(client, "hello").status_code == 200
 
 

@@ -1,33 +1,43 @@
 # MediRelay requirement-to-test matrix
 
-This matrix points to the current implementation evidence and distinguishes test existence from
-test execution. PostgreSQL integration and browser E2E results are not inferred from skipped tests
-or from workflow configuration.
+This matrix distinguishes implementation, test existence and executed results. `Passed` refers
+only to an executed check; test definitions, skipped tests and workflow configuration are not
+evidence of a pass.
+
+## Verification provenance
+
+Local test, lint, type, build and benchmark results below ran on 2026-12-09 against the working
+tree based on `main` commit `249bef92aaa54d011a4456835b019dd4ebfaf054`. The tree contained
+uncommitted changes, so these results do not represent a committed revision. Hosted CI run
+`48087877629` was run on 2026-12-08 against that base commit and failed overall.
 
 | Requirement | Implementation / test evidence | Latest evidence | Remaining gap |
 |---|---|---|---|
-| P1.1 Public mutation safety | `backend/app/api/rate_limit.py`; `backend/tests/unit/test_api_foundation.py`; integration API/workflow tests | Backend unit tests pass; rate-limit regression is included | PostgreSQL transition, rollback and concurrency assertions skipped without the isolated DB |
-| P1.2 Continuous integration | `.github/workflows/ci.yml` | Workflow syntax was locally parsed; workflow includes PostgreSQL, frontend, E2E, dependency and secret jobs | Hosted GitHub Actions has not run |
-| P1.3 Forecast and stock calculations | `backend/tests/unit/test_demand.py`, `test_forecasting.py`, `test_projection.py`, `test_expiry.py`; `backend/tests/integration/test_api_read.py`; frontend analytics tests | Pure backend and frontend suites pass | DB-backed API parity assertions skipped |
-| P1.4 Simulated transfer correctness | `backend/tests/integration/test_api_m6.py`, `test_api_m7.py`, `test_workflow_concurrency.py`; `frontend/e2e/golden-flow.spec.ts` | Unit suite passes; E2E is defined | PostgreSQL lifecycle, locking, audit and browser flow not executed |
-| P1.5 Crisis Lab isolation | `backend/tests/unit/test_scenario.py`; `backend/tests/integration/test_api_simulations.py`; golden-flow E2E | Pure scenario tests and benchmark run | PostgreSQL snapshot persistence/isolation assertions and E2E not executed |
-| P1.6 Synthetic seed/bootstrap | `backend/tests/unit/test_seed_builder.py`, `test_seed_cli.py`; `backend/tests/integration/test_seed_scenarios.py` | Seed builder/CLI unit tests pass | Empty/seeded database idempotency and restart preservation not verified |
-| P2.1 Traceable test matrix | This document; `docs/TEST_PLAN.md` | Requirement links and blocked evidence recorded | Keep synchronized when requirements or tests change |
-| P2.2 WCAG 2.2 A/AA and responsive layout | `frontend/e2e/accessibility.spec.ts`; `frontend/e2e/layout.spec.ts`; keyboard focus-trap assertions in `frontend/e2e/golden-flow.spec.ts` | Axe WCAG 2.2 AA tag is supported; 17 scans and six viewport tests are discoverable | Browser scan and manual keyboard/focus review not run |
-| P2.3 Procurement and recall/quarantine E2E | `frontend/e2e/golden-flow.spec.ts`; supporting API cases in `backend/tests/integration/test_api_m6.py` and `test_api_m7.py` | New simulated procurement lifecycle and batch status flows are defined | Browser flows not run against an isolated seeded database |
-| P2.4 Reproducible performance | `backend/scripts/benchmark_analytics.py`; results in `docs/TEST_PLAN.md` | Pure forecasting, procurement, redistribution, strategy, scenario and traced-memory runs completed | Read-only PostgreSQL API latency and SQL counts not measured |
-| P2.5 Procurement filtering/pagination | `backend/app/api/v1/procurement.py`; `backend/app/services/procurement.py`; `backend/tests/integration/test_api_m6.py`; frontend procurement tests | Frontend tests pass; filters are implemented server-side | API sorting/totals/filter assertions and DB latency not run |
-| P2.6 Combined pending-approval KPI | `backend/app/api/v1/dashboard.py`; `backend/tests/integration/test_api_read.py`; frontend shell/overview tests | Frontend regressions pass | Backend combined-count assertion skipped without PostgreSQL |
-| P2.7 Filters and FEFO detail | Forecast, expiry, inventory and procurement API/service modules; integration read/M6 tests; frontend feature tests | Frontend tests pass; FEFO uses shared `usable_lots` logic | PostgreSQL filter and batch-detail assertions skipped |
-| P2.8 Dependency and secret hygiene | `.github/workflows/ci.yml`; dependency lockfiles; tracked environment-file check | `pip-audit -r backend/requirements-dev.txt`: no known vulnerabilities; `npm audit --audit-level=moderate`: 0 vulnerabilities; `.env` is not tracked | Hosted Gitleaks and dependency-review jobs not run locally |
-| README architecture and forecasting disclosure | `README.md`; `docs/ARCHITECTURE.md`; `docs/ASSUMPTIONS_AND_LIMITATIONS.md` | Mermaid architecture and deterministic-forecast disclosure are present | Recheck diagram against future structural changes |
+| P1.1 Public mutation safety | `backend/app/api/rate_limit.py`; `backend/tests/unit/test_api_foundation.py`; API/workflow integration tests | Backend unit and full suites passed locally (2026-12-09); the hosted base-commit run had a limiter-reset regression failure | No later hosted run verifies the local fix |
+| P1.2 Continuous integration | `.github/workflows/ci.yml` | Hosted run `48087877629` (2026-12-08, base commit) ran dependency/secret and frontend jobs successfully but failed backend and Playwright jobs | Current working-tree changes have not run in hosted CI |
+| P1.3 Forecast and stock calculations | Demand, forecast, projection and expiry unit tests; API integration and frontend analytics tests | Backend full suite: 497 passed; frontend tests: 138 passed (2026-12-09) | No performance target or production latency claim |
+| P1.4 Simulated transfer correctness | `backend/tests/integration/test_api_m6.py`, `test_api_m7.py`, `test_workflow_concurrency.py`; `frontend/e2e/golden-flow.spec.ts` | Backend full suite, including PostgreSQL workflow/concurrency coverage, passed locally | Local browser lifecycle was not rerun; hosted E2E previously failed in procurement flow |
+| P1.5 Crisis Lab isolation | `backend/tests/unit/test_scenario.py`; `backend/tests/integration/test_api_simulations.py`; golden-flow E2E | Backend full suite and analytics benchmark passed locally | Current-tree E2E was not run locally |
+| P1.6 Synthetic seed/bootstrap | `backend/tests/unit/test_seed_builder.py`, `test_seed_cli.py`; `backend/tests/integration/test_seed_scenarios.py` | Backend full suite, including PostgreSQL integration, passed locally | Fresh hosted deployment and persistent-data behavior across application restarts were not exercised |
+| P2.1 Traceable test matrix | This document; `docs/TEST_PLAN.md`; `docs/PROJECT_STATE.md` | Updated 2026-12-09 with explicit dates, commit context and pass/fail/not-run distinctions | Keep evidence synchronized after future runs |
+| P2.2 WCAG 2.2 A/AA and responsive layout | `frontend/e2e/accessibility.spec.ts`; `frontend/e2e/layout.spec.ts`; keyboard/focus assertions in `frontend/e2e/golden-flow.spec.ts` | Hosted base-commit run's 17 axe scans passed; its layout check failed at `/system` at 768×1024 by 6 px | Current-tree scans and manual keyboard/focus review not run |
+| P2.3 Procurement and recall/quarantine E2E | `frontend/e2e/golden-flow.spec.ts`; supporting API cases in `backend/tests/integration/test_api_m6.py` and `test_api_m7.py` | Backend API tests passed; hosted base-commit procurement flow failed because expected received-state text was absent | Current-tree procurement, recall and quarantine browser flows not run; later CI unavailable |
+| P2.4 Reproducible performance | `backend/scripts/benchmark_analytics.py`; results in `docs/TEST_PLAN.md` | Pure forecasting, procurement, redistribution, strategy, scenario and traced-memory benchmarks ran locally on 2026-12-09 | Read-only PostgreSQL API latency and SQL counts not measured |
+| P2.5 Procurement filtering/pagination | `backend/app/api/v1/procurement.py`; `backend/app/services/procurement.py`; `backend/tests/integration/test_api_m6.py`; frontend procurement tests | Backend and frontend test suites passed locally | PostgreSQL API latency was not benchmarked; some UI filters still need contract support |
+| P2.6 Combined pending-approval KPI | `backend/app/api/v1/dashboard.py`; `backend/tests/integration/test_api_read.py`; frontend shell/overview tests | Backend and frontend test suites passed locally | No production workload or latency measurements |
+| P2.7 Filters and FEFO detail | Forecast, expiry, inventory and procurement APIs/services; integration read/M6 tests; frontend feature tests | Backend and frontend test suites passed locally; FEFO shares the usable-lot projection logic | Procurement search/supplier/region and Forecast/Expiry category/data-quality filters, plus Inventory FEFO position, remain limited |
+| P2.8 Dependency and secret hygiene | `.github/workflows/ci.yml`; dependency lockfiles; environment-file checks | Hosted dependency and secret scan job passed on 2026-12-08 at base commit | Current uncommitted changes have not been scanned in hosted CI |
+| README architecture and forecasting disclosure | `README.md`; `docs/ARCHITECTURE.md`; `docs/ASSUMPTIONS_AND_LIMITATIONS.md` | Architecture diagram and deterministic-forecast disclosure updated/reviewed 2026-12-09 | Revalidate after structural or deployment changes |
 
-## Latest local suite results
+## Latest local check results
 
-- Backend: `backend/.venv/Scripts/python.exe -m pytest -q` — **339 passed, 158 skipped**. Every
-  skip reported that the isolated test database was unreachable.
-- Frontend: `npm run test` — **138 passed** after the E2E-only edits; `npm run typecheck`,
-  `npm run lint`, `npm run format:check`, production `npm run build`, and Playwright test discovery
-  passed.
-- E2E, accessibility, PostgreSQL integration, seed restart preservation, and hosted CI are not
-  reported as passing. Docker Desktop is unavailable in this environment.
+All commands ran on 2026-12-09 on the working tree based on commit
+`249bef92aaa54d011a4456835b019dd4ebfaf054`; see `docs/PROJECT_STATE.md` for the dirty-tree
+qualification and durations.
+
+- Backend unit tests: 338 passed.
+- Backend full suite: 497 passed, including PostgreSQL integration.
+- Backend Ruff lint, Ruff format check and Mypy: passed.
+- Frontend typecheck, lint, format check, 138 tests and production build: passed.
+- E2E/accessibility, local security scans, deployment seed/restart verification and hosted CI on
+  the changed tree: not run. The hosted base-commit outcomes are recorded above.

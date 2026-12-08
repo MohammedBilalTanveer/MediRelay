@@ -1,0 +1,414 @@
+"""Transfer state transitions and transaction helpers (DOMAIN_RULES T1-T8).
+
+Locking order everywhere: proposal row first, then the donor's batch rows ordered by id.
+All state changes run in `write_transaction` (SET LOCAL lock_timeout, one commit).
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, timedelta
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.algorithms.enums import (
+    BatchStatus,
+    MovementType,
+    ReasonCode,
+    ReservationStatus,
+    TransferStatus,
+)
+from app.algorithms.types import Policy
+from app.core.clock import Clock
+from app.core.demo import DEMO_OPERATOR_LABEL
+from app.core.errors import (
+    ConflictError,
+    NotFoundError,
+)
+from app.models import (
+    InventoryBatch,
+    InventoryMovement,
+    StockReservation,
+    TransferProposal,
+    TransportRoute,
+)
+from app.services.audit import write_audit
+from app.services.locking import lock_batches, write_transaction
+from app.services.transfers.constants import RESERVATION_ENTITY_TYPE, TRANSFER_ENTITY_TYPE
+from app.services.transfers.validation import (
+    FailedCheck,
+    TransferValidation,
+    validate_stored_transfer,
+)
+
+# --- helpers -----------------------------------------------------------------------------
+
+
+def _lock_proposal(session: Session, proposal_id: uuid.UUID) -> TransferProposal:
+    row = session.scalars(
+        select(TransferProposal)
+        .where(TransferProposal.id == proposal_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).one_or_none()
+    if row is None:
+        raise NotFoundError("Transfer proposal not found.")
+    return row
+
+
+def _require(p: TransferProposal, allowed: tuple[TransferStatus, ...], action: str) -> None:
+    if p.status not in {s.value for s in allowed}:
+        raise ConflictError(
+            f"Cannot {action} a transfer in status '{p.status}' (T1).",
+            details={
+                "current_status": p.status,
+                "allowed_from": [s.value for s in allowed],
+                "action": action,
+            },
+        )
+
+
+def _active_reservations(session: Session, proposal_id: uuid.UUID) -> list[StockReservation]:
+    return list(
+        session.scalars(
+            select(StockReservation)
+            .where(
+                StockReservation.transfer_proposal_id == proposal_id,
+                StockReservation.status == ReservationStatus.ACTIVE.value,
+            )
+            .order_by(StockReservation.inventory_batch_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    )
+
+
+def _state(p: TransferProposal) -> dict[str, Any]:
+    return {"status": p.status, "proposal_code": p.proposal_code}
+
+
+def _movement(
+    session: Session,
+    clock: Clock,
+    batch: InventoryBatch,
+    kind: MovementType,
+    delta: int,
+    p: TransferProposal,
+    as_of: date,
+) -> None:
+    session.add(
+        InventoryMovement(
+            id=uuid.uuid4(),
+            inventory_batch_id=batch.id,
+            movement_type=kind.value,
+            quantity_delta=delta,
+            reference_type=TRANSFER_ENTITY_TYPE,
+            reference_id=p.id,
+            actor_label=DEMO_OPERATOR_LABEL,
+            business_date=as_of,
+            created_at=clock.now(),
+        )
+    )
+
+
+# --- transitions -------------------------------------------------------------------------
+
+
+def approve_transfer(
+    session: Session, clock: Clock, policy: Policy, proposal_id: uuid.UUID, comment: str | None
+) -> None:
+    as_of = clock.today()
+    with write_transaction(session, policy):
+        p = _lock_proposal(session, proposal_id)
+        _require(p, (TransferStatus.PROPOSED,), "approve")
+        batches = {
+            b.id: b
+            for b in lock_batches(
+                session, facility_id=p.donor_facility_id, medicine_id=p.medicine_id
+            )
+        }
+        v = validate_stored_transfer(session, as_of, policy, p)
+        if not v.passed:
+            raise ConflictError(
+                "Revalidation on current data failed; the proposal was not approved.",
+                code="REVALIDATION_FAILED",
+                details=v.error_details(),
+            )
+        before = _state(p)
+        now = clock.now()
+        created: list[StockReservation] = []
+        for item in p.items:
+            batch = batches[item.inventory_batch_id]
+            batch.reserved_quantity += item.quantity
+            reservation = StockReservation(
+                id=uuid.uuid4(),
+                inventory_batch_id=batch.id,
+                transfer_proposal_id=p.id,
+                quantity=item.quantity,
+                status=ReservationStatus.ACTIVE.value,
+                created_at=now,
+            )
+            session.add(reservation)
+            created.append(reservation)
+        p.status = TransferStatus.APPROVED.value
+        p.reviewed_by_label = DEMO_OPERATOR_LABEL
+        p.reviewed_at = now
+        write_audit(
+            session,
+            clock,
+            action="TRANSFER_APPROVED",
+            entity_type=TRANSFER_ENTITY_TYPE,
+            entity_id=p.id,
+            before=before,
+            after={**_state(p), "reserved_quantity": p.proposed_quantity},
+            reason=comment or None,
+        )
+        for r in created:
+            write_audit(
+                session,
+                clock,
+                action="RESERVATION_CREATED",
+                entity_type=RESERVATION_ENTITY_TYPE,
+                entity_id=r.id,
+                before=None,
+                after={
+                    "status": "active",
+                    "quantity": r.quantity,
+                    "inventory_batch_id": str(r.inventory_batch_id),
+                    "transfer_proposal_id": str(p.id),
+                },
+            )
+
+
+def reject_transfer(
+    session: Session, clock: Clock, policy: Policy, proposal_id: uuid.UUID, reason: str
+) -> None:
+    with write_transaction(session, policy):
+        p = _lock_proposal(session, proposal_id)
+        _require(p, (TransferStatus.PROPOSED,), "reject")
+        before = _state(p)
+        p.status = TransferStatus.REJECTED.value
+        p.status_reason = reason
+        p.reviewed_by_label = DEMO_OPERATOR_LABEL
+        p.reviewed_at = clock.now()
+        write_audit(
+            session,
+            clock,
+            action="TRANSFER_REJECTED",
+            entity_type=TRANSFER_ENTITY_TYPE,
+            entity_id=p.id,
+            before=before,
+            after=_state(p),
+            reason=reason,
+        )
+
+
+def cancel_transfer(
+    session: Session, clock: Clock, policy: Policy, proposal_id: uuid.UUID, reason: str
+) -> None:
+    with write_transaction(session, policy):
+        p = _lock_proposal(session, proposal_id)
+        _require(p, (TransferStatus.PROPOSED, TransferStatus.APPROVED), "cancel")
+        before = _state(p)
+        released: list[StockReservation] = []
+        if p.status == TransferStatus.APPROVED.value:
+            lock_batches(session, facility_id=p.donor_facility_id, medicine_id=p.medicine_id)
+            now = clock.now()
+            for r in _active_reservations(session, p.id):
+                batch = session.get(InventoryBatch, r.inventory_batch_id)
+                assert batch is not None  # noqa: S101 - FK guarantees it
+                batch.reserved_quantity -= r.quantity
+                r.status = ReservationStatus.RELEASED.value
+                r.released_at = now
+                released.append(r)
+        p.status = TransferStatus.CANCELLED.value
+        p.status_reason = reason
+        write_audit(
+            session,
+            clock,
+            action="TRANSFER_CANCELLED",
+            entity_type=TRANSFER_ENTITY_TYPE,
+            entity_id=p.id,
+            before=before,
+            after=_state(p),
+            reason=reason,
+        )
+        for r in released:
+            write_audit(
+                session,
+                clock,
+                action="RESERVATION_RELEASED",
+                entity_type=RESERVATION_ENTITY_TYPE,
+                entity_id=r.id,
+                before={"status": "active", "quantity": r.quantity},
+                after={"status": "released", "quantity": r.quantity},
+                reason=reason,
+            )
+
+
+def dispatch_transfer(
+    session: Session, clock: Clock, policy: Policy, proposal_id: uuid.UUID
+) -> None:
+    as_of = clock.today()
+    with write_transaction(session, policy):
+        p = _lock_proposal(session, proposal_id)
+        _require(p, (TransferStatus.APPROVED,), "dispatch")
+        batches = {
+            b.id: b
+            for b in lock_batches(
+                session, facility_id=p.donor_facility_id, medicine_id=p.medicine_id
+            )
+        }
+        reservations = {r.inventory_batch_id: r for r in _active_reservations(session, p.id)}
+        failed: list[FailedCheck] = []
+        for item in p.items:
+            batch = batches[item.inventory_batch_id]
+            if batch.status != BatchStatus.AVAILABLE.value:
+                failed.append(
+                    FailedCheck(
+                        "batch_status",
+                        ReasonCode(f"BATCH_{batch.status.upper()}"),
+                        f"Batch {batch.batch_number} is {batch.status}.",
+                    )
+                )
+            elif batch.expires_on <= as_of:
+                failed.append(
+                    FailedCheck(
+                        "batch_expiry",
+                        ReasonCode.BATCH_EXPIRED,
+                        f"Batch {batch.batch_number} is expired.",
+                    )
+                )
+            elif (
+                item.inventory_batch_id not in reservations
+                or batch.on_hand_quantity < item.quantity
+            ):
+                failed.append(
+                    FailedCheck(
+                        "reservation",
+                        ReasonCode.STOCK_ALREADY_RESERVED,
+                        f"Batch {batch.batch_number} no longer holds the reserved units.",
+                    )
+                )
+        if failed:
+            v = TransferValidation(tuple(failed), None, None, None, None, "")
+            raise ConflictError(
+                "Dispatch revalidation failed; the transfer stays approved.",
+                code="REVALIDATION_FAILED",
+                details=v.error_details(),
+            )
+        route = session.get(TransportRoute, p.route_id)
+        assert route is not None  # noqa: S101 - FK guarantees it
+        before = _state(p)
+        now = clock.now()
+        for item in p.items:
+            batch = batches[item.inventory_batch_id]
+            batch.on_hand_quantity -= item.quantity
+            batch.reserved_quantity -= item.quantity
+            _movement(
+                session, clock, batch, MovementType.TRANSFER_DISPATCH, -item.quantity, p, as_of
+            )
+        p.status = TransferStatus.DISPATCHED_SIMULATED.value
+        p.dispatched_at = now
+        p.expected_arrival_date = as_of + timedelta(days=route.transit_days)
+        write_audit(
+            session,
+            clock,
+            action="TRANSFER_DISPATCHED_SIMULATED",
+            entity_type=TRANSFER_ENTITY_TYPE,
+            entity_id=p.id,
+            before=before,
+            after={**_state(p), "expected_arrival_date": p.expected_arrival_date.isoformat()},
+        )
+        for r in reservations.values():
+            r.status = ReservationStatus.CONSUMED.value
+            r.released_at = now
+            write_audit(
+                session,
+                clock,
+                action="RESERVATION_CONSUMED",
+                entity_type=RESERVATION_ENTITY_TYPE,
+                entity_id=r.id,
+                before={"status": "active", "quantity": r.quantity},
+                after={"status": "consumed", "quantity": r.quantity},
+            )
+
+
+def receive_transfer(
+    session: Session, clock: Clock, policy: Policy, proposal_id: uuid.UUID
+) -> None:
+    as_of = clock.today()
+    with write_transaction(session, policy):
+        p = _lock_proposal(session, proposal_id)
+        _require(p, (TransferStatus.DISPATCHED_SIMULATED,), "receive")
+        donor_batches = {
+            b.id: b
+            for b in session.scalars(
+                select(InventoryBatch).where(
+                    InventoryBatch.id.in_([i.inventory_batch_id for i in p.items])
+                )
+            )
+        }
+        numbers = [donor_batches[i.inventory_batch_id].batch_number for i in p.items]
+        existing = {
+            b.batch_number: b
+            for b in session.scalars(
+                select(InventoryBatch)
+                .where(
+                    InventoryBatch.facility_id == p.recipient_facility_id,
+                    InventoryBatch.medicine_id == p.medicine_id,
+                    InventoryBatch.batch_number.in_(numbers),
+                )
+                .order_by(InventoryBatch.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        }
+        for item in p.items:
+            src = donor_batches[item.inventory_batch_id]
+            match = existing.get(src.batch_number)
+            if match is not None and match.expires_on != src.expires_on:
+                raise ConflictError(
+                    f"Recipient batch {src.batch_number} has a different expiry date (T7).",
+                    code="BATCH_IDENTITY_CONFLICT",
+                    details={"batch_number": src.batch_number},
+                )
+        before = _state(p)
+        received: list[dict[str, Any]] = []
+        for item in p.items:
+            src = donor_batches[item.inventory_batch_id]
+            target = existing.get(src.batch_number)
+            if target is None:
+                target = InventoryBatch(
+                    id=uuid.uuid4(),
+                    facility_id=p.recipient_facility_id,
+                    medicine_id=p.medicine_id,
+                    batch_number=src.batch_number,
+                    manufactured_on=src.manufactured_on,
+                    expires_on=src.expires_on,
+                    on_hand_quantity=item.quantity,
+                    reserved_quantity=0,
+                    status=BatchStatus.AVAILABLE.value,
+                    source_reference=p.proposal_code,
+                )
+                session.add(target)
+                session.flush()
+            else:
+                target.on_hand_quantity += item.quantity
+            _movement(
+                session, clock, target, MovementType.TRANSFER_RECEIPT, item.quantity, p, as_of
+            )
+            received.append({"inventory_batch_id": str(target.id), "quantity": item.quantity})
+        p.status = TransferStatus.RECEIVED_SIMULATED.value
+        p.received_at = clock.now()
+        write_audit(
+            session,
+            clock,
+            action="TRANSFER_RECEIVED_SIMULATED",
+            entity_type=TRANSFER_ENTITY_TYPE,
+            entity_id=p.id,
+            before=before,
+            after={**_state(p), "received": received},
+        )

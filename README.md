@@ -67,6 +67,16 @@ flowchart LR
   Provider -. response .-> Assistant
 ```
 
+The code follows these boundaries: `backend/app/api/v1/` handles HTTP contracts, while
+`services/dashboard.py` coordinates dashboard aggregation. The transfer workflow is grouped in
+`services/transfers/` (validation, proposal creation, state transitions and response presentation)
+behind a compatibility facade. Assistant tools are grouped under `services/assistant/tools/` with
+an explicit read-only registry and shared evidence formatting. Redistribution remains a pure
+algorithm using the shared FEFO projection engine; its domain input/result types are in
+`algorithms/redistribution_types.py`. Transfer and procurement share proposal-code generation,
+but retain separate lock identifiers and transaction boundaries. Procurement was kept as a
+compact service adapter because splitting it further did not improve responsibility separation.
+
 In development, Vite forwards `/api` and `/health` to FastAPI. In deployment, Vercel forwards
 `/api` to the Render API. Render applies migrations and runs the seed CLI with `--if-empty` on
 startup; an existing database is not reseeded or reset on restart. The seed contains fictional
@@ -156,5 +166,5 @@ Submission hygiene: `bash scripts/verify_submission.sh`.
 [Architecture](docs/ARCHITECTURE.md) · [Domain rules](docs/DOMAIN_RULES.md) ·
 [API contract](docs/API_CONTRACT.md) · [Seed data](docs/SEED_DATA_SPEC.md) ·
 [Decisions](docs/DECISIONS.md) · [Test plan](docs/TEST_PLAN.md) ·
-[Test matrix](docs/TEST_MATRIX.md) · [Project state](docs/PROJECT_STATE.md) ·
+[Test matrix](docs/TEST_MATRIX.md) · [Verified project state](docs/PROJECT_STATE.md) ·
 [Assets & licences](docs/ASSETS.md) · [Assumptions & limitations](docs/ASSUMPTIONS_AND_LIMITATIONS.md)

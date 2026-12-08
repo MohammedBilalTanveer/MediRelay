@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.algorithms.enums import (
@@ -39,20 +39,18 @@ from app.schemas.workflow import ProcurementCreate, ProcurementProposalOut, Proc
 from app.services.audit import audit_entry, write_audit
 from app.services.locking import write_transaction
 from app.services.procurement import procurement_rows
+from app.services.proposal_codes import next_proposal_code
 
 ENTITY = "procurement_proposal"
 
 
 def _next_code(session: Session, year: int) -> str:
-    session.execute(select(func.pg_advisory_xact_lock(7_000_002)))
-    prefix = f"PRO-{year}-"
-    last = session.scalar(
-        select(func.max(ProcurementProposal.proposal_code)).where(
-            ProcurementProposal.proposal_code.like(f"{prefix}%")
-        )
+    return next_proposal_code(
+        session,
+        prefix=f"PRO-{year}-",
+        advisory_lock_id=7_000_002,
+        code_column=ProcurementProposal.proposal_code,
     )
-    seq = int(last.rsplit("-", 1)[1]) + 1 if last else 1
-    return f"{prefix}{seq:04d}"
 
 
 def _lock(session: Session, proposal_id: uuid.UUID) -> ProcurementProposal:

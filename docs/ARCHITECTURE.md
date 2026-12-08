@@ -1,4 +1,4 @@
-# MediRelay Sentinel — Verified Architecture (2026-12-08)
+# MediRelay Sentinel — Verified Architecture (2026-12-09)
 
 Modular monolith: one React app, one FastAPI app, one PostgreSQL database. No microservices,
 queues, Redis, vector DBs or agent frameworks.
@@ -26,10 +26,15 @@ backend/
 │   ├── repositories/         # query functions; no business rules
 │   ├── algorithms/           # pure domain calculations, no DB/IO/clock
 │   │   ├── demand.py, projection.py, forecasting.py, expiry.py
-│   │   ├── redistribution.py, strategy.py, procurement.py
+│   │   ├── redistribution.py + redistribution_types.py
+│   │   ├── strategy.py, procurement.py
 │   │   └── anomaly.py, backtest.py, equity.py, scenario.py, types.py, enums.py
 │   ├── services/             # read orchestration, simulated workflows, audit and locking
-│   │   └── assistant/        # read-only tool allowlist, deterministic fallback, optional LLM
+│   │   ├── dashboard.py      # dashboard aggregation coordinator
+│   │   ├── proposal_codes.py # shared number-generation primitive; distinct workflow locks
+│   │   ├── redistribution_mappers.py # shared algorithm input adapters
+│   │   ├── transfers/        # compatibility facade + validation/proposal/transition/presentation
+│   │   └── assistant/        # read-only registry, tool modules, types and evidence support
 │   └── api/                  # health, dependencies, pagination, middleware and v1 routers
 ├── app/seed/                 # deterministic catalogue/scenarios, pure builder, transactional loader
 ├── scripts/seed_demo_data.py # CLI; refuses unless APP_MODE=demo and APP_ENV != production
@@ -48,8 +53,12 @@ api/v1 ──▶ services ──▶ algorithms (pure)
 ```
 - `algorithms/` contains pure calculations and receives dates/policy as inputs.
 - Services orchestrate database-backed inputs and those calculations. Read routers also contain simple query composition; business calculations remain in the algorithm/service layer.
+- Dashboard request handling stays in `api/v1/dashboard.py`; response aggregation is coordinated by `services/dashboard.py`. Procurement remains a focused service adapter rather than being split into one-function modules.
 - Simulated workflow services perform validated transactions and write audit rows with consequential mutations. The seed loader is the separate bootstrap write path.
-- The assistant calls services through the tool allowlist only; it never imports repositories or sessions.
+- Transfer operations are grouped under `services/transfers/`, with `services/transfers.py`'s former public entry points preserved by the package facade. Proposal locking, ordered donor-batch locking and live revalidation remain in the workflow modules.
+- The assistant tool registry retains the explicit read-only allowlist; tool implementations live under `services/assistant/tools/` and use shared types/evidence support. The assistant never imports repositories or sessions.
+- `algorithms/redistribution.py` remains the pure orchestration and calculation module, sharing domain-specific input/result types from `algorithms/redistribution_types.py` and the existing FEFO projection engine.
+- `services/proposal_codes.py` contains only the shared proposal-code primitive; transfer and procurement keep separate advisory-lock identifiers and transaction boundaries.
 
 ### Cross-cutting
 - **Clock:** `core/clock.py` exposes `Clock.today()`; production = UTC date, demo/test = `APP_BUSINESS_DATE`. Injected via FastAPI dependency.

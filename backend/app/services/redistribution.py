@@ -11,19 +11,12 @@ from sqlalchemy.orm import Session
 from app.algorithms.enums import (
     AlgorithmVersion,
     BatchStatus,
-    FacilityStatus,
-    RouteStatus,
-    StorageRequirement,
 )
 from app.algorithms.inventory import is_expired, is_usable
 from app.algorithms.redistribution import (
-    DonorCandidate,
     DonorInput,
-    FacilityInfo,
-    MedicineInfo,
     PairData,
     RecipientInput,
-    RouteInfo,
     find_recipient_options,
     find_redistribution_options,
 )
@@ -31,12 +24,10 @@ from app.algorithms.strategy import StrategyPlan, compare_strategies
 from app.algorithms.types import BatchState, DomainWarning, Policy
 from app.core.errors import NotFoundError
 from app.models import Facility, InventoryBatch, Medicine, Supplier, TransportRoute
-from app.repositories.analytics_inputs import PairInputs, load_pair_inputs
+from app.repositories.analytics_inputs import load_pair_inputs
 from app.schemas.inventory import BatchRow
 from app.schemas.procurement import SupplierRef
 from app.schemas.redistribution import (
-    CandidateBatch,
-    DonorCandidateOut,
     RecipientCandidateOut,
     RecipientOptions,
     RecipientSummaryOut,
@@ -48,8 +39,15 @@ from app.schemas.redistribution import (
     StrategySolver,
     StrategyTransferOut,
 )
-from app.schemas.refs import AnalyticsMeta, WarningItem
+from app.schemas.refs import AnalyticsMeta
 from app.services.forecasting import analytics_meta
+from app.services.redistribution_mappers import (
+    candidate_out,
+    facility_info,
+    medicine_info,
+    pair_data,
+    route_info,
+)
 from app.services.refs import facility_ref, medicine_ref
 from app.services.stockout import dp2_opt
 
@@ -59,46 +57,6 @@ ASSUMPTIONS: tuple[str, ...] = (
     "Quantities are limited by what the recipient can consume before the batch expiry buffer.",
     "Only confirmed inbound is counted; approved, proposed and planned inbound is not (Q9-Q11).",
 )
-
-
-def _facility_info(f: Facility) -> FacilityInfo:
-    return FacilityInfo(
-        facility_id=str(f.id),
-        code=f.code,
-        status=FacilityStatus(f.status),
-        has_cold_chain_storage=f.has_cold_chain_storage,
-    )
-
-
-def _route_info(r: TransportRoute | None) -> RouteInfo | None:
-    if r is None:
-        return None
-    return RouteInfo(
-        route_id=str(r.id),
-        transit_days=r.transit_days,
-        cold_chain_capable=r.cold_chain_capable,
-        status=RouteStatus(r.status),
-    )
-
-
-def _medicine_info(m: Medicine) -> MedicineInfo:
-    verified = all(v and v.strip() for v in (m.strength, m.dosage_form, m.route, m.base_unit))
-    return MedicineInfo(
-        medicine_id=str(m.id),
-        storage_requirement=StorageRequirement(m.storage_requirement),
-        presentation_verified=bool(verified),
-    )
-
-
-def _pair_data(pair: PairInputs | None) -> PairData:
-    if pair is None:
-        return PairData()
-    return PairData(
-        batches=pair.batches,
-        consumption=pair.consumption,
-        inbound=pair.inbound,
-        supplier_options=pair.supplier_options,
-    )
 
 
 def _meta(
@@ -118,36 +76,6 @@ def _meta(
     )
 
 
-def _candidate_out(c: DonorCandidate, facilities: dict[str, Facility]) -> DonorCandidateOut:
-    return DonorCandidateOut(
-        donor=facility_ref(facilities[c.donor.facility_id]),
-        status=c.status,
-        is_preventive=c.is_preventive,
-        transfer_quantity=c.transfer_quantity,
-        route_id=uuid.UUID(c.route.route_id) if c.route is not None else None,
-        estimated_transport_days=c.estimated_transport_days,
-        estimated_arrival_date=c.estimated_arrival_date,
-        batches=[
-            CandidateBatch(
-                batch_id=uuid.UUID(b.batch_id),
-                batch_number=b.batch_number,
-                expires_on=b.expires_on,
-                available_quantity=b.available_quantity,
-                absorbable_units=b.absorbable_units,
-                quantity=b.quantity,
-            )
-            for b in c.batches
-        ],
-        donor_usable_available_before=c.donor_usable_available_before,
-        donor_protected_quantity=c.donor_protected_quantity,
-        donor_surplus=c.donor_surplus,
-        donor_usable_available_after=c.donor_usable_available_after,
-        units_rescued_from_expiry=c.units_rescued_from_expiry,
-        reason_codes=[str(r) for r in c.reason_codes],
-        warnings=[WarningItem(code=w.code, message=w.message) for w in c.warnings],
-    )
-
-
 def _load_donor_universe(
     session: Session, as_of: date, recipient_id: uuid.UUID, medicine_id: uuid.UUID
 ) -> tuple[dict[str, Facility], PairData, list[DonorInput]]:
@@ -162,14 +90,14 @@ def _load_donor_universe(
     }
     donors = [  # R3: every other facility holding at least one batch, in any status
         DonorInput(
-            _facility_info(facilities[str(fid)]),
-            _route_info(routes.get(fid)),
-            _pair_data(pair),
+            facility_info(facilities[str(fid)]),
+            route_info(routes.get(fid)),
+            pair_data(pair),
         )
         for (fid, _), pair in inputs.items()
         if fid != recipient_id and pair.batches
     ]
-    return facilities, _pair_data(inputs.get((recipient_id, medicine_id))), donors
+    return facilities, pair_data(inputs.get((recipient_id, medicine_id))), donors
 
 
 def redistribution_options(
@@ -190,9 +118,9 @@ def redistribution_options(
     )
     result = find_redistribution_options(
         as_of=as_of,
-        recipient=_facility_info(recipient),
+        recipient=facility_info(recipient),
         recipient_data=recipient_data,
-        medicine=_medicine_info(medicine),
+        medicine=medicine_info(medicine),
         donors=donors,
         policy=policy,
         horizon_days=horizon_days,
@@ -218,7 +146,7 @@ def redistribution_options(
             recipient_gap=r.recipient_gap,
             horizon_days=r.horizon_days,
         ),
-        candidates=[_candidate_out(c, facilities) for c in result.candidates],
+        candidates=[candidate_out(c, facilities) for c in result.candidates],
     )
 
 
@@ -278,19 +206,19 @@ def recipient_options(
     }
     recipients = [  # R8: every other facility is evaluated, including those with no data
         RecipientInput(
-            _facility_info(f),
-            _route_info(routes.get(f.id)),
-            _pair_data(inputs.get((f.id, medicine.id))),
+            facility_info(f),
+            route_info(routes.get(f.id)),
+            pair_data(inputs.get((f.id, medicine.id))),
         )
         for f in facilities.values()
         if f.id != donor.id
     ]
     result = find_recipient_options(
         as_of=as_of,
-        donor=_facility_info(donor),
-        donor_data=_pair_data(inputs.get((donor.id, medicine.id))),
+        donor=facility_info(donor),
+        donor_data=pair_data(inputs.get((donor.id, medicine.id))),
         batch_id=str(batch.id),
-        medicine=_medicine_info(medicine),
+        medicine=medicine_info(medicine),
         recipients=recipients,
         policy=policy,
         horizon_days=horizon_days,
@@ -399,9 +327,9 @@ def strategy_comparison(
     suppliers = {str(s.id): (s.code, s.name) for s in session.scalars(select(Supplier))}
     result = compare_strategies(
         as_of=as_of,
-        recipient=_facility_info(recipient),
+        recipient=facility_info(recipient),
         recipient_data=recipient_data,
-        medicine=_medicine_info(medicine),
+        medicine=medicine_info(medicine),
         donors=donors,
         policy=policy,
         horizon_days=horizon_days,

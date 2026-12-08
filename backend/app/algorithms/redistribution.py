@@ -16,9 +16,7 @@ from decimal import Decimal
 
 from app.algorithms.demand import compute_demand_baseline
 from app.algorithms.enums import (
-    AlgorithmVersion,
     CandidateStatus,
-    DataQualityStatus,
     FacilityStatus,
     ReasonCode,
     RouteStatus,
@@ -33,18 +31,31 @@ from app.algorithms.inventory import (
     usable_lots,
 )
 from app.algorithms.projection import project_inventory
+from app.algorithms.redistribution_types import (
+    BatchAllocation,
+    DonorCandidate,
+    DonorInput,
+    FacilityInfo,
+    MedicineInfo,
+    PairData,
+    RecipientCandidate,
+    RecipientInput,
+    RecipientOptionsResult,
+    RecipientSummary,
+    RedistributionResult,
+)
+from app.algorithms.redistribution_types import (
+    RouteInfo as RouteInfo,
+)
 from app.algorithms.types import (
     Arrival,
     BatchState,
-    ConsumptionRecord,
     DemandBaseline,
     DomainWarning,
-    InboundEvent,
     Lot,
     Policy,
     ProjectionResult,
     QuantityBreakdown,
-    SupplierOption,
 )
 
 MIN_HORIZON_DAYS = 7
@@ -52,6 +63,27 @@ MAX_HORIZON_DAYS = 90
 
 _TOL = Decimal("1E-9")
 _ZERO = Decimal(0)
+
+__all__ = [
+    "MAX_HORIZON_DAYS",
+    "MIN_HORIZON_DAYS",
+    "BatchAllocation",
+    "DonorCandidate",
+    "DonorInput",
+    "FacilityInfo",
+    "MedicineInfo",
+    "PairData",
+    "RecipientCandidate",
+    "RecipientInput",
+    "RecipientOptionsResult",
+    "RecipientSummary",
+    "RedistributionResult",
+    "RouteInfo",
+    "ceil_units",
+    "find_recipient_options",
+    "find_redistribution_options",
+    "floor_units",
+]
 
 
 def ceil_units(value: Decimal) -> int:
@@ -62,137 +94,6 @@ def ceil_units(value: Decimal) -> int:
 def floor_units(value: Decimal) -> int:
     """C3 floor that ignores sub-1e-9 Decimal dust (9.99999999999 is 10)."""
     return math.floor(value.quantize(_TOL))
-
-
-# ---------------------------------------------------------------------------
-# Inputs
-# ---------------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class FacilityInfo:
-    facility_id: str
-    code: str
-    status: FacilityStatus
-    has_cold_chain_storage: bool
-
-
-@dataclass(frozen=True, slots=True)
-class RouteInfo:
-    route_id: str
-    transit_days: int
-    cold_chain_capable: bool
-    status: RouteStatus
-
-
-@dataclass(frozen=True, slots=True)
-class MedicineInfo:
-    medicine_id: str
-    storage_requirement: StorageRequirement
-    presentation_verified: bool = True  # M4
-
-
-@dataclass(frozen=True, slots=True)
-class PairData:
-    """All algorithm inputs of one (facility, medicine) pair."""
-
-    batches: tuple[BatchState, ...] = ()
-    consumption: tuple[ConsumptionRecord, ...] = ()
-    inbound: tuple[InboundEvent, ...] = ()
-    supplier_options: tuple[SupplierOption, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class DonorInput:
-    facility: FacilityInfo
-    route: RouteInfo | None  # donor -> recipient; None when no route row exists
-    data: PairData
-
-
-@dataclass(frozen=True, slots=True)
-class RecipientInput:
-    facility: FacilityInfo
-    route: RouteInfo | None  # donor -> this recipient
-    data: PairData
-
-
-# ---------------------------------------------------------------------------
-# Outputs
-# ---------------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class BatchAllocation:
-    batch_id: str
-    batch_number: str
-    expires_on: date
-    available_quantity: int
-    absorbable_units: int
-    quantity: int
-
-
-@dataclass(frozen=True, slots=True)
-class DonorCandidate:
-    donor: FacilityInfo
-    status: CandidateStatus
-    is_preventive: bool
-    transfer_quantity: int
-    route: RouteInfo | None
-    estimated_transport_days: int | None
-    estimated_arrival_date: date | None
-    batches: tuple[BatchAllocation, ...]
-    donor_usable_available_before: int
-    donor_protected_quantity: int | None
-    donor_surplus: int
-    donor_usable_available_after: int
-    units_rescued_from_expiry: int
-    reason_codes: tuple[ReasonCode, ...]
-    warnings: tuple[DomainWarning, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class RecipientSummary:
-    facility: FacilityInfo
-    usable_available_quantity: int
-    adjusted_adc: Decimal | None
-    projected_stockout_date: date | None
-    recipient_gap: int
-    horizon_days: int
-    data_quality_status: DataQualityStatus
-
-
-@dataclass(frozen=True, slots=True)
-class RedistributionResult:
-    as_of: date
-    recipient: RecipientSummary
-    candidates: tuple[DonorCandidate, ...]  # R7 order
-    reason_codes: tuple[ReasonCode, ...]
-    warnings: tuple[DomainWarning, ...]
-    algorithm_version: AlgorithmVersion = AlgorithmVersion.REDISTRIBUTION
-
-
-@dataclass(frozen=True, slots=True)
-class RecipientCandidate:
-    """R8 row: one possible recipient for one at-risk donor batch."""
-
-    recipient: FacilityInfo
-    status: CandidateStatus
-    is_preventive: bool
-    transfer_quantity: int
-    estimated_arrival_date: date | None
-    absorbable_units: int
-    recipient_gap: int
-    reason_codes: tuple[ReasonCode, ...]
-    warnings: tuple[DomainWarning, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class RecipientOptionsResult:
-    as_of: date
-    batch_id: str
-    candidates: tuple[RecipientCandidate, ...]
-    warnings: tuple[DomainWarning, ...]
-    algorithm_version: AlgorithmVersion = AlgorithmVersion.REDISTRIBUTION
 
 
 # ---------------------------------------------------------------------------
