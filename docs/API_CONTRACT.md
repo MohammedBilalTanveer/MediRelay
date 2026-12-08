@@ -313,9 +313,12 @@ type TransferSummary = { id: UUID; proposal_code: string; donor: FacilityRef; re
   created_source: CreatedSource; created_at: ISODateTime; reviewed_by_label: ActorLabel | null; reviewed_at: ISODateTime | null };
 type TransferDetail = TransferSummary & {
   items: { id: UUID; inventory_batch_id: UUID; batch_number: string; quantity: number; expiry_date_at_proposal: ISODate }[];
-  decision_summary: string; evidence: DonorCandidate; algorithm_version: string; notes: string | null;
+  decision_summary: string; evidence: DonorCandidate | SeededEvidence; algorithm_version: string; notes: string | null;
   reservations: Reservation[]; history: AuditLogEntry[];
   revalidation: { checked_at: ISODateTime; passed: boolean; reason_codes: string[] } | null };  // fresh for proposed/approved
+// D-059: seeded history records (created_source = "seed") were not produced by the redistribution
+// engine, so their evidence is only a labelled note, never candidate figures.
+type SeededEvidence = { seeded: true; note: string };
 ```
 `POST /api/v1/transfers/{id}/approve` `{ comment?: string }` · `/reject` `{ reason }` · `/cancel` `{ reason }` · `/dispatch-simulated` `{}` · `/receive-simulated` `{}` → `TransferDetail`. Errors per §1.1 and T1–T7.
 

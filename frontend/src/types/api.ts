@@ -601,10 +601,16 @@ export interface TransferRevalidation {
   reason_codes: string[];
 }
 
+/** D-059: evidence of seeded history transfers (not produced by the redistribution engine). */
+export interface SeededEvidence {
+  seeded: true;
+  note: string;
+}
+
 export interface TransferDetail extends TransferSummary {
   items: TransferItem[];
   decision_summary: string;
-  evidence: DonorCandidate;
+  evidence: DonorCandidate | SeededEvidence;
   algorithm_version: string;
   notes: string | null;
   reservations: Reservation[];

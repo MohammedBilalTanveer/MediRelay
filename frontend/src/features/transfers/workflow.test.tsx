@@ -279,6 +279,24 @@ describe('TransferDetailPage actions', () => {
     });
   }
 
+  it('shows the seeded-history note instead of candidate figures (D-059)', async () => {
+    stubFetch({
+      'GET /api/v1/meta': meta(true),
+      'GET /api/v1/transfers/t1': {
+        ...transfer('received_simulated'),
+        created_source: 'seed',
+        evidence: { seeded: true, note: 'Synthetic history record created by the demo seed.' },
+      },
+    });
+    renderRoutes([transferRoute], '/transfers/t1');
+    const evidence = await screen.findByRole('region', { name: 'Evidence' });
+    expect(within(evidence).getByText('Seeded demo history record')).toBeInTheDocument();
+    expect(
+      within(evidence).getByText('Synthetic history record created by the demo seed.'),
+    ).toBeInTheDocument();
+    expect(within(evidence).queryByText('Donor surplus')).not.toBeInTheDocument();
+  });
+
   it('disables actions with a visible reason in read-only mode', async () => {
     stubFetch({
       'GET /api/v1/meta': meta(false),
