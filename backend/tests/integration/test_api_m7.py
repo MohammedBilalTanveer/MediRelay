@@ -772,9 +772,9 @@ def test_demo_reset_restores_seed_and_audits(
     assert pair_totals(seeded, "NV-DH02", "AMX-500-CAP")[1] == 0
     summary = get(client, "/api/v1/dashboard/summary")
     counts = summary["kpis"]["stockout_risk_counts"]
-    assert counts["critical"] == 11
+    assert counts["critical"] == 15
     forecast = get(client, "/api/v1/forecasts/stockout?page_size=1")
-    assert forecast["total"] == 132
+    assert forecast["total"] == 271
     log = get(client, "/api/v1/audit-logs?action=DEMO_DATA_RESET")
     assert log["total"] == 1
     entry = log["items"][0]

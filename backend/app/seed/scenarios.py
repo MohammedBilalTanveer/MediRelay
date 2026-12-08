@@ -21,6 +21,15 @@ S9  CHC05 x ZNC: 3 observed days in 30; CHC04 x ENA: 90 observed zero days;
     RH01 x AML: 4 imputed days in the last 30.
 S10 CMS07 x ALU: 600 available, ADC 5, protected 105, surplus 495; two proposed transfers of
     400 (to CHC04 and CHC05) -> only one can be approved.
+
+Southmoor / Tidewater (SEED_DATA_SPEC §2a, D-060):
+S11 SM-CHC03 x AMX: 120 usable, ADC 40 -> stockout D+3. SM-RH01: 5000 usable, ADC 60,
+    protected 1260 -> eligible donor. SM-DH02: 900 usable, ADC 45, protected 945 -> blocked.
+S12 TW-CHC02 x PCM: 160 usable, ADC 80 -> stockout D+2. TW-CMS04: 3500 usable, ADC 30 ->
+    eligible donor; TW-DH01: 2600 usable, ADC 90 -> smaller surplus.
+S13 SM-DH02 x ORS: 180 usable, ADC 36 -> stockout D+5; SM-RH01 x ORS donor 3000, ADC 25.
+S14 TW-DH01 x OXY: 40 usable, ADC 8 -> stockout D+5. TW-CMS04 holds 300 OXY expiring D+35
+    (ADC 2) -> near-expiry stock a cold-chain donor can redistribute.
 """
 
 from __future__ import annotations
@@ -110,6 +119,20 @@ EXPLICIT_PAIRS: tuple[PairSpec, ...] = (
         (_b("Q", 200, 300, BatchStatus.QUARANTINED), _b("A", 1500, 400)),
     ),
     PairSpec("NV-CHC05", "MGS-500-INJ", 2, (_b("A", 60, 400),)),
+    # S11 Southmoor critical shortage with one eligible and one protected donor
+    PairSpec("SM-CHC03", "AMX-500-CAP", 40, (_b("A", 120, 210),)),
+    PairSpec("SM-RH01", "AMX-500-CAP", 60, (_b("A", 2000, 180), _b("B", 3000, 420))),
+    PairSpec("SM-DH02", "AMX-500-CAP", 45, (_b("A", 900, 260),)),
+    # S12 Tidewater critical shortage with two donors
+    PairSpec("TW-CHC02", "PCM-500-TAB", 80, (_b("A", 160, 240),)),
+    PairSpec("TW-CMS04", "PCM-500-TAB", 30, (_b("A", 3500, 330),)),
+    PairSpec("TW-DH01", "PCM-500-TAB", 90, (_b("A", 2600, 300),)),
+    # S13 Southmoor high-risk ORS shortage
+    PairSpec("SM-DH02", "ORS-SACH", 36, (_b("A", 180, 220),)),
+    PairSpec("SM-RH01", "ORS-SACH", 25, (_b("A", 3000, 310),)),
+    # S14 Tidewater cold-chain shortage; donor holds near-expiry stock
+    PairSpec("TW-DH01", "OXY-10-INJ", 8, (_b("A", 40, 280),)),
+    PairSpec("TW-CMS04", "OXY-10-INJ", 2, (_b("A", 300, 35), _b("B", 200, 380))),
 )
 
 # S9: (days before D -> observed quantity); other days in the last 14 are explicit `missing`.
@@ -131,6 +154,8 @@ DEMAND_ANOMALIES: tuple[tuple[str, str, int, int], ...] = (
     ("NV-DH03", "AMX-500-CAP", 9, 23),
     ("NV-DH02", "IBU-400-TAB", 15, 26),
     ("NV-CMS07", "FEF-TAB", 20, 10),
+    ("SM-RH01", "PCM-500-TAB", 14, 22),
+    ("TW-CMS04", "IBU-400-TAB", 11, 25),
 )
 EXPLICIT_ONLY_MEDICINES = ("INS-HUM-100", "CRO-1G-INJ")  # S6/S7 need controlled holders
 

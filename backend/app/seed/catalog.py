@@ -1,4 +1,4 @@
-"""Synthetic reference catalogue for the fictional Northvale region (docs/SEED_DATA_SPEC.md §2).
+"""Synthetic reference catalogue for three fictional regions (docs/SEED_DATA_SPEC.md §2, §2a).
 
 Every name, code, coordinate and distance here is fictional. Coordinates are schematic points
 (deliberately offshore) and `distance_km` is a synthetic figure, not a measured road distance.
@@ -11,6 +11,9 @@ from dataclasses import dataclass
 from app.algorithms.enums import FacilityStatus, FacilityType, StorageRequirement
 
 REGION = "Northvale (synthetic)"
+REGION_SOUTHMOOR = "Southmoor (synthetic)"
+REGION_TIDEWATER = "Tidewater (synthetic)"
+REGIONS = (REGION, REGION_SOUTHMOOR, REGION_TIDEWATER)
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,6 +27,7 @@ class FacilitySeed:
     latitude: str
     longitude: str
     demand_scale: float  # multiplier applied to medicine base demand for generic pairs
+    region: str = REGION
 
 
 FACILITIES: tuple[FacilitySeed, ...] = (
@@ -54,6 +58,40 @@ FACILITIES: tuple[FacilitySeed, ...] = (
     FacilitySeed(
         "NV-CMS07", "Northvale Central Medical Store", FacilityType.CENTRAL_STORE,
         FacilityStatus.ACTIVE, True, 1, "0.420000", "3.260000", 1.5,
+    ),
+    # Southmoor and Tidewater (D-060). Codes sort after "NV-" so every Northvale generic pair
+    # keeps its original position in the deterministic random sequences.
+    FacilitySeed(
+        "SM-RH01", "Southmoor General Hospital", FacilityType.REGIONAL_HOSPITAL,
+        FacilityStatus.ACTIVE, True, 1, "-0.200000", "3.200000", 2.5, REGION_SOUTHMOOR,
+    ),
+    FacilitySeed(
+        "SM-DH02", "Harrowgate District Hospital", FacilityType.DISTRICT_HOSPITAL,
+        FacilityStatus.ACTIVE, True, 2, "-0.050000", "3.420000", 1.8, REGION_SOUTHMOOR,
+    ),
+    FacilitySeed(
+        "SM-CHC03", "Millbrook Community Health Centre", FacilityType.COMMUNITY_HEALTH_CENTRE,
+        FacilityStatus.ACTIVE, True, 3, "-0.320000", "3.380000", 1.0, REGION_SOUTHMOOR,
+    ),
+    FacilitySeed(
+        "SM-PHC04", "Fernhill Primary Clinic", FacilityType.PRIMARY_CLINIC,
+        FacilityStatus.ACTIVE, False, 3, "-0.300000", "3.050000", 0.5, REGION_SOUTHMOOR,
+    ),
+    FacilitySeed(
+        "TW-CHC02", "Saltmarsh Community Health Centre", FacilityType.COMMUNITY_HEALTH_CENTRE,
+        FacilityStatus.ACTIVE, True, 3, "0.120000", "4.150000", 1.0, REGION_TIDEWATER,
+    ),
+    FacilitySeed(
+        "TW-CHC03", "Gullhaven Community Health Centre", FacilityType.COMMUNITY_HEALTH_CENTRE,
+        FacilityStatus.ACTIVE, False, 3, "0.550000", "4.250000", 0.8, REGION_TIDEWATER,
+    ),
+    FacilitySeed(
+        "TW-CMS04", "Tidewater Medical Store", FacilityType.CENTRAL_STORE,
+        FacilityStatus.ACTIVE, True, 1, "0.300000", "4.050000", 1.5, REGION_TIDEWATER,
+    ),
+    FacilitySeed(
+        "TW-DH01", "Kingsport District Hospital", FacilityType.DISTRICT_HOSPITAL,
+        FacilityStatus.ACTIVE, True, 2, "0.450000", "3.950000", 2.0, REGION_TIDEWATER,
     ),
 )  # fmt: skip
 
@@ -163,13 +201,25 @@ DISTANCES_KM: dict[frozenset[str], int] = {
         (("NV-CHC04", "NV-PHC06"), 80), (("NV-CHC04", "NV-CMS07"), 28),
         (("NV-CHC05", "NV-PHC06"), 45), (("NV-CHC05", "NV-CMS07"), 70),
         (("NV-PHC06", "NV-CMS07"), 75),
+        # Southmoor (complete within the region)
+        (("SM-RH01", "SM-DH02"), 30), (("SM-RH01", "SM-CHC03"), 25),
+        (("SM-RH01", "SM-PHC04"), 20), (("SM-DH02", "SM-CHC03"), 28),
+        (("SM-DH02", "SM-PHC04"), 45), (("SM-CHC03", "SM-PHC04"), 38),
+        # Tidewater (complete within the region)
+        (("TW-CMS04", "TW-DH01"), 22), (("TW-CMS04", "TW-CHC02"), 30),
+        (("TW-CMS04", "TW-CHC03"), 40), (("TW-DH01", "TW-CHC02"), 50),
+        (("TW-DH01", "TW-CHC03"), 18), (("TW-CHC02", "TW-CHC03"), 60),
+        # Inter-region trunk links between hubs only
+        (("NV-CMS07", "SM-RH01"), 95), (("NV-CMS07", "TW-CMS04"), 110),
+        (("NV-DH02", "TW-DH01"), 85),
     )
 }  # fmt: skip
+# Only listed pairs have routes (both directions). Northvale is fully connected (42 routes).
 
 # Directed routes marked unavailable (SEED_DATA_SPEC §2; DECISIONS D-035).
 UNAVAILABLE_ROUTES: frozenset[tuple[str, str]] = frozenset({("NV-DH02", "NV-CHC05")})
 # Routes touching a facility without cold-chain handling are not cold-chain capable.
-NON_COLD_CHAIN_FACILITIES: frozenset[str] = frozenset({"NV-CHC05"})
+NON_COLD_CHAIN_FACILITIES: frozenset[str] = frozenset({"NV-CHC05", "SM-PHC04", "TW-CHC03"})
 
 
 def transit_days_for(distance_km: int) -> int:

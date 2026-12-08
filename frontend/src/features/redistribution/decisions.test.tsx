@@ -130,6 +130,45 @@ describe('RedistributionPage', () => {
     expect(screen.getByText('No recipient selected.')).toBeInTheDocument();
   });
 
+  it('lists critical shortages and loads donors for the chosen one', async () => {
+    const fetchMock = stubApi({
+      '/api/v1/facilities': FACILITIES,
+      '/api/v1/medicines': MEDICINES,
+      '/api/v1/forecasts/stockout': {
+        items: [
+          {
+            facility: RECIPIENT,
+            medicine: MEDICINE,
+            usable_available_quantity: 120,
+            adjusted_adc: 40,
+            days_of_cover: 3,
+            projected_stockout_date: '2026-12-10',
+            days_until_stockout: 3,
+            lead_time_days: 14,
+            lead_time_known: true,
+            risk_level: 'critical',
+            data_quality_status: 'sufficient',
+            reason_codes: [],
+          },
+        ],
+        total: 1,
+        page: 1,
+        page_size: 12,
+      },
+    });
+    renderAt(<RedistributionPage />, '/redistribution');
+    const table = await screen.findByRole('table', { name: 'Critical facility–medicine pairs' });
+    await userEvent.click(within(table).getByRole('button', { name: /^Find donors/ }));
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some((call) => String(call[0]).includes('/redistribution/options')),
+      ).toBe(true),
+    );
+    expect(
+      String(fetchMock.mock.calls.find((c) => String(c[0]).includes('/forecasts/stockout'))?.[0]),
+    ).toContain('risk_level=critical');
+  });
+
   it('renders candidates in API order with feasible, rejected and late labels', async () => {
     const fetchMock = stubApi({
       '/api/v1/facilities': FACILITIES,

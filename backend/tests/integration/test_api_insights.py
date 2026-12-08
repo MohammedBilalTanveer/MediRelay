@@ -78,7 +78,7 @@ def test_anomalies_filter_and_paging(client: TestClient) -> None:
 
 def test_seeded_anomalies_do_not_change_pinned_risk(client: TestClient) -> None:
     body = client.get("/api/v1/dashboard/summary").json()
-    assert body["kpis"]["stockout_risk_counts"]["critical"] == 11
+    assert body["kpis"]["stockout_risk_counts"]["critical"] == 15
 
 
 def test_backtest_report(client: TestClient) -> None:
@@ -94,7 +94,7 @@ def test_backtest_report(client: TestClient) -> None:
         assert method["evaluated_points"] > 0
         assert method["mae"] is not None and method["mae"] >= 0
         assert method["wape"] is not None and 0 <= method["wape"] < 100
-    assert body["total"] + body["excluded_pairs"] == 132
+    assert body["total"] + body["excluded_pairs"] == 271
     assert body["excluded_pairs"] >= 1  # the sparse-history pair (BT4)
     codes = {w["code"] for w in body["meta"]["warnings"]}
     assert "BACKTEST_INSUFFICIENT_HISTORY" in codes
@@ -110,9 +110,9 @@ def test_equity_report(client: TestClient) -> None:
     assert body["meta"]["algorithm_version"] == "equity-diagnostic-1.0.0"
     assert body["lookback_days"] == 30
     rows = body["facilities"]
-    assert len(rows) == 7
+    assert len(rows) == 15
     assert [r["facility"]["code"] for r in rows] == sorted(r["facility"]["code"] for r in rows)
-    assert sum(r["critical_pairs"] for r in rows) == 11
+    assert sum(r["critical_pairs"] for r in rows) == 15
     share = sum(r["share_of_network_critical_high_pct"] for r in rows)
     assert abs(share - 100) < 0.5
     for row in rows:

@@ -19,6 +19,8 @@ import { reasonText } from '../../components/common/reasonCodes';
 import { ActionButton } from '../../components/common/workflowUi';
 import { useDemoActions } from '../../lib/workflow';
 import { useRedistributionOptions } from '../../lib/api/decisions';
+import { useStockoutRisks } from '../../lib/api/analytics';
+import { RiskBadge } from '../../components/common/RiskBadge';
 import { useFacilities, useMedicines } from '../../lib/api/inventory';
 import { useCreateTransfer } from '../../lib/api/workflow';
 import { formatDate, formatQuantity } from '../../lib/format';
@@ -247,6 +249,77 @@ function CandidateCard({
   );
 }
 
+/** Shown before a recipient is chosen: critical pairs the API ranks first, one click to load. */
+function CriticalShortcuts({
+  onPick,
+}: {
+  onPick: (facilityId: string, medicineId: string) => void;
+}) {
+  const risks = useStockoutRisks({ risk_level: 'critical', page_size: 12 });
+  if (risks.isPending) return <LoadingState label="Loading critical shortages…" variant="panel" />;
+  if (risks.isError || risks.data.items.length === 0) return null;
+  return (
+    <section aria-labelledby="critical-shortcuts" className="border-t border-line">
+      <h2 id="critical-shortcuts" className="px-4 pt-4 text-[0.9375rem] font-semibold text-ink">
+        Critical shortages needing a donor
+      </h2>
+      <p className="px-4 pt-0.5 text-[0.8125rem] text-ink-muted">
+        Ranked by the stockout forecast. Choose one to load its donor options.
+      </p>
+      <div className="p-4 pt-3">
+        <DataTable caption="Critical facility–medicine pairs">
+          <thead>
+            <tr>
+              <th scope="col" className={thClass}>
+                Facility
+              </th>
+              <th scope="col" className={thClass}>
+                Medicine
+              </th>
+              <th scope="col" className={thNumClass}>
+                Usable stock
+              </th>
+              <th scope="col" className={thNumClass}>
+                Days to stockout
+              </th>
+              <th scope="col" className={thClass}>
+                Risk
+              </th>
+              <th scope="col" className={thClass}>
+                <span className="sr-only">Action</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {risks.data.items.map((row) => (
+              <tr key={`${row.facility.id}:${row.medicine.id}`}>
+                <td className={tdClass}>{row.facility.name}</td>
+                <td className={tdClass}>{row.medicine.name}</td>
+                <td className={tdNumClass}>
+                  {formatQuantity(row.usable_available_quantity)} {row.medicine.base_unit}
+                </td>
+                <td className={tdNumClass}>{row.days_until_stockout ?? '—'}</td>
+                <td className={tdClass}>
+                  <RiskBadge level={row.risk_level} />
+                </td>
+                <td className={`${tdClass} text-right`}>
+                  <ActionButton onClick={() => onPick(row.facility.id, row.medicine.id)}>
+                    Find donors
+                    <span className="sr-only">
+                      {' '}
+                      for {row.medicine.name} at {row.facility.name}
+                    </span>
+                  </ActionButton>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      </div>
+    </section>
+  );
+}
+
 export function RedistributionPage() {
   const [params, setParams] = useSearchParams();
   const facilityId = params.get('facility_id') ?? '';
@@ -274,10 +347,15 @@ export function RedistributionPage() {
   let body: ReactNode;
   if (!facilityId || !medicineId) {
     body = (
-      <EmptyState
-        title="No recipient selected."
-        hint="Choose a recipient facility and a medicine to see donor options."
-      />
+      <>
+        <EmptyState
+          title="No recipient selected."
+          hint="Choose a recipient facility and a medicine, or pick a critical shortage below."
+        />
+        <CriticalShortcuts
+          onPick={(facility, medicine) => update({ facility_id: facility, medicine_id: medicine })}
+        />
+      </>
     );
   } else if (query.isPending) {
     body = <LoadingState label="Loading redistribution options…" variant="panel" />;

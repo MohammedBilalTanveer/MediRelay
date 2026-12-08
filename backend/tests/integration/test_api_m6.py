@@ -129,7 +129,7 @@ def test_critical_pair_options_s1(
     order = [c["donor"]["code"] for c in body["candidates"]]
     # R7: preventive feasible first (qty desc, arrival asc, donor code), then the late ones,
     # then rejected.
-    assert order == [
+    assert order[:6] == [
         "NV-CMS07",
         "NV-DH02",
         "NV-RH01",
@@ -138,6 +138,9 @@ def test_critical_pair_options_s1(
         "NV-PHC06",
     ]
     donors = by_donor(body)
+    # Other regions have no direct route to NV-CHC04 (D-060): listed last, always rejected.
+    assert all(code[:3] in ("SM-", "TW-") for code in order[6:])
+    assert all(donors[code]["status"] == "rejected" for code in order[6:])
     dh02 = donors["NV-DH02"]
     assert dh02["status"] == "feasible" and dh02["is_preventive"] is True
     assert dh02["transfer_quantity"] == 1650
@@ -501,7 +504,7 @@ def test_procurement_list_filters_paging_order_and_meta(
     everything = client.get("/api/v1/procurement/recommendations?page_size=100")
     assert everything.status_code == 200
     body = everything.json()
-    assert body["total"] == 132 and body["page"] == 1 and body["page_size"] == 100
+    assert body["total"] == 271 and body["page"] == 1 and body["page_size"] == 100
     meta = body["meta"]
     assert meta["algorithm_version"] == "procurement-1.0.0" and meta["as_of"] == "2026-12-07"
     assert meta["policy"]["review_period_days"] == 7 and meta["limitations"]
@@ -514,7 +517,7 @@ def test_procurement_list_filters_paging_order_and_meta(
         ).json()["total"]
         for status in rank
     }
-    assert totals == {"order_recommended": 15, "not_computable": 1, "no_order_needed": 116}
+    assert totals == {"order_recommended": 20, "not_computable": 1, "no_order_needed": 250}
     for r in body["items"]:
         if r["recommendation_status"] == "order_recommended":
             assert (
@@ -526,7 +529,7 @@ def test_procurement_list_filters_paging_order_and_meta(
     orders = client.get(
         "/api/v1/procurement/recommendations?recommendation_status=order_recommended&page_size=5&page=2"
     ).json()
-    assert orders["total"] == 15 and len(orders["items"]) == 5 and orders["page"] == 2
+    assert orders["total"] == 20 and len(orders["items"]) == 5 and orders["page"] == 2
     per_facility = client.get(
         f"/api/v1/procurement/recommendations?facility_id={fid['NV-CHC04']}&page_size=100"
     ).json()

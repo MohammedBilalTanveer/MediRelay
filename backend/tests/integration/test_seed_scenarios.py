@@ -87,10 +87,10 @@ def _scalar(db: Database, sql: str) -> object:
 
 
 def test_reference_counts(seeded_db: Database) -> None:
-    assert _scalar(seeded_db, "SELECT count(*) FROM facilities") == 7
+    assert _scalar(seeded_db, "SELECT count(*) FROM facilities") == 15
     assert _scalar(seeded_db, "SELECT count(*) FROM medicines") == 20
     assert _scalar(seeded_db, "SELECT count(*) FROM suppliers") == 4
-    assert _scalar(seeded_db, "SELECT count(*) FROM transport_routes") == 42
+    assert _scalar(seeded_db, "SELECT count(*) FROM transport_routes") == 72
     assert _scalar(seeded_db, "SELECT count(*) FROM transfer_proposals") == 7
     assert _scalar(seeded_db, "SELECT count(*) FROM incoming_shipments") == 8
 
@@ -131,7 +131,7 @@ def test_seed_is_idempotent_and_deterministic(seeded_db: Database) -> None:
     with seeded_db.session() as session:
         summary = load_seed(session, D)
     assert _scalar(seeded_db, FINGERPRINT_SQL) == before
-    assert summary.counts["facilities"] == 7
+    assert summary.counts["facilities"] == 15
     assert summary.counts["audit_logs"] == _scalar(seeded_db, "SELECT count(*) FROM audit_logs")
 
 
@@ -325,11 +325,16 @@ def test_seeded_risk_distribution(forecasts: dict[tuple[str, str], StockoutForec
         ("NV-DH03", "INS-HUM-100"),
         ("NV-DH03", "MET-500-TAB"),
         ("NV-RH01", "CRO-1G-INJ"),
+        # Southmoor / Tidewater (D-060)
+        ("SM-CHC03", "AMX-500-CAP"),
+        ("SM-DH02", "ORS-SACH"),
+        ("TW-CHC02", "PCM-500-TAB"),
+        ("TW-DH01", "OXY-10-INJ"),
     }
     assert by_level[StockoutRiskLevel.UNKNOWN] == {("NV-CHC05", "ZNC-20-DTB")}
-    assert len(by_level[StockoutRiskLevel.HIGH]) == 3
-    assert len(by_level[StockoutRiskLevel.MEDIUM]) == 4
-    assert len(forecasts) == 132
+    assert len(by_level[StockoutRiskLevel.HIGH]) == 4  # + SM-DH02 x AMX (D-060)
+    assert len(by_level[StockoutRiskLevel.MEDIUM]) == 5  # + TW-DH01 x PCM (D-060)
+    assert len(forecasts) == 271
 
 
 def test_inbound_classification_on_seeded_data(

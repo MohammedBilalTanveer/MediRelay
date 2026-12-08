@@ -61,9 +61,9 @@ def test_facility_list_with_risk_counts(client: TestClient) -> None:
     first = body["items"][0]
     assert first["location_is_synthetic"] is True
     total_pairs = sum(sum(f["risk_counts"].values()) for f in body["items"] if f["risk_counts"])
-    assert total_pairs == 132  # pinned in test_seed_scenarios
+    assert total_pairs == 271  # pinned in test_seed_scenarios
     criticals = sum(f["risk_counts"]["critical"] for f in body["items"] if f["risk_counts"])
-    assert criticals == 11
+    assert criticals == 15
 
 
 def test_facility_list_pagination_and_validation(client: TestClient) -> None:
@@ -176,7 +176,7 @@ def test_auth_endpoints_do_not_exist(client: TestClient) -> None:
 
 def test_stockout_list_is_s6_ordered_and_pinned(client: TestClient) -> None:
     body = client.get("/api/v1/forecasts/stockout?page_size=100").json()
-    assert body["total"] == 132
+    assert body["total"] == 271
     assert body["meta"]["algorithm_version"] == "forecast-baseline-1.0.0"
     rows = body["items"]
     assert [r["risk_level"] for r in rows[:11]] == ["critical"] * 11
@@ -184,7 +184,7 @@ def test_stockout_list_is_s6_ordered_and_pinned(client: TestClient) -> None:
     assert (first["facility"]["code"], first["medicine"]["code"]) == ("NV-CHC04", "INS-HUM-100")
     assert first["days_until_stockout"] == 0
     critical = client.get("/api/v1/forecasts/stockout?risk_level=critical").json()
-    assert critical["total"] == 11
+    assert critical["total"] == 15
     assert client.get("/api/v1/forecasts/stockout?horizon_days=3").status_code == 422
 
 
@@ -234,10 +234,10 @@ def test_expiry_risks_ordered_and_filtered(client: TestClient) -> None:
 def test_dashboard_summary_counts_without_summing_units(client: TestClient) -> None:
     body = client.get("/api/v1/dashboard/summary").json()
     kpis = body["kpis"]
-    assert kpis["stockout_risk_counts"]["critical"] == 11
-    assert sum(kpis["stockout_risk_counts"].values()) == 132
+    assert kpis["stockout_risk_counts"]["critical"] == 15
+    assert sum(kpis["stockout_risk_counts"].values()) == 271
     assert kpis["facilities_monitored"] == len(body["facility_health"])
-    assert sum(h["risk_counts"]["critical"] for h in body["facility_health"]) == 11
+    assert sum(h["risk_counts"]["critical"] for h in body["facility_health"]) == 15
     critical = body["critical_items"]
     assert len(critical) == 10
     assert (critical[0]["facility"]["code"], critical[0]["medicine"]["code"]) == (

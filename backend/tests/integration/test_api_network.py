@@ -51,14 +51,14 @@ def test_network_overview_shape_and_counts(client: TestClient) -> None:
     assert body["coordinate_system"] == "schematic_normalised"
     assert body["location_is_synthetic"] is True
     nodes = body["nodes"]
-    assert len(nodes) == 7
+    assert len(nodes) == 15
     for node in nodes:
         assert 0 <= node["layout"]["x"] <= 1 and 0 <= node["layout"]["y"] <= 1
         assert node["surplus_medicine_count"] >= 0
     # Same engine as the dashboard: network-wide critical count is the pinned 11.
-    assert sum(n["risk_counts"]["critical"] for n in nodes) == 11
-    assert sum(sum(n["risk_counts"].values()) for n in nodes) == 132
-    assert len(body["edges"]) == 42
+    assert sum(n["risk_counts"]["critical"] for n in nodes) == 15
+    assert sum(sum(n["risk_counts"].values()) for n in nodes) == 271
+    assert len(body["edges"]) == 72
     assert all(e["is_synthetic"] for e in body["edges"])
     unavailable = [e for e in body["edges"] if e["status"] == "unavailable"]
     assert len(unavailable) >= 1

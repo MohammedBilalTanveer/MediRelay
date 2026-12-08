@@ -75,15 +75,16 @@ def test_every_explicit_pair_and_batch_is_seeded() -> None:
 def test_routes_are_complete_and_flag_cold_chain_and_availability() -> None:
     plan = build_seed_plan(D)
     routes = plan.rows["transport_routes"]
-    assert len(routes) == 42
+    assert len(routes) == 72  # Northvale complete (42) + 2 regions x 12 + 3 trunk links x 2
+    no_cold = {plan.facility_ids[c] for c in ("NV-CHC05", "SM-PHC04", "TW-CHC03")}
     chc05 = plan.facility_ids["NV-CHC05"]
     unavailable = [r for r in routes if r["status"] == "unavailable"]
     assert [(r["from_facility_id"], r["to_facility_id"]) for r in unavailable] == [
         (plan.facility_ids["NV-DH02"], chc05)
     ]
     for route in routes:
-        touches_chc05 = chc05 in (route["from_facility_id"], route["to_facility_id"])
-        assert route["cold_chain_capable"] is (not touches_chc05)
+        touches = bool(no_cold & {route["from_facility_id"], route["to_facility_id"]})
+        assert route["cold_chain_capable"] is (not touches)
         assert 1 <= route["transit_days"] <= 3
 
 

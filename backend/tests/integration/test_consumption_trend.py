@@ -115,6 +115,7 @@ def test_facility_and_region_scope(
     everything = _trend(client, mid, window_days=7)
     single = _trend(client, mid, window_days=7, facility_id=str(fid["NV-RH01"]))
     assert single["facilities_in_scope"] == 1
+    assert everything["facilities_in_scope"] > 7  # all three regions
     for p in single["points"]:
         assert p["facilities_reported"] + p["facilities_missing"] == 1
     with seeded.session() as session:
@@ -124,7 +125,7 @@ def test_facility_and_region_scope(
     assert elsewhere["facilities_in_scope"] == 1
     assert [p["quantity"] for p in elsewhere["points"]] == [p["quantity"] for p in single["points"]]
     rest = _trend(client, mid, window_days=7, region="Northvale (synthetic)")
-    assert rest["facilities_in_scope"] == everything["facilities_in_scope"] - 1
+    assert rest["facilities_in_scope"] == 6  # 7 Northvale facilities minus the moved one
     nothing = _trend(client, mid, window_days=7, region="Nowhere")
     assert nothing["facilities_in_scope"] == 0
     assert all(p["quantity"] is None and p["facilities_missing"] == 0 for p in nothing["points"])

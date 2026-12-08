@@ -119,7 +119,7 @@ class _Builder:
                     "code": f.code,
                     "name": f.name,
                     "facility_type": f.facility_type.value,
-                    "region": catalog.REGION,
+                    "region": f.region,
                     "latitude": Decimal(f.latitude),
                     "longitude": Decimal(f.longitude),
                     "priority_tier": f.priority_tier,
@@ -159,9 +159,9 @@ class _Builder:
         codes = sorted(self.facilities)
         for origin in codes:
             for destination in codes:
-                if origin == destination:
+                km = catalog.DISTANCES_KM.get(frozenset((origin, destination)))
+                if origin == destination or km is None:
                     continue
-                km = catalog.DISTANCES_KM[frozenset((origin, destination))]
                 cold = not ({origin, destination} & catalog.NON_COLD_CHAIN_FACILITIES)
                 unavailable = (origin, destination) in catalog.UNAVAILABLE_ROUTES
                 self.rows["transport_routes"].append(
