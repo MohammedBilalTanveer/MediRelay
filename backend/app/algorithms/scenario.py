@@ -26,9 +26,9 @@ from app.algorithms.enums import (
     ScenarioEventType,
     StockoutRiskLevel,
 )
-from app.algorithms.expiry import assess_expiry
+from app.algorithms.expiry import assess_expiry_from_demand
 from app.algorithms.forecasting import forecast_stockout
-from app.algorithms.procurement import recommend_procurement
+from app.algorithms.procurement import recommend_procurement_from_forecast
 from app.algorithms.redistribution import (
     DonorInput,
     FacilityInfo,
@@ -216,6 +216,20 @@ def apply_events(snapshot: NetworkSnapshot, events: Sequence[ScenarioEvent]) -> 
     facilities = {f.facility_id: f for f in snapshot.facilities}
     routes = list(snapshot.routes)
     pairs = {(p.facility_id, p.medicine_id): p.data for p in snapshot.pairs}
+    inbound_pairs: dict[str, set[tuple[str, str]]] = {}
+    batch_pairs: dict[str, set[tuple[str, str]]] = {}
+    for pair_key, data in pairs.items():
+        for inbound_event in data.inbound:
+            inbound_pairs.setdefault(inbound_event.source_id, set()).add(pair_key)
+        for batch in data.batches:
+            batch_pairs.setdefault(batch.batch_id, set()).add(pair_key)
+    route_indexes = {
+        snapshot_route.route.route_id: index for index, snapshot_route in enumerate(snapshot.routes)
+    }
+    route_indexes_by_facility: dict[str, set[int]] = {}
+    for index, snapshot_route in enumerate(snapshot.routes):
+        route_indexes_by_facility.setdefault(snapshot_route.from_facility_id, set()).add(index)
+        route_indexes_by_facility.setdefault(snapshot_route.to_facility_id, set()).add(index)
 
     for e in events:
         if isinstance(e, DemandSurge):
@@ -223,46 +237,45 @@ def apply_events(snapshot: NetworkSnapshot, events: Sequence[ScenarioEvent]) -> 
             data = pairs[key]
             pairs[key] = replace(data, consumption=_surge(data.consumption, e.multiplier))
         elif isinstance(e, SupplierDelay):
-            for key, data in pairs.items():
-                if any(ev.source_id == e.shipment_id for ev in data.inbound):
-                    pairs[key] = replace(
-                        data,
-                        inbound=tuple(
-                            replace(
-                                ev,
-                                expected_arrival_date=ev.expected_arrival_date.fromordinal(
-                                    ev.expected_arrival_date.toordinal() + e.delay_days
-                                ),
-                            )
-                            if ev.source_id == e.shipment_id
-                            else ev
-                            for ev in data.inbound
-                        ),
-                    )
+            for key in inbound_pairs.get(e.shipment_id, ()):
+                data = pairs[key]
+                pairs[key] = replace(
+                    data,
+                    inbound=tuple(
+                        replace(
+                            ev,
+                            expected_arrival_date=ev.expected_arrival_date.fromordinal(
+                                ev.expected_arrival_date.toordinal() + e.delay_days
+                            ),
+                        )
+                        if ev.source_id == e.shipment_id
+                        else ev
+                        for ev in data.inbound
+                    ),
+                )
         elif isinstance(e, FacilityOutage):
             facilities[e.facility_id] = replace(
                 facilities[e.facility_id], status=FacilityStatus.TEMPORARILY_CLOSED
             )
-            routes = [
-                replace(r, route=replace(r.route, status=RouteStatus.UNAVAILABLE))
-                if e.facility_id in (r.from_facility_id, r.to_facility_id)
-                else r
-                for r in routes
-            ]
+            for route_index in route_indexes_by_facility.get(e.facility_id, ()):
+                snapshot_route = routes[route_index]
+                routes[route_index] = replace(
+                    snapshot_route,
+                    route=replace(snapshot_route.route, status=RouteStatus.UNAVAILABLE),
+                )
         elif isinstance(e, BatchRecall):
-            for key, data in pairs.items():
-                if any(b.batch_id == e.batch_id for b in data.batches):
-                    pairs[key] = replace(
-                        data,
-                        batches=tuple(
-                            replace(b, status=BatchStatus.RECALLED)
-                            if b.batch_id == e.batch_id
-                            else b
-                            for b in data.batches
-                        ),
-                    )
+            for key in batch_pairs.get(e.batch_id, ()):
+                data = pairs[key]
+                pairs[key] = replace(
+                    data,
+                    batches=tuple(
+                        replace(b, status=BatchStatus.RECALLED) if b.batch_id == e.batch_id else b
+                        for b in data.batches
+                    ),
+                )
         else:  # RouteDisruption
-            routes = [_disrupt(r, e) if r.route.route_id == e.route_id else r for r in routes]
+            route_index = route_indexes[e.route_id]
+            routes[route_index] = _disrupt(routes[route_index], e)
 
     return NetworkSnapshot(
         as_of=snapshot.as_of,
@@ -408,16 +421,16 @@ class Evaluation:
 
 
 def _donor_inputs(
-    snapshot: NetworkSnapshot,
     facilities: Mapping[str, FacilityInfo],
     routes: Mapping[tuple[str, str], RouteInfo],
+    pairs_by_medicine: Mapping[str, tuple[SnapshotPair, ...]],
     recipient_id: str,
     medicine_id: str,
 ) -> list[DonorInput]:
     return [
         DonorInput(facilities[p.facility_id], routes.get((p.facility_id, recipient_id)), p.data)
-        for p in snapshot.pairs
-        if p.medicine_id == medicine_id and p.facility_id != recipient_id and p.data.batches
+        for p in pairs_by_medicine.get(medicine_id, ())
+        if p.facility_id != recipient_id and p.data.batches
     ]
 
 
@@ -427,6 +440,12 @@ def evaluate_snapshot(snapshot: NetworkSnapshot, policy: Policy, horizon_days: i
     facilities = {f.facility_id: f for f in snapshot.facilities}
     medicines = {m.medicine_id: m for m in snapshot.medicines}
     routes = {(r.from_facility_id, r.to_facility_id): r.route for r in snapshot.routes}
+    pairs_by_medicine_lists: dict[str, list[SnapshotPair]] = {}
+    for pair in snapshot.pairs:
+        pairs_by_medicine_lists.setdefault(pair.medicine_id, []).append(pair)
+    pairs_by_medicine = {
+        medicine_id: tuple(pairs) for medicine_id, pairs in pairs_by_medicine_lists.items()
+    }
     outcomes: list[PairOutcome] = []
     warnings: list[DomainWarning] = []
     as_of = snapshot.as_of
@@ -441,20 +460,20 @@ def evaluate_snapshot(snapshot: NetworkSnapshot, policy: Policy, horizon_days: i
             policy=policy,
             horizon_days=horizon_days,
         )
-        expiry = assess_expiry(
+        expiry = assess_expiry_from_demand(
             as_of=as_of,
             batches=d.batches,
-            consumption=d.consumption,
             inbound=d.inbound,
             policy=policy,
+            demand=forecast.demand,
         )
-        proc = recommend_procurement(
+        proc = recommend_procurement_from_forecast(
             as_of=as_of,
             batches=d.batches,
-            consumption=d.consumption,
             inbound=d.inbound,
             supplier_options=d.supplier_options,
             policy=policy,
+            forecast=forecast,
         )
         warnings.extend(forecast.warnings)
         proc_units = (
@@ -465,7 +484,15 @@ def evaluate_snapshot(snapshot: NetworkSnapshot, policy: Policy, horizon_days: i
         action = RecommendedAction("none")
         if forecast.risk_level in ACTION_RISKS:
             action = _recommend(
-                snapshot, facilities, medicines, routes, p, policy, horizon_days, proc_units
+                snapshot,
+                facilities,
+                medicines,
+                routes,
+                pairs_by_medicine,
+                p,
+                policy,
+                horizon_days,
+                proc_units,
             )
         outcomes.append(
             PairOutcome(
@@ -492,6 +519,7 @@ def _recommend(
     facilities: Mapping[str, FacilityInfo],
     medicines: Mapping[str, MedicineInfo],
     routes: Mapping[tuple[str, str], RouteInfo],
+    pairs_by_medicine: Mapping[str, tuple[SnapshotPair, ...]],
     pair: SnapshotPair,
     policy: Policy,
     horizon_days: int,
@@ -502,7 +530,13 @@ def _recommend(
         recipient=facilities[pair.facility_id],
         recipient_data=pair.data,
         medicine=medicines[pair.medicine_id],
-        donors=_donor_inputs(snapshot, facilities, routes, pair.facility_id, pair.medicine_id),
+        donors=_donor_inputs(
+            facilities,
+            routes,
+            pairs_by_medicine,
+            pair.facility_id,
+            pair.medicine_id,
+        ),
         policy=policy,
         horizon_days=horizon_days,
     )

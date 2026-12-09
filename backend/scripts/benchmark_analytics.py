@@ -16,7 +16,7 @@ import tracemalloc
 from collections.abc import Callable
 from datetime import date, timedelta
 from functools import partial
-from statistics import median
+from statistics import median, quantiles
 
 from app.algorithms.enums import (
     BatchStatus,
@@ -247,14 +247,20 @@ def build_redistribution_case(
     return recipient, recipient_data, medicine, donors
 
 
-def time_repeated(operation: Callable[[], int], repeats: int) -> tuple[float, int]:
+def p95(values: list[float]) -> float | None:
+    if len(values) < 5:
+        return None
+    return quantiles(values, n=20, method="inclusive")[18]
+
+
+def time_repeated(operation: Callable[[], int], repeats: int) -> tuple[float, float | None, int]:
     durations: list[float] = []
     result = 0
     for _ in range(repeats):
         started = time.perf_counter()
         result = operation()
         durations.append(time.perf_counter() - started)
-    return median(durations), result
+    return median(durations), p95(durations), result
 
 
 def measure_redistribution_case(
@@ -344,6 +350,10 @@ def benchmark_api(repeats: int) -> list[dict[str, int | float | str]]:
                 durations: list[float] = []
                 query_counts: list[int] = []
                 response_bytes = 0
+                for _ in range(1):
+                    response = client.get(path)
+                    if response.status_code != 200:
+                        raise RuntimeError(f"GET {path} returned HTTP {response.status_code}.")
                 for _ in range(repeats):
                     previous_queries = query_count[0]
                     started = time.perf_counter()
@@ -353,14 +363,16 @@ def benchmark_api(repeats: int) -> list[dict[str, int | float | str]]:
                         raise RuntimeError(f"GET {path} returned HTTP {response.status_code}.")
                     response_bytes = len(response.content)
                     query_counts.append(query_count[0] - previous_queries)
-                results.append(
-                    {
-                        "endpoint": name,
-                        "median_seconds": round(median(durations), 4),
-                        "median_sql_queries": int(median(query_counts)),
-                        "response_bytes": response_bytes,
-                    }
-                )
+                result: dict[str, int | float | str] = {
+                    "endpoint": name,
+                    "median_seconds": round(median(durations), 4),
+                    "median_sql_queries": int(median(query_counts)),
+                    "response_bytes": response_bytes,
+                }
+                latency_p95 = p95(durations)
+                if latency_p95 is not None:
+                    result["p95_seconds"] = round(latency_p95, 4)
+                results.append(result)
     finally:
         event.remove(database.engine, "before_cursor_execute", count_query)
         database.dispose()
@@ -420,8 +432,10 @@ def main() -> int:
                 partial(measure_scenario, snapshot, DEFAULT_POLICY),
             ),
         ):
-            elapsed, output_count = time_repeated(operation, args.repeats)
+            elapsed, elapsed_p95, output_count = time_repeated(operation, args.repeats)
             timings[name] = round(elapsed, 4)
+            if elapsed_p95 is not None:
+                timings[f"{name}_p95"] = round(elapsed_p95, 4)
             output_counts[name] = output_count
 
         profile: dict[str, int | float] = {
@@ -442,6 +456,13 @@ def main() -> int:
             ),
             "scenario_changed_pairs": output_counts["scenario_baseline_and_event"],
         }
+        for key, timing_name in (
+            ("forecast_p95_seconds", "forecasting_p95"),
+            ("procurement_p95_seconds", "procurement_p95"),
+            ("scenario_p95_seconds", "scenario_baseline_and_event_p95"),
+        ):
+            if timing_name in timings:
+                profile[key] = timings[timing_name]
         if args.memory:
             tracemalloc.start()
             measured_workload = build_workload(pair_count)
@@ -456,7 +477,7 @@ def main() -> int:
     donor_profiles: list[dict[str, int | float]] = []
     for donor_count in args.donors:
         recipient, recipient_data, medicine, donors = build_redistribution_case(donor_count)
-        redistribution_seconds, candidates = time_repeated(
+        redistribution_seconds, redistribution_p95, candidates = time_repeated(
             partial(
                 measure_redistribution_case,
                 recipient,
@@ -467,7 +488,7 @@ def main() -> int:
             ),
             args.repeats,
         )
-        strategy_seconds, plans = time_repeated(
+        strategy_seconds, strategy_p95, plans = time_repeated(
             partial(
                 measure_strategy_case,
                 recipient,
@@ -478,15 +499,18 @@ def main() -> int:
             ),
             args.repeats,
         )
-        donor_profiles.append(
-            {
-                "donors": donor_count,
-                "redistribution_median_seconds": round(redistribution_seconds, 4),
-                "candidates_evaluated": candidates,
-                "strategy_median_seconds": round(strategy_seconds, 4),
-                "strategy_plans": plans,
-            }
-        )
+        donor_profile: dict[str, int | float] = {
+            "donors": donor_count,
+            "redistribution_median_seconds": round(redistribution_seconds, 4),
+            "candidates_evaluated": candidates,
+            "strategy_median_seconds": round(strategy_seconds, 4),
+            "strategy_plans": plans,
+        }
+        if redistribution_p95 is not None:
+            donor_profile["redistribution_p95_seconds"] = round(redistribution_p95, 4)
+        if strategy_p95 is not None:
+            donor_profile["strategy_p95_seconds"] = round(strategy_p95, 4)
+        donor_profiles.append(donor_profile)
     report["donor_profiles"] = donor_profiles
     if args.include_api:
         report["read_only_api_profiles"] = benchmark_api(args.repeats)

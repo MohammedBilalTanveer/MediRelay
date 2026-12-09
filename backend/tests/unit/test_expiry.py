@@ -23,7 +23,8 @@ from app.algorithms.enums import (
     ShipmentStatus,
     TransferStatus,
 )
-from app.algorithms.expiry import assess_expiry
+from app.algorithms.expiry import assess_expiry, assess_expiry_from_demand
+from app.algorithms.forecasting import forecast_stockout
 from app.algorithms.types import (
     BatchExpiryAssessment,
     BatchState,
@@ -353,3 +354,35 @@ def test_expired_batch_is_not_a_projection_lot() -> None:
     result = run([batch("X", 500, -3)])
     assert result.projection is not None
     assert result.projection.lots == ()
+
+
+def test_demand_based_helper_matches_compatible_wrapper() -> None:
+    batches = [batch("A", 100, 28)]
+    consumption_rows = demand(5)
+    policy = Policy()
+    wrapped = assess_expiry(
+        as_of=D,
+        batches=batches,
+        consumption=consumption_rows,
+        inbound=[],
+        policy=policy,
+        window_days=90,
+    )
+    forecast = forecast_stockout(
+        as_of=D,
+        batches=batches,
+        consumption=consumption_rows,
+        inbound=[],
+        supplier_options=[],
+        policy=policy,
+        horizon_days=30,
+    )
+    reused = assess_expiry_from_demand(
+        as_of=D,
+        batches=batches,
+        inbound=[],
+        policy=policy,
+        demand=forecast.demand,
+        window_days=90,
+    )
+    assert reused == wrapped

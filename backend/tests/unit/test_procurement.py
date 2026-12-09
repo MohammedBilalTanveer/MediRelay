@@ -19,7 +19,12 @@ from app.algorithms.enums import (
     ShipmentStatus,
     TransferStatus,
 )
-from app.algorithms.procurement import ProcurementRecommendation, recommend_procurement
+from app.algorithms.forecasting import forecast_stockout
+from app.algorithms.procurement import (
+    ProcurementRecommendation,
+    recommend_procurement,
+    recommend_procurement_from_forecast,
+)
 from app.algorithms.types import (
     BatchState,
     ConsumptionRecord,
@@ -254,3 +259,35 @@ def test_no_order_needed_when_stock_covers_target() -> None:
     assert r.net_requirement == 0
     assert r.recommendation_status is S.NO_ORDER_NEEDED
     assert r.suggested_order_quantity == 0
+
+
+def test_forecast_based_helper_matches_compatible_wrapper() -> None:
+    batches = [batch("a", 100, 300)]
+    consumption_rows = demand(10)
+    options = [supplier(10, pack=25, moq=200)]
+    policy = Policy()
+    wrapped = recommend_procurement(
+        as_of=D,
+        batches=batches,
+        consumption=consumption_rows,
+        inbound=[],
+        supplier_options=options,
+        policy=policy,
+    )
+    forecast = forecast_stockout(
+        as_of=D,
+        batches=batches,
+        consumption=consumption_rows,
+        inbound=[],
+        supplier_options=options,
+        policy=policy,
+    )
+    reused = recommend_procurement_from_forecast(
+        as_of=D,
+        batches=batches,
+        inbound=[],
+        supplier_options=options,
+        policy=policy,
+        forecast=forecast,
+    )
+    assert reused == wrapped

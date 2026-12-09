@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.algorithms.enums import ExpiryAssessmentStatus, ExpiryRiskLevel
 from app.algorithms.expiry import assess_expiry
 from app.algorithms.types import DomainWarning, Policy
-from app.repositories.analytics_inputs import load_pair_inputs
+from app.repositories.analytics_inputs import PairInputs, PairKey, load_pair_inputs
 from app.schemas.dashboard import ExpiryRiskRow
 from app.schemas.refs import FacilityRef, MedicineRef
 from app.services.stockout import dp2_opt
@@ -48,6 +48,26 @@ def expiry_rows(
     window_days: int | None = None,
 ) -> tuple[list[ExpiryRiskRow], list[DomainWarning]]:
     inputs = load_pair_inputs(session, as_of, facility_ids=facility_ids, medicine_ids=medicine_ids)
+    return expiry_rows_from_inputs(
+        inputs,
+        as_of,
+        policy,
+        facilities,
+        medicines,
+        window_days=window_days,
+    )
+
+
+def expiry_rows_from_inputs(
+    inputs: dict[PairKey, PairInputs],
+    as_of: date,
+    policy: Policy,
+    facilities: dict[uuid.UUID, FacilityRef],
+    medicines: dict[uuid.UUID, MedicineRef],
+    *,
+    window_days: int | None = None,
+) -> tuple[list[ExpiryRiskRow], list[DomainWarning]]:
+    """Map expiry results for an already-loaded request-scoped pair mapping."""
     rows: list[ExpiryRiskRow] = []
     warnings: list[DomainWarning] = []
     for (facility_id, medicine_id), pair in inputs.items():

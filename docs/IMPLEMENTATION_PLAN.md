@@ -43,6 +43,28 @@ Coverage tooling/thresholds were not added: current configuration has no coverag
 and the remediation plan cautions against arbitrary thresholds. Large modules/test files were not
 split solely due to size.
 
+## Efficiency optimization status (2026-12-09)
+
+Phase 0 is complete on source commit `9579739589d5ebbe5e62617ba6d96f99ecbad502`. The reproducible
+baseline is recorded in `docs/PERFORMANCE_BASELINE.md`; it includes pure analytics timings,
+PostgreSQL API timings/query counts, frontend chunk sizes, traced Python allocations and a
+5,000-pair `cProfile` hotspot report. No hosted or unknown database was used.
+
+| Phase | Status | Evidence / next implementation |
+|---|---|---|
+| 0. Inspection and baseline | Complete | Clean commit; 339 unit and 159 integration backend tests; 166 frontend tests; local API and build baselines captured |
+| 1. Dashboard shared pair inputs | Complete | `build_dashboard_summary()` now loads pair inputs once; focused integration regression passed |
+| 2. Forecast/procurement/demand reuse | Complete | Procurement and expiry helpers reuse scenario forecast/demand; wrapper-equivalence tests passed |
+| 3. Scenario indexing | Complete | Per-medicine pairs and targeted inbound/batch/route event indexes added |
+| 4. FEFO optimization | Deferred after profiling | Microbenchmark showed no improvement; implementation reverted and projection tests passed |
+| 5. Redistribution profiling/optimization | Complete with measured local cache | `_donor_safety()` caches exact quantity projections within one candidate evaluation |
+| 6. Filtering/pagination | Audited; no change justified | Existing SQL scope and global sorting remain correct; no missing index evidence |
+| 7. Frontend performance | Audited; no change justified | Chunks unchanged and route/Digital Twin lazy-loading remains intact |
+| 8. Benchmarking/tooling | Complete | p95 reporting added; pure, API, memory and cProfile evidence recorded |
+| 9. Runtime instrumentation | Deferred | Not needed for the measured local bottleneck set and would add logging overhead |
+| 10. CI regression checks | Deferred | Stable baselines exist, but no brittle host-dependent thresholds added |
+| 11. Documentation/final verification | Complete | Performance baseline, project state, test and implementation status reconciled |
+
 ### Historical baseline evidence (start of the upgrade)
 
 | Check | Result at the initial audit |

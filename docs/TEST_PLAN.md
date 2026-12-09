@@ -129,7 +129,8 @@ includes all directed inter-facility routes. Scenario stock is raised to keep th
 on snapshot evaluation rather than an artificial shortage cascade.
 
 The optional `--include-api` mode measures read-only dashboard, forecast, procurement, inventory
-and expiry endpoints, reporting median response time, response bytes and SQL statements. It
+and expiry endpoints, reporting median/p95 response time (when at least five repeats are used),
+response bytes and SQL statements. It
 requires `TEST_DATABASE_URL` to point to a local PostgreSQL database whose name ends in `_test`;
 the benchmark rejects other hosts/database names and issues GET requests only. Example:
 

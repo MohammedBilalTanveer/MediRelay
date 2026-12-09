@@ -291,9 +291,15 @@ def _donor_safety(
     horizon = max(recipient.horizon, window)
     base = _donor_projection(as_of, lots, arrivals, adc, horizon, {})
     base_unmet = sum((d.unmet for d in base.days[:window]), _ZERO)
+    projection_cache: dict[int, ProjectionResult] = {}
 
     def run(q: int) -> ProjectionResult:
-        return _donor_projection(as_of, lots, arrivals, adc, horizon, _truncate(allocs, q))
+        cached = projection_cache.get(q)
+        if cached is not None:
+            return cached
+        projected = _donor_projection(as_of, lots, arrivals, adc, horizon, _truncate(allocs, q))
+        projection_cache[q] = projected
+        return projected
 
     def passes(q: int) -> bool:
         after = run(q)

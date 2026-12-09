@@ -20,6 +20,7 @@ from app.algorithms.forecasting import risk_sort_key
 from app.algorithms.types import DomainWarning, Policy
 from app.core.errors import NotFoundError
 from app.models import AuditLog, Facility, Medicine, ProcurementProposal, TransferProposal
+from app.repositories.analytics_inputs import load_pair_inputs
 from app.schemas.dashboard import (
     DashboardKpis,
     DashboardSummary,
@@ -28,10 +29,10 @@ from app.schemas.dashboard import (
 )
 from app.services import stockout
 from app.services.audit import audit_entry
-from app.services.expiry import expiry_rows
-from app.services.forecasting import analytics_meta, forecast_pairs, risk_counts
+from app.services.expiry import expiry_rows_from_inputs
+from app.services.forecasting import analytics_meta, forecast_pairs_from_inputs, risk_counts
 from app.services.insights import COMPLETED_TRANSFER_STATUSES
-from app.services.procurement import procurement_rows
+from app.services.procurement import procurement_rows_from_inputs
 from app.services.refs import load_refs
 
 TOP_N = 10
@@ -57,7 +58,8 @@ def build_dashboard_summary(
         facility_stmt = facility_stmt.where(Facility.region == region)
     scope = list(session.scalars(facility_stmt))
 
-    forecasts = forecast_pairs(session, as_of, policy, facility_ids=scope) if scope else {}
+    pair_inputs = load_pair_inputs(session, as_of, facility_ids=scope) if scope else {}
+    forecasts = forecast_pairs_from_inputs(pair_inputs, as_of, policy)
     rows = sorted(
         (
             stockout.risk_row(forecast, facilities[fid], medicines[mid])
@@ -72,8 +74,8 @@ def build_dashboard_summary(
     ]
     expiry: list[ExpiryRiskRow] = []
     if scope:
-        expiry, expiry_warnings = expiry_rows(
-            session, as_of, policy, facilities, medicines, facility_ids=scope
+        expiry, expiry_warnings = expiry_rows_from_inputs(
+            pair_inputs, as_of, policy, facilities, medicines
         )
         warnings.extend(expiry_warnings)
 
@@ -123,13 +125,13 @@ def build_dashboard_summary(
     )
     procurement_actions = 0
     if scope:
-        actions, _ = procurement_rows(
+        actions, _ = procurement_rows_from_inputs(
+            pair_inputs,
             session,
             as_of,
             policy,
             facilities,
             medicines,
-            facility_ids=scope,
             recommendation_status=ProcurementRecommendationStatus.ORDER_RECOMMENDED,
         )
         procurement_actions = len(actions)

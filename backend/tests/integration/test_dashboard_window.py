@@ -8,9 +8,11 @@ import uuid
 from datetime import datetime, time, timedelta, timezone
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+import app.services.dashboard as dashboard_service
 from app.db.session import Database
 from tests.integration.workflow_support import D, client, fid, seeded
 
@@ -70,6 +72,24 @@ def test_existing_kpis_unchanged_by_window(client: TestClient) -> None:
         "procurement_actions",
     ):
         assert a[key] == b[key]
+
+
+def test_dashboard_loads_pair_inputs_once(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original = dashboard_service.load_pair_inputs
+    calls = 0
+
+    def counted_load(*args: object, **kwargs: object) -> object:
+        nonlocal calls
+        calls += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(dashboard_service, "load_pair_inputs", counted_load)
+    response = client.get(URL)
+    assert response.status_code == 200, response.text
+    assert calls == 1
 
 
 def test_procurement_actions_match_recommendations(

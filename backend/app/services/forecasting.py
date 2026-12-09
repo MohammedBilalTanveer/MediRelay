@@ -40,6 +40,17 @@ def forecast_pairs(
     horizon_days: int | None = None,
 ) -> dict[PairKey, tuple[PairInputs, StockoutForecast]]:
     inputs = load_pair_inputs(session, as_of, facility_ids=facility_ids, medicine_ids=medicine_ids)
+    return forecast_pairs_from_inputs(inputs, as_of, policy, horizon_days=horizon_days)
+
+
+def forecast_pairs_from_inputs(
+    inputs: dict[PairKey, PairInputs],
+    as_of: date,
+    policy: Policy,
+    *,
+    horizon_days: int | None = None,
+) -> dict[PairKey, tuple[PairInputs, StockoutForecast]]:
+    """Calculate forecasts for an already-loaded request-scoped pair mapping."""
     return {
         key: (
             pair,

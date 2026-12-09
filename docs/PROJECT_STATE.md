@@ -94,7 +94,8 @@ for 17 pages; automated layout coverage included 1920×1080, 1600×900, 1366×76
 - A production deployment smoke test and verification of existing hosted database persistence
   across application restarts were not performed. CI seeding verifies the disposable test database,
   not a hosted production database.
-- Read-only PostgreSQL API latency and SQL-count benchmarks were not run.
+- Read-only PostgreSQL API latency and SQL-count benchmarks were run on the disposable local
+  `medirelay_test` database on 2026-12-09; hosted and unknown databases were not used.
 - No separate security review was run. The latest hosted dependency and secret scans passed on
   `aef5749`; those scans do not cover the current uncommitted remediation edits.
 - Pull request dependency review remains unverified because the latest workflow was triggered by a
@@ -106,6 +107,19 @@ for 17 pages; automated layout coverage included 1920×1080, 1600×900, 1366×76
   current uncommitted changes.
 - Some UI filters (Procurement search/supplier/region; Forecast/Expiry category and data-quality)
   and FEFO position in the Inventory drawer still require contract changes.
+
+## Efficiency verification (2026-12-09)
+
+- Source: clean `9579739` plus uncommitted efficiency changes; baseline/final details are in
+  `docs/PERFORMANCE_BASELINE.md`.
+- Dashboard: request-scoped pair inputs are loaded once; the API benchmark changed from 25 SQL
+  statements/2.1387 s to 15 statements/1.2852 s median in the directly comparable run.
+- Scenario: 1,000-pair median improved from 8.4017 s to 6.3533 s (five-repeat final); 5,000-pair
+  median improved from 76.4459 s to 64.2523 s.
+- Complete backend suite after optimization: 502 passed in 472.34 seconds.
+- Frontend suite/build: 166 tests passed; typecheck, lint, format and build passed.
+- FEFO sorting experiment was reverted after microbenchmarks showed no improvement.
+- Frontend chunks remained unchanged; no speculative bundle rewrite was retained.
 
 ## Operational notes
 

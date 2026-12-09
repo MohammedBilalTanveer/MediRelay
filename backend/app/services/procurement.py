@@ -14,7 +14,7 @@ from app.algorithms.forecasting import select_supplier_option
 from app.algorithms.procurement import ProcurementRecommendation, recommend_procurement
 from app.algorithms.types import DomainWarning, Policy
 from app.models import Supplier
-from app.repositories.analytics_inputs import load_pair_inputs
+from app.repositories.analytics_inputs import PairInputs, PairKey, load_pair_inputs
 from app.schemas.procurement import ProcurementRecommendationOut, SupplierRef
 from app.schemas.refs import FacilityRef, MedicineRef, WarningItem
 from app.services.stockout import dp2_opt
@@ -82,6 +82,36 @@ def procurement_rows(
     facility_regions: dict[uuid.UUID, str] | None = None,
 ) -> tuple[list[ProcurementRecommendationOut], list[DomainWarning]]:
     inputs = load_pair_inputs(session, as_of, facility_ids=facility_ids, medicine_ids=medicine_ids)
+    return procurement_rows_from_inputs(
+        inputs,
+        session,
+        as_of,
+        policy,
+        facilities,
+        medicines,
+        recommendation_status=recommendation_status,
+        supplier=supplier,
+        region=region,
+        search=search,
+        facility_regions=facility_regions,
+    )
+
+
+def procurement_rows_from_inputs(
+    inputs: dict[PairKey, PairInputs],
+    session: Session,
+    as_of: date,
+    policy: Policy,
+    facilities: dict[uuid.UUID, FacilityRef],
+    medicines: dict[uuid.UUID, MedicineRef],
+    *,
+    recommendation_status: ProcurementRecommendationStatus | None = None,
+    supplier: str | None = None,
+    region: str | None = None,
+    search: str | None = None,
+    facility_regions: dict[uuid.UUID, str] | None = None,
+) -> tuple[list[ProcurementRecommendationOut], list[DomainWarning]]:
+    """Calculate procurement rows from an already-loaded request-scoped pair mapping."""
     suppliers = {str(s.id): (s.code, s.name) for s in session.scalars(select(Supplier))}
     supplier_key = supplier.strip().casefold() if supplier else ""
     region_key = region.strip().casefold() if region else ""

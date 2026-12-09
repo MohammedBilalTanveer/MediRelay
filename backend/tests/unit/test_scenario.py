@@ -192,3 +192,19 @@ def test_hash_is_stable_and_sensitive() -> None:
     first = sc.evaluate_snapshot(apply(sc.FacilityOutage("b")), POLICY, 30)
     second = sc.evaluate_snapshot(apply(sc.FacilityOutage("b")), POLICY, 30)
     assert first == second
+
+
+def test_evaluation_calls_forecast_once_per_pair(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = 0
+    original = sc.forecast_stockout
+
+    def counted_forecast(*args: object, **kwargs: object) -> object:
+        nonlocal calls
+        calls += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(sc, "forecast_stockout", counted_forecast)
+    sc.evaluate_snapshot(snapshot(), POLICY, 30)
+    assert calls == len(snapshot().pairs)

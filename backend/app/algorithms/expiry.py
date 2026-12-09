@@ -30,6 +30,7 @@ from app.algorithms.types import (
     BatchExpiryAssessment,
     BatchState,
     ConsumptionRecord,
+    DemandBaseline,
     DomainWarning,
     ExpiryAssessment,
     InboundEvent,
@@ -155,6 +156,30 @@ def assess_expiry(
         raise ValueError(f"window_days must be one of {ALLOWED_WINDOWS}")
 
     demand = compute_demand_baseline(consumption, as_of, policy)
+    return assess_expiry_from_demand(
+        as_of=as_of,
+        batches=batches,
+        inbound=inbound,
+        policy=policy,
+        demand=demand,
+        window_days=window_days,
+    )
+
+
+def assess_expiry_from_demand(
+    *,
+    as_of: date,
+    batches: Sequence[BatchState],
+    inbound: Sequence[InboundEvent],
+    policy: Policy,
+    demand: DemandBaseline,
+    window_days: int | None = None,
+) -> ExpiryAssessment:
+    """Assess expiry using a validated, already-computed demand baseline."""
+    window = window_days if window_days is not None else policy.expiry_window_days
+    if window not in ALLOWED_WINDOWS:
+        raise ValueError(f"window_days must be one of {ALLOWED_WINDOWS}")
+
     classified = classify_inbound(inbound, as_of)
     adc: Decimal | None = demand.adjusted_adc
 

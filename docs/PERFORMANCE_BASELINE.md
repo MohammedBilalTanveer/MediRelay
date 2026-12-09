@@ -1,0 +1,169 @@
+# MediRelay Sentinel — Performance Baseline
+
+**Captured:** 2026-12-09
+**Source commit:** `9579739589d5ebbe5e62617ba6d96f99ecbad502`
+**Working tree:** Clean before efficiency edits
+**Benchmark host:** Windows 11, Intel Core i3-1215U, 16,055 MiB RAM
+**Runtime:** Python 3.12.5, Node 22.13.0, npm 11.7.0
+**Database:** PostgreSQL 17 in Docker at `127.0.0.1:5433`, isolated database `medirelay_test`
+
+## Pure analytics baseline
+
+The standard benchmark used 90 observed consumption days per pair, two batches per pair
+(one recalled), one active supplier option, no inbound events, and fixed `2026-12-07` business date.
+The scenario profile used 15/44/100 facilities and 210/1892/9900 routes. Timings are the median
+of three timed runs.
+
+| Pair count | Forecast median | Procurement median | Scenario baseline + event median |
+|---:|---:|---:|---:|
+| 271 | 0.0529 s | 0.0820 s | 0.8017 s |
+| 1,000 | 0.2421 s | 0.3585 s | 8.4017 s |
+| 5,000 | 1.3444 s | 2.0449 s | 76.4459 s |
+
+Redistribution and strategy medians:
+
+| Donors | Redistribution | Strategy comparison |
+|---:|---:|---:|
+| 5 | 0.0068 s | 0.0145 s |
+| 15 | 0.0210 s | 0.0386 s |
+| 30 | 0.0405 s | 0.0736 s |
+
+Memory:
+
+| Pair count | Scenario peak traced Python allocation |
+|---:|---:|
+| 271 | 2.97 MiB |
+| 1,000 | 10.76 MiB |
+
+Traced allocation excludes native allocations, interpreter baseline and OS process RSS.
+
+## 5,000-pair profiling
+
+A separate `cProfile` run of baseline plus route-disruption evaluation reported
+158.175 s of cumulative profiled wall time and identified the following major cumulative hotspots:
+
+| Function/path | Calls | Cumulative time |
+|---|---:|---:|
+| `evaluate_snapshot()` | 2 | 158.156 s |
+| `_recommend()` | 1,008 | 135.190 s |
+| `find_redistribution_options()` | 1,008 | 134.849 s |
+| `_evaluate()` | 83,160 | 133.938 s |
+| `project_inventory()` | 356,008 | 114.212 s |
+| `_donor_safety()` | 77,280 | 59.339 s |
+| `_allocate()` | 83,160 | 48.788 s |
+| `compute_demand_baseline()` | 114,168 | 26.830 s |
+| `forecast_stockout()` | 20,000 | 10.747 s |
+| `assess_expiry()` | 10,000 | 9.169 s |
+| `recommend_procurement()` | 10,000 | 8.044 s |
+
+This baseline confirms repeated redistribution projections and repeated sorting inside
+`project_inventory()` as the dominant scenario bottlenecks. The profile also confirms duplicate
+stockout forecasting in scenario procurement and repeated demand-baseline computation for expiry.
+
+## Local API baseline
+
+The read-only API benchmark used five repeats and the disposable local database
+`medirelay_test`. It sent only GET requests and was not pointed at Render or a hosted database.
+
+| Endpoint | Median latency | Median SQL statements | Response bytes |
+|---|---:|---:|---:|
+| Dashboard | 2.1387 s | 25 | 21,204 |
+| Forecast page | 0.5880 s | 7 | 19,847 |
+| Procurement page | 0.6438 s | 8 | 31,971 |
+| Inventory page | 0.0174 s | 2 | 19,451 |
+| Expiry page | 0.6704 s | 7 | 7,190 |
+
+## Frontend production baseline
+
+The build used Vite 8.4.1 and 3,598 transformed modules.
+
+| Chunk | Minified | Gzip |
+|---|---:|---:|
+| Main `index-BsJWxAIH.js` | 1,123.96 kB | 313.29 kB |
+| Digital Twin `TwinScene-DFjsdNAc.js` | 1,040.79 kB | 283.38 kB |
+| Digital Twin page `DigitalTwinPage-DtTOPB4H.js` | 22.11 kB | 7.07 kB |
+
+The build succeeded but Vite reported both the main and TwinScene chunks above 500 kB.
+
+## Baseline regression suites
+
+- Backend unit suite: `339 passed` in 47.11 seconds.
+- Backend PostgreSQL integration suite: `159 passed` in 465.10 seconds.
+- Frontend Vitest: `20 files, 166 tests passed` in 65.45 seconds.
+- Frontend production build: passed.
+
+These are baseline tests, not post-optimization results.
+
+## Post-optimization verification
+
+**Current efficiency worktree:** `9579739` plus uncommitted efficiency changes
+**Measured:** 2026-12-09
+
+Implemented optimizations:
+
+- Dashboard loads `PairInputs` once and passes the mapping to forecast, expiry and procurement
+  calculations.
+- Scenario evaluation calls the stockout forecast once per pair and reuses it for procurement.
+- Expiry assessment accepts the existing forecast demand baseline.
+- Scenario evaluation builds per-medicine pair indexes and targeted shipment/batch/route event maps.
+- `_donor_safety()` memoizes exact quantity projections only within one candidate evaluation.
+
+The standard pure benchmark was rerun with five timed repeats after implementation:
+
+| Pair count | Baseline median | Final median | Final p95 |
+|---:|---:|---:|---:|
+| 271 | 0.8017 s (baseline 3 repeats) | 0.8956 s | 0.9492 s |
+| 1,000 | 8.4017 s | 6.3533 s | 6.3781 s |
+| 5,000 | 76.4459 s | 64.2523 s | 69.6977 s |
+
+The 1,000-pair scenario improved approximately 24.4% and the 5,000-pair scenario improved
+approximately 16.0% relative to the original three-repeat baseline. The 271-pair result is close
+and is not reported as a stable speedup because the baseline/final method and repeat counts differ.
+
+Redistribution and strategy final five-repeat medians:
+
+| Donors | Redistribution median/p95 | Strategy median/p95 |
+|---:|---:|---:|
+| 5 | 0.0065 s / 0.0082 s | 0.0185 s / 0.0215 s |
+| 15 | 0.0257 s / 0.0276 s | 0.0412 s / 0.0556 s |
+| 30 | 0.0381 s / 0.0446 s | 0.0697 s / 0.0719 s |
+
+Local API final repeat run used one warm-up request and five timed samples:
+
+| Endpoint | Median | p95 | SQL statements | Response bytes |
+|---|---:|---:|---:|---:|
+| Dashboard | 1.6397 s | 1.7963 s | 15 | 20,898 |
+| Forecast page | 0.7103 s | 0.8228 s | 7 | 19,847 |
+| Procurement page | 0.6838 s | 0.7416 s | 8 | 31,971 |
+| Inventory page | 0.0163 s | 0.0168 s | 2 | 19,451 |
+| Expiry page | 0.8275 s | 0.9446 s | 7 | 7,190 |
+
+A separate final no-warm-up five-sample run measured dashboard at 1.2852 s median and 15 SQL
+queries, versus 2.1387 s median and 25 SQL queries at baseline; this is the directly comparable
+dashboard SQL-count evidence. The warm-up p95 run is reported separately.
+
+Frontend production output remained unchanged: main 1,123.96 kB / 313.29 kB gzip and TwinScene
+1,040.79 kB / 283.38 kB gzip. Route lazy-loading and Digital Twin isolation are already intact,
+so no speculative bundle rewrite was made.
+
+## Final verification
+
+- Backend unit suite: `339 passed`.
+- Backend PostgreSQL integration suite: `159 passed` in 465.10 seconds before optimization.
+- Complete backend suite after optimization: `502 passed` in 472.34 seconds.
+- Frontend: `20 files, 166 tests passed`; typecheck, ESLint, Prettier and build passed.
+- Backend Ruff lint, Ruff format and Mypy passed.
+- Focused projection/redistribution/strategy suite: `97 passed` after restoring FEFO baseline.
+- `git diff --check`: passed.
+
+## Deliberate deferrals
+
+- FEFO sorting was tested and reverted because 10/50/100-lot microbenchmarks did not improve.
+- No database index was changed: the local API workload showed no query-plan evidence for a
+  missing-index correction.
+- No materialized/cache table was added: global ranking and invalidation semantics did not justify
+  it.
+- No frontend bundle rewrite was made: route isolation already exists and the same 500 kB chunks
+  remained after the backend work, so splitting Three.js or chart dependencies would be speculative.
+- No load-test service or distributed instrumentation was added; local loopback TestClient latency
+  is not a production capacity claim.
