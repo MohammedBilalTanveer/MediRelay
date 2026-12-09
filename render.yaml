@@ -21,7 +21,7 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: >-
       alembic upgrade head &&
-      python -m scripts.seed_demo_data --if-empty --allow-production &&
+          python -m scripts.seed_demo_data --if-empty &&
       uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers
     healthCheckPath: /health
     autoDeploy: true
@@ -30,6 +30,12 @@ services:
         value: "3.12.8"
       - key: APP_ENV
         value: production
+      - key: APP_DATA_MODE
+        value: synthetic
+      - key: DEMO_SEED_ON_START
+        value: "true"
+      - key: DEMO_RESET_ENABLED
+        value: "false"
       # Synthetic demo: simulated approvals/transfers are allowed; "Reset demo data" stays
       # disabled because APP_ENV=production (D-044, D-049).
       - key: APP_MODE

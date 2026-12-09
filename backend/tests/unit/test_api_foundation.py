@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from types import SimpleNamespace
 
 import pytest
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from app.api.deps import DemoActions
+from app.api.deps import DemoActions, require_api_access, require_permission
 from app.api.rate_limit import PUBLIC_MUTATION_LIMIT, SlidingWindowRateLimiter
 from app.core.config import Settings
-from app.core.errors import ConflictError
+from app.core.errors import ConflictError, register_error_handlers
 from app.main import create_app
 
 
@@ -81,6 +82,7 @@ def test_meta_reports_fixed_business_date_and_no_unbuilt_features(client: TestCl
     assert body["business_date_fixed"] is True
     assert body["demo_mode"] is True
     assert body["app_mode"] == "demo"
+    assert body["app_data_mode"] == "synthetic"
     assert body["demo_actions_enabled"] is True
     assert body["ai_provider_status"] == "not_configured"
     # Only implemented capabilities are advertised (plan §9.2).
@@ -194,6 +196,44 @@ def test_cors_does_not_allow_unused_authorization_header(client: TestClient) -> 
     assert "authorization" not in response.headers.get("access-control-allow-headers", "").lower()
 
 
+def test_live_api_requires_session(make_settings: Callable[..., Settings]) -> None:
+    app = _app(
+        make_settings(
+            app_env="production",
+            app_data_mode="live",
+            app_mode="live",
+            cors_origins=["https://frontend.example.test"],
+            csrf_trusted_origins=["https://frontend.example.test"],
+        )
+    )
+    response = TestClient(app).get("/api/v1/meta")
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
+
+
+def test_permission_dependency_allows_granted_and_blocks_missing_permission() -> None:
+    router = APIRouter(dependencies=[require_permission("inventory.read")])
+
+    @router.get("/__test/permission")
+    def permission_route() -> dict[str, bool]:
+        return {"ok": True}
+
+    app = FastAPI()
+    register_error_handlers(app)
+    app.include_router(router)
+    app.dependency_overrides[require_api_access] = lambda: SimpleNamespace(
+        permissions=frozenset({"inventory.read"})
+    )
+    assert TestClient(app).get("/__test/permission").status_code == 200
+
+    app.dependency_overrides[require_api_access] = lambda: SimpleNamespace(
+        permissions=frozenset({"facility.read"})
+    )
+    denied = TestClient(app).get("/__test/permission")
+    assert denied.status_code == 403
+    assert denied.json()["error"]["code"] == "PERMISSION_DENIED"
+
+
 def test_security_headers_present(client: TestClient) -> None:
     headers = client.get("/health").headers
     assert headers["x-content-type-options"] == "nosniff"
@@ -222,6 +262,28 @@ def test_demo_guard_blocks_mutations_outside_demo_mode(
         assert response.status_code == expected
         if expected == 403:
             assert response.json()["error"]["code"] == "DEMO_ACTIONS_DISABLED"
+
+
+def test_demo_guard_blocks_live_data(
+    make_settings: Callable[..., Settings],
+) -> None:
+    app = _app(
+        make_settings(
+            app_env="production",
+            app_data_mode="live",
+            app_mode="live",
+            cors_origins=["https://frontend.example.test"],
+            csrf_trusted_origins=["https://frontend.example.test"],
+        )
+    )
+
+    @app.post("/__test/mutate", dependencies=[DemoActions])
+    def mutate() -> dict[str, bool]:
+        return {"ok": True}
+
+    response = TestClient(app).post("/__test/mutate")
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "DEMO_ACTIONS_DISABLED"
 
 
 def test_public_api_mutation_budget_is_shared_across_routes(

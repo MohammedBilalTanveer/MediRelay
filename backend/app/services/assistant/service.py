@@ -24,6 +24,7 @@ from app.schemas.assistant import (
     AssistantChatResponse,
     AssistantEvidence,
     AssistantLink,
+    AssistantMode,
     AssistantStatus,
     AssistantToolCall,
     ProviderStatus,
@@ -37,12 +38,12 @@ from app.services.assistant.llm import (
     LlmProvider,
 )
 from app.services.assistant.tools import (
-    TOOLS,
     ToolContext,
     ToolResult,
     execute_tool,
     tool_definitions,
 )
+from app.services.assistant.tools.registry import is_assistant_tool
 
 logger = logging.getLogger("medirelay.assistant")
 
@@ -141,7 +142,7 @@ class _Recorder:
 
     def run(self, name: str, raw_input: Any) -> ToolResult:
         result = execute_tool(self._ctx, name, raw_input)
-        if name not in TOOLS:
+        if not is_assistant_tool(name):
             self.blocked.append(name[:60])
             return result
         self.tool_calls.append(
@@ -212,7 +213,7 @@ def chat(
     recorder = _Recorder(ctx)
     answer: str | None = None
     intent: str | None = None
-    mode = "fallback"
+    mode: AssistantMode = "fallback"
 
     if provider is not None:
 

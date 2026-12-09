@@ -1,6 +1,12 @@
 import type { ErrorResponse } from '../../types/api';
 import { validateApiResponse } from './response-validation';
 
+let csrfToken: string | null = null;
+
+export function setCsrfToken(token: string | null): void {
+  csrfToken = token;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -60,6 +66,9 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   const requestHeaders = new Headers(headers);
   requestHeaders.set('Accept', 'application/json');
   if (json !== undefined) requestHeaders.set('Content-Type', 'application/json');
+  if (method !== 'GET' && method !== 'HEAD' && csrfToken) {
+    requestHeaders.set('X-CSRF-Token', csrfToken);
+  }
 
   let response: Response;
   try {
@@ -67,6 +76,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
       ...init,
       headers: requestHeaders,
       body: json === undefined ? undefined : JSON.stringify(json),
+      credentials: 'include',
     });
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', 'Unable to reach the MediRelay API.');

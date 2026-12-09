@@ -111,6 +111,32 @@ export type ProcurementRecommendationStatus = (typeof PROCUREMENT_RECOMMENDATION
 export type ScenarioEventType = (typeof SCENARIO_EVENT_TYPES)[number];
 export type StrategyCode = (typeof STRATEGY_CODES)[number];
 
+export interface AuthUser {
+  id: string;
+  email: string;
+  display_name: string;
+  status: string;
+  must_change_password: boolean;
+  organization_ids: string[];
+  facility_ids: string[];
+  roles: string[];
+  permissions: string[];
+}
+
+export interface AuthMeResponse {
+  user: AuthUser;
+  csrf_token: string;
+}
+
+export interface AuthSession {
+  id: string;
+  created_at: string;
+  last_seen_at: string;
+  idle_expires_at: string;
+  absolute_expires_at: string;
+  user_agent_summary: string | null;
+}
+
 /** Map of DOMAIN_RULES §1 enum names to their value arrays (used by the contract test). */
 export const CONTRACT_ENUMS: Record<string, readonly string[]> = {
   actor_type: ACTOR_TYPES,
@@ -180,7 +206,8 @@ export interface MetaResponse {
   app_name: 'MediRelay Sentinel';
   version: string;
   demo_mode: boolean;
-  app_mode: 'demo' | 'readonly';
+  app_mode: 'demo' | 'live' | 'readonly';
+  app_data_mode: 'synthetic' | 'live';
   demo_actions_enabled: boolean;
   business_date: ISODate;
   business_date_fixed: boolean;

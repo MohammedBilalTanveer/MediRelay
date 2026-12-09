@@ -6,13 +6,17 @@ import uuid
 
 from fastapi import APIRouter
 
-from app.api.deps import ClockDep, DbSession, PolicyDep
+from app.api.deps import ClockDep, DbSession, PolicyDep, require_permission
 from app.api.pagination import PageDep
 from app.schemas.insights import AnomalyPage
 from app.services.insights import anomaly_page
 from app.services.refs import load_refs
 
-router = APIRouter(prefix="/anomalies", tags=["anomalies"])
+router = APIRouter(
+    prefix="/anomalies",
+    tags=["anomalies"],
+    dependencies=[require_permission("forecast.read")],
+)
 
 
 @router.get("", response_model=AnomalyPage)

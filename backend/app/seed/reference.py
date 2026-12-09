@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import uuid
 from decimal import Decimal
 
 from app.algorithms.enums import RouteStatus, SupplierStatus
 from app.seed import catalog
 from app.seed.plan import SeedContext, seed_id
+
+DEMO_ORGANIZATION_ID = uuid.UUID("6f0d54a7-5a11-4a78-a8c5-1ec1bb9b5d31")
 
 
 def build_reference(context: SeedContext) -> None:
@@ -18,6 +21,7 @@ def build_reference(context: SeedContext) -> None:
         rows["facilities"].append(
             {
                 "id": facility_id,
+                "organization_id": DEMO_ORGANIZATION_ID,
                 "code": facility.code,
                 "name": facility.name,
                 "facility_type": facility.facility_type.value,

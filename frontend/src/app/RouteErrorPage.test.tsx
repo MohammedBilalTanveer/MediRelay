@@ -29,7 +29,7 @@ describe('RouteErrorPage', () => {
   });
 
   it('is mounted inside the app shell for every page route', () => {
-    const shell = routes[0];
+    const shell = routes.find((route) => route.path === '/');
     expect(shell?.path).toBe('/');
     expect(shell?.children).toHaveLength(1);
     const layout = shell?.children?.[0];

@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 
 import { createQueryClient } from './app/queryClient';
 import { createAppRouter } from './app/router';
+import { AuthProvider } from './app/AuthProvider';
 import './styles/index.css';
 
 const rootElement = document.getElementById('root');
@@ -16,7 +17,9 @@ const router = createAppRouter();
 createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

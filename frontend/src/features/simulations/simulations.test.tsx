@@ -47,6 +47,7 @@ const META_APP = {
   version: '1',
   demo_mode: true,
   app_mode: 'demo',
+  app_data_mode: 'synthetic',
   demo_actions_enabled: true,
   business_date: '2026-12-07',
   business_date_fixed: true,

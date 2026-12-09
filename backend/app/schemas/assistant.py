@@ -23,6 +23,7 @@ AssistantTool = Literal[
     "run_scenario_simulation",
     "explain_recommendation",
 ]
+AssistantMode = Literal["llm", "fallback"]
 
 MESSAGE_MAX_LENGTH = 1000
 
@@ -62,7 +63,7 @@ class AssistantLink(ApiModel):
 
 
 class AssistantChatResponse(ApiModel):
-    mode: Literal["llm", "fallback"]
+    mode: AssistantMode
     provider_status: ProviderStatus
     answer: str
     intent: str | None

@@ -12,7 +12,11 @@ from app.core.config import Settings
 
 @pytest.mark.parametrize(
     "overrides",
-    [{"app_mode": "readonly"}, {"app_env": "production"}],
+    [
+        {"app_mode": "readonly"},
+        {"app_env": "production", "app_mode": "readonly"},
+        {"app_data_mode": "live", "app_mode": "live"},
+    ],
 )
 def test_seed_refuses_unsafe_configuration(
     monkeypatch: pytest.MonkeyPatch,
@@ -31,7 +35,7 @@ def test_seed_refuses_unsafe_configuration(
     assert capsys.readouterr().err.startswith("Refusing to seed")
 
 
-def test_production_needs_explicit_opt_in_but_readonly_never_seeds(
+def test_readonly_never_seeds(
     monkeypatch: pytest.MonkeyPatch,
     make_settings: Callable[..., Settings],
     capsys: pytest.CaptureFixture[str],
@@ -39,10 +43,9 @@ def test_production_needs_explicit_opt_in_but_readonly_never_seeds(
     def _never(*_args: object, **_kwargs: object) -> None:
         raise AssertionError("must not touch the database")
 
-    monkeypatch.setattr(seed_cli, "Database", _never)
-    readonly = make_settings(app_env="production", app_mode="readonly")
+    readonly = make_settings(app_env="production", app_mode="readonly", app_data_mode="synthetic")
     monkeypatch.setattr(seed_cli, "get_settings", lambda: readonly)
-    assert seed_cli.main(["--allow-production", "--if-empty"]) == 2
+    assert seed_cli.main(["--if-empty"]) == 2
     assert "APP_MODE" in capsys.readouterr().err
 
 

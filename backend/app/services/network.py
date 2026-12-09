@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from datetime import date
 from decimal import Decimal
 
@@ -80,10 +81,21 @@ def network_overview(
     policy: Policy,
     facilities: dict[uuid.UUID, FacilityRef],
     medicines: dict[uuid.UUID, MedicineRef],
+    facility_ids: Collection[uuid.UUID] | None = None,
 ) -> NetworkOverview:
-    rows = list(session.scalars(select(Facility).order_by(Facility.code)))
-    forecasts = forecast_pairs(session, as_of, policy)
-    expiry, expiry_warnings = expiry_rows(session, as_of, policy, facilities, medicines)
+    facility_stmt = select(Facility).order_by(Facility.code)
+    if facility_ids is not None:
+        facility_stmt = facility_stmt.where(Facility.id.in_(facility_ids))
+    rows = list(session.scalars(facility_stmt))
+    forecasts = forecast_pairs(session, as_of, policy, facility_ids=facility_ids)
+    expiry, expiry_warnings = expiry_rows(
+        session,
+        as_of,
+        policy,
+        facilities,
+        medicines,
+        facility_ids=facility_ids,
+    )
     warnings: list[DomainWarning] = [w for _, f in forecasts.values() for w in f.warnings]
     warnings.extend(expiry_warnings)
 
@@ -109,10 +121,14 @@ def network_overview(
         )
         for f in rows
     ]
-    routes = session.scalars(
-        select(TransportRoute).order_by(
-            TransportRoute.from_facility_id, TransportRoute.to_facility_id
+    route_stmt = select(TransportRoute)
+    if facility_ids is not None:
+        route_stmt = route_stmt.where(
+            TransportRoute.from_facility_id.in_(facility_ids),
+            TransportRoute.to_facility_id.in_(facility_ids),
         )
+    routes = session.scalars(
+        route_stmt.order_by(TransportRoute.from_facility_id, TransportRoute.to_facility_id)
     )
     edges = [
         NetworkEdge(
@@ -126,11 +142,15 @@ def network_overview(
         )
         for r in routes
     ]
-    active = session.scalars(
-        select(TransferProposal)
-        .where(TransferProposal.status.in_([s.value for s in ACTIVE_TRANSFER_STATUSES]))
-        .order_by(TransferProposal.proposal_code)
+    active_stmt = select(TransferProposal).where(
+        TransferProposal.status.in_([s.value for s in ACTIVE_TRANSFER_STATUSES])
     )
+    if facility_ids is not None:
+        active_stmt = active_stmt.where(
+            TransferProposal.donor_facility_id.in_(facility_ids),
+            TransferProposal.recipient_facility_id.in_(facility_ids),
+        )
+    active = session.scalars(active_stmt.order_by(TransferProposal.proposal_code))
     transfers = [
         NetworkTransfer(
             transfer_id=t.id,

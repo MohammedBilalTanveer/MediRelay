@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from datetime import date
 
 from sqlalchemy import select
@@ -77,17 +78,27 @@ def _meta(
 
 
 def _load_donor_universe(
-    session: Session, as_of: date, recipient_id: uuid.UUID, medicine_id: uuid.UUID
+    session: Session,
+    as_of: date,
+    recipient_id: uuid.UUID,
+    medicine_id: uuid.UUID,
+    facility_ids: Collection[uuid.UUID] | None = None,
 ) -> tuple[dict[str, Facility], PairData, list[DonorInput]]:
     """Facilities by id, the recipient's pair data and the R3 donor universe."""
-    facilities = {str(f.id): f for f in session.scalars(select(Facility))}
-    inputs = load_pair_inputs(session, as_of, medicine_ids=[medicine_id])
-    routes = {
-        r.from_facility_id: r
-        for r in session.scalars(
-            select(TransportRoute).where(TransportRoute.to_facility_id == recipient_id)
-        )
-    }
+    facility_stmt = select(Facility)
+    if facility_ids is not None:
+        facility_stmt = facility_stmt.where(Facility.id.in_(facility_ids))
+    facilities = {str(f.id): f for f in session.scalars(facility_stmt)}
+    inputs = load_pair_inputs(
+        session,
+        as_of,
+        facility_ids=facility_ids,
+        medicine_ids=[medicine_id],
+    )
+    route_stmt = select(TransportRoute).where(TransportRoute.to_facility_id == recipient_id)
+    if facility_ids is not None:
+        route_stmt = route_stmt.where(TransportRoute.from_facility_id.in_(facility_ids))
+    routes = {route.from_facility_id: route for route in session.scalars(route_stmt)}
     donors = [  # R3: every other facility holding at least one batch, in any status
         DonorInput(
             facility_info(facilities[str(fid)]),
@@ -107,14 +118,18 @@ def redistribution_options(
     recipient_id: uuid.UUID,
     medicine_id: uuid.UUID,
     horizon_days: int | None,
+    facility_ids: Collection[uuid.UUID] | None = None,
 ) -> RedistributionOptions:
-    recipient = session.get(Facility, recipient_id)
+    recipient_stmt = select(Facility).where(Facility.id == recipient_id)
+    if facility_ids is not None:
+        recipient_stmt = recipient_stmt.where(Facility.id.in_(facility_ids))
+    recipient = session.scalar(recipient_stmt)
     medicine = session.get(Medicine, medicine_id)
     if recipient is None or medicine is None:
         raise NotFoundError("Facility or medicine not found.")
 
     facilities, recipient_data, donors = _load_donor_universe(
-        session, as_of, recipient_id, medicine_id
+        session, as_of, recipient_id, medicine_id, facility_ids
     )
     result = find_redistribution_options(
         as_of=as_of,
@@ -185,25 +200,35 @@ def recipient_options(
     policy: Policy,
     batch_id: uuid.UUID,
     horizon_days: int | None,
+    facility_ids: Collection[uuid.UUID] | None = None,
 ) -> RecipientOptions:
-    found = session.execute(
+    stmt = (
         select(InventoryBatch, Facility, Medicine)
         .join(Facility, Facility.id == InventoryBatch.facility_id)
         .join(Medicine, Medicine.id == InventoryBatch.medicine_id)
         .where(InventoryBatch.id == batch_id)
-    ).one_or_none()
+    )
+    if facility_ids is not None:
+        stmt = stmt.where(Facility.id.in_(facility_ids))
+    found = session.execute(stmt).one_or_none()
     if found is None:
         raise NotFoundError("Batch not found.")
     batch, donor, medicine = found
 
-    facilities = {f.id: f for f in session.scalars(select(Facility))}
-    inputs = load_pair_inputs(session, as_of, medicine_ids=[medicine.id])
-    routes = {
-        r.to_facility_id: r
-        for r in session.scalars(
-            select(TransportRoute).where(TransportRoute.from_facility_id == donor.id)
-        )
-    }
+    facility_stmt = select(Facility)
+    if facility_ids is not None:
+        facility_stmt = facility_stmt.where(Facility.id.in_(facility_ids))
+    facilities = {f.id: f for f in session.scalars(facility_stmt)}
+    inputs = load_pair_inputs(
+        session,
+        as_of,
+        facility_ids=facility_ids,
+        medicine_ids=[medicine.id],
+    )
+    route_stmt = select(TransportRoute).where(TransportRoute.from_facility_id == donor.id)
+    if facility_ids is not None:
+        route_stmt = route_stmt.where(TransportRoute.to_facility_id.in_(facility_ids))
+    routes = {route.to_facility_id: route for route in session.scalars(route_stmt)}
     recipients = [  # R8: every other facility is evaluated, including those with no data
         RecipientInput(
             facility_info(f),
@@ -314,15 +339,19 @@ def strategy_comparison(
     recipient_id: uuid.UUID,
     medicine_id: uuid.UUID,
     horizon_days: int,
+    facility_ids: Collection[uuid.UUID] | None = None,
 ) -> StrategyComparison:
     """Read-only ST1-ST3 comparison; writes nothing and creates no proposals."""
-    recipient = session.get(Facility, recipient_id)
+    recipient_stmt = select(Facility).where(Facility.id == recipient_id)
+    if facility_ids is not None:
+        recipient_stmt = recipient_stmt.where(Facility.id.in_(facility_ids))
+    recipient = session.scalar(recipient_stmt)
     medicine = session.get(Medicine, medicine_id)
     if recipient is None or medicine is None:
         raise NotFoundError("Facility or medicine not found.")
 
     facilities, recipient_data, donors = _load_donor_universe(
-        session, as_of, recipient_id, medicine_id
+        session, as_of, recipient_id, medicine_id, facility_ids
     )
     suppliers = {str(s.id): (s.code, s.name) for s in session.scalars(select(Supplier))}
     result = compare_strategies(

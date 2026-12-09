@@ -10,13 +10,14 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypeGuard
 
 from pydantic import ValidationError
 
 from app.algorithms.enums import StockoutRiskLevel
 from app.algorithms.expiry import ALLOWED_WINDOWS
 from app.core.errors import AppError
+from app.schemas.assistant import AssistantTool
 from app.services.assistant.tool_support import (
     medicine_label,
 )
@@ -265,6 +266,10 @@ def tool_definitions() -> list[dict[str, Any]]:
 
 def _error(message: str) -> ToolResult:
     return ToolResult({"error": message}, f"Error: {message}", is_error=True)
+
+
+def is_assistant_tool(name: str) -> TypeGuard[AssistantTool]:
+    return name in TOOLS
 
 
 def execute_tool(ctx: ToolContext, name: str, raw_input: Any) -> ToolResult:

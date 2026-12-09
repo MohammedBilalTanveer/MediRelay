@@ -4,6 +4,16 @@ Schema: docs/ARCHITECTURE.md §3. The `forecasts` cache table is deferred to P1 
 """
 
 from app.db.base import Base
+from app.models.identity import (
+    Organization,
+    Permission,
+    Role,
+    RolePermission,
+    Session,
+    User,
+    UserFacilityMembership,
+    UserRoleAssignment,
+)
 from app.models.inventory import (
     ConsumptionRecord,
     IncomingShipment,
@@ -35,12 +45,20 @@ __all__ = [
     "InventoryBatch",
     "InventoryMovement",
     "Medicine",
+    "Organization",
+    "Permission",
     "ProcurementProposal",
+    "Role",
+    "RolePermission",
     "ScenarioRun",
+    "Session",
     "StockReservation",
     "Supplier",
     "SupplierLeadTime",
     "TransferItem",
     "TransferProposal",
     "TransportRoute",
+    "User",
+    "UserFacilityMembership",
+    "UserRoleAssignment",
 ]

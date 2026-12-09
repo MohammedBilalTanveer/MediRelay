@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
+from typing import Literal
 
 from app.algorithms.anomaly import observed_by_day
 from app.algorithms.demand import compute_demand_baseline
@@ -20,8 +21,9 @@ ORIGIN_COUNT = 8
 ORIGIN_STEP_DAYS = 7
 HORIZON_DAYS = 7
 MIN_EVALUATED_POINTS = 7
-METHODS: tuple[str, ...] = ("weighted_30_7", "adc_30_only", "adc_7_only")
-PRIMARY_METHOD = "weighted_30_7"
+BacktestMethod = Literal["weighted_30_7", "adc_30_only", "adc_7_only"]
+METHODS: tuple[BacktestMethod, ...] = ("weighted_30_7", "adc_30_only", "adc_7_only")
+PRIMARY_METHOD: BacktestMethod = "weighted_30_7"
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,7 +53,7 @@ class MethodScore:
 
 @dataclass(frozen=True, slots=True)
 class PairBacktest:
-    scores: dict[str, MethodScore]
+    scores: dict[BacktestMethod, MethodScore]
 
     @property
     def sufficient(self) -> bool:
@@ -63,7 +65,7 @@ def backtest_origins(as_of: date) -> tuple[date, ...]:
     return tuple(as_of - timedelta(days=ORIGIN_STEP_DAYS * k) for k in range(ORIGIN_COUNT, 0, -1))
 
 
-def method_adc(baseline: DemandBaseline, method: str) -> Decimal | None:
+def method_adc(baseline: DemandBaseline, method: BacktestMethod) -> Decimal | None:
     if method == "weighted_30_7":
         return baseline.adjusted_adc  # production F6 rule incl. its documented fallbacks
     if method == "adc_30_only":

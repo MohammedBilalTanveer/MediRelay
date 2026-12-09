@@ -14,8 +14,18 @@ from app.algorithms.enums import (
     ProcurementRecommendationStatus,
     ProcurementStatus,
 )
-from app.api.deps import ClockDep, DbSession, DemoActions, PolicyDep
+from app.api.deps import (
+    ApiAccess,
+    ClockDep,
+    DbSession,
+    DemoActions,
+    PolicyDep,
+    accessible_facility_ids,
+    ensure_facility_access,
+    require_permission,
+)
 from app.api.pagination import PageDep, count_rows
+from app.core.errors import NotFoundError
 from app.models import Facility, ProcurementProposal
 from app.schemas.procurement import ProcurementRecommendationPage
 from app.schemas.refs import Page
@@ -32,7 +42,11 @@ from app.services.forecasting import analytics_meta
 from app.services.procurement import procurement_rows
 from app.services.refs import load_refs
 
-router = APIRouter(prefix="/procurement", tags=["procurement"])
+router = APIRouter(
+    prefix="/procurement",
+    tags=["procurement"],
+    dependencies=[require_permission("procurement.recommendation.read")],
+)
 
 
 @router.get("/recommendations", response_model=ProcurementRecommendationPage)
@@ -41,6 +55,7 @@ def list_recommendations(
     clock: ClockDep,
     policy: PolicyDep,
     paging: PageDep,
+    access: ApiAccess,
     facility_id: uuid.UUID | None = None,
     medicine_id: uuid.UUID | None = None,
     recommendation_status: ProcurementRecommendationStatus | None = None,
@@ -50,6 +65,9 @@ def list_recommendations(
 ) -> ProcurementRecommendationPage:
     """Every (facility, medicine) pair in scope; orders first, soonest projected stockout first."""
     as_of = clock.today()
+    allowed_facility_ids = accessible_facility_ids(session, access)
+    if facility_id is not None:
+        ensure_facility_access(facility_id, allowed_facility_ids)
     facilities, medicines = load_refs(session)
     region_by_facility = (
         {
@@ -65,7 +83,13 @@ def list_recommendations(
         policy,
         facilities,
         medicines,
-        facility_ids=[facility_id] if facility_id else None,
+        facility_ids=(
+            [facility_id]
+            if facility_id
+            else list(allowed_facility_ids)
+            if allowed_facility_ids is not None
+            else None
+        ),
         medicine_ids=[medicine_id] if medicine_id else None,
         recommendation_status=recommendation_status,
         supplier=supplier,
@@ -82,7 +106,23 @@ def list_recommendations(
     )
 
 
-def _detail(session: DbSession, proposal_id: uuid.UUID) -> ProcurementProposalOut:
+def _ensure_proposal_access(
+    session: DbSession,
+    proposal_id: uuid.UUID,
+    allowed_facility_ids: frozenset[uuid.UUID] | None,
+) -> None:
+    proposal = session.get(ProcurementProposal, proposal_id)
+    if proposal is None:
+        raise NotFoundError("Procurement proposal not found.")
+    ensure_facility_access(proposal.facility_id, allowed_facility_ids)
+
+
+def _detail(
+    session: DbSession,
+    proposal_id: uuid.UUID,
+    allowed_facility_ids: frozenset[uuid.UUID] | None,
+) -> ProcurementProposalOut:
+    _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
     facilities, medicines = load_refs(session)
     return wf.proposal_detail(session, proposal_id, facilities, medicines)
 
@@ -91,29 +131,41 @@ def _detail(session: DbSession, proposal_id: uuid.UUID) -> ProcurementProposalOu
     "/proposals",
     response_model=ProcurementProposalOut,
     status_code=http_status.HTTP_201_CREATED,
-    dependencies=[DemoActions],
+    dependencies=[DemoActions, require_permission("procurement.proposal.create")],
 )
 def create_proposal(
-    body: ProcurementCreate, session: DbSession, clock: ClockDep, policy: PolicyDep
+    body: ProcurementCreate,
+    session: DbSession,
+    clock: ClockDep,
+    policy: PolicyDep,
+    access: ApiAccess,
 ) -> ProcurementProposalOut:
     """Store a `proposed` request with the current engine recommendation as evidence (PW2)."""
+    allowed_facility_ids = accessible_facility_ids(session, access)
+    ensure_facility_access(body.facility_id, allowed_facility_ids)
     facilities, medicines = load_refs(session)
     pid = wf.create_proposal(session, clock, policy, body, facilities, medicines)
-    return wf.proposal_detail(session, pid, facilities, medicines)
+    return _detail(session, pid, allowed_facility_ids)
 
 
 @router.get("/proposals", response_model=Page[ProcurementProposalOut])
 def list_proposals(
     session: DbSession,
     paging: PageDep,
+    access: ApiAccess,
     status: ProcurementStatus | None = None,
     facility_id: uuid.UUID | None = None,
 ) -> Page[ProcurementProposalOut]:
+    allowed_facility_ids = accessible_facility_ids(session, access)
+    if facility_id is not None:
+        ensure_facility_access(facility_id, allowed_facility_ids)
     stmt = select(ProcurementProposal)
     if status is not None:
         stmt = stmt.where(ProcurementProposal.status == status.value)
     if facility_id is not None:
         stmt = stmt.where(ProcurementProposal.facility_id == facility_id)
+    if allowed_facility_ids is not None:
+        stmt = stmt.where(ProcurementProposal.facility_id.in_(allowed_facility_ids))
     stmt = stmt.order_by(
         ProcurementProposal.created_at.desc(), ProcurementProposal.proposal_code.desc()
     )
@@ -129,64 +181,94 @@ def list_proposals(
 
 
 @router.get("/proposals/{proposal_id}", response_model=ProcurementProposalOut)
-def get_proposal(proposal_id: uuid.UUID, session: DbSession) -> ProcurementProposalOut:
-    return _detail(session, proposal_id)
+def get_proposal(
+    proposal_id: uuid.UUID,
+    session: DbSession,
+    access: ApiAccess,
+) -> ProcurementProposalOut:
+    return _detail(session, proposal_id, accessible_facility_ids(session, access))
 
 
 @router.post(
-    "/{proposal_id}/approve", response_model=ProcurementProposalOut, dependencies=[DemoActions]
+    "/{proposal_id}/approve",
+    response_model=ProcurementProposalOut,
+    dependencies=[DemoActions, require_permission("procurement.proposal.approve")],
 )
 def approve(
     proposal_id: uuid.UUID,
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
+    access: ApiAccess,
     body: CommentBody | None = None,
 ) -> ProcurementProposalOut:
+    allowed_facility_ids = accessible_facility_ids(session, access)
+    _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
     wf.approve(session, clock, policy, proposal_id, body.comment if body else None)
-    return _detail(session, proposal_id)
+    return _detail(session, proposal_id, allowed_facility_ids)
 
 
 @router.post(
-    "/{proposal_id}/reject", response_model=ProcurementProposalOut, dependencies=[DemoActions]
+    "/{proposal_id}/reject",
+    response_model=ProcurementProposalOut,
+    dependencies=[DemoActions, require_permission("procurement.proposal.approve")],
 )
 def reject(
-    proposal_id: uuid.UUID, body: ReasonBody, session: DbSession, clock: ClockDep, policy: PolicyDep
+    proposal_id: uuid.UUID,
+    body: ReasonBody,
+    session: DbSession,
+    clock: ClockDep,
+    policy: PolicyDep,
+    access: ApiAccess,
 ) -> ProcurementProposalOut:
+    allowed_facility_ids = accessible_facility_ids(session, access)
+    _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
     wf.reject(session, clock, policy, proposal_id, body.reason)
-    return _detail(session, proposal_id)
+    return _detail(session, proposal_id, allowed_facility_ids)
 
 
 @router.post(
-    "/{proposal_id}/cancel", response_model=ProcurementProposalOut, dependencies=[DemoActions]
+    "/{proposal_id}/cancel",
+    response_model=ProcurementProposalOut,
+    dependencies=[DemoActions, require_permission("procurement.proposal.create")],
 )
 def cancel(
-    proposal_id: uuid.UUID, body: ReasonBody, session: DbSession, clock: ClockDep, policy: PolicyDep
+    proposal_id: uuid.UUID,
+    body: ReasonBody,
+    session: DbSession,
+    clock: ClockDep,
+    policy: PolicyDep,
+    access: ApiAccess,
 ) -> ProcurementProposalOut:
+    allowed_facility_ids = accessible_facility_ids(session, access)
+    _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
     wf.cancel(session, clock, policy, proposal_id, body.reason)
-    return _detail(session, proposal_id)
+    return _detail(session, proposal_id, allowed_facility_ids)
 
 
 @router.post(
     "/{proposal_id}/order-simulated",
     response_model=ProcurementProposalOut,
-    dependencies=[DemoActions],
+    dependencies=[DemoActions, require_permission("procurement.order")],
 )
 def order_simulated(
     proposal_id: uuid.UUID,
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
+    access: ApiAccess,
     body: EmptyBody | None = None,
 ) -> ProcurementProposalOut:
+    allowed_facility_ids = accessible_facility_ids(session, access)
+    _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
     wf.order_simulated(session, clock, policy, proposal_id)
-    return _detail(session, proposal_id)
+    return _detail(session, proposal_id, allowed_facility_ids)
 
 
 @router.post(
     "/{proposal_id}/receive-simulated",
     response_model=ProcurementProposalOut,
-    dependencies=[DemoActions],
+    dependencies=[DemoActions, require_permission("procurement.receive")],
 )
 def receive_simulated(
     proposal_id: uuid.UUID,
@@ -194,6 +276,9 @@ def receive_simulated(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
+    access: ApiAccess,
 ) -> ProcurementProposalOut:
+    allowed_facility_ids = accessible_facility_ids(session, access)
+    _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
     wf.receive_simulated(session, clock, policy, proposal_id, body)
-    return _detail(session, proposal_id)
+    return _detail(session, proposal_id, allowed_facility_ids)

@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, union
 from sqlalchemy.orm import Session
 
 from app.algorithms.anomaly import detect_anomalies
@@ -19,7 +20,14 @@ from app.algorithms.enums import (
 from app.algorithms.forecasting import risk_sort_key
 from app.algorithms.types import DomainWarning, Policy
 from app.core.errors import NotFoundError
-from app.models import AuditLog, Facility, Medicine, ProcurementProposal, TransferProposal
+from app.models import (
+    AuditLog,
+    Facility,
+    InventoryBatch,
+    Medicine,
+    ProcurementProposal,
+    TransferProposal,
+)
 from app.repositories.analytics_inputs import load_pair_inputs
 from app.schemas.dashboard import (
     DashboardKpis,
@@ -47,6 +55,7 @@ def build_dashboard_summary(
     facility_id: uuid.UUID | None = None,
     region: str | None = None,
     window_days: int = 30,
+    facility_ids: Collection[uuid.UUID] | None = None,
 ) -> DashboardSummary:
     facilities, medicines = load_refs(session)
     facility_stmt = select(Facility.id).order_by(Facility.code)
@@ -54,6 +63,8 @@ def build_dashboard_summary(
         if facility_id not in facilities:
             raise NotFoundError("Facility not found.")
         facility_stmt = facility_stmt.where(Facility.id == facility_id)
+    if facility_ids is not None:
+        facility_stmt = facility_stmt.where(Facility.id.in_(facility_ids))
     if region:
         facility_stmt = facility_stmt.where(Facility.region == region)
     scope = list(session.scalars(facility_stmt))
@@ -138,8 +149,21 @@ def build_dashboard_summary(
     medicines_tracked = session.scalar(
         select(func.count()).select_from(Medicine).where(Medicine.is_active.is_(True))
     )
+    recent_stmt = select(AuditLog)
+    if facility_ids is not None:
+        related_entities = union(
+            select(TransferProposal.id).where(
+                or_(
+                    TransferProposal.donor_facility_id.in_(scope),
+                    TransferProposal.recipient_facility_id.in_(scope),
+                )
+            ),
+            select(ProcurementProposal.id).where(ProcurementProposal.facility_id.in_(scope)),
+            select(InventoryBatch.id).where(InventoryBatch.facility_id.in_(scope)),
+        )
+        recent_stmt = recent_stmt.where(AuditLog.entity_id.in_(related_entities))
     recent = session.scalars(
-        select(AuditLog).order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(RECENT_N)
+        recent_stmt.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(RECENT_N)
     )
     return DashboardSummary(
         meta=analytics_meta(as_of, AlgorithmVersion.FORECAST, policy, warnings=warnings),

@@ -7,21 +7,25 @@ import uuid
 from fastapi import APIRouter
 from fastapi import status as http_status
 
-from app.api.deps import ClockDep, DbSession, DemoActions, PolicyDep
+from app.api.deps import ClockDep, DbSession, DemoActions, PolicyDep, require_permission
 from app.api.pagination import PageDep
 from app.schemas import simulations as sch
 from app.schemas.refs import Page
 from app.schemas.workflow import TransferDetail
 from app.services import simulations as svc
 
-router = APIRouter(prefix="/simulations", tags=["simulations"])
+router = APIRouter(
+    prefix="/simulations",
+    tags=["simulations"],
+    dependencies=[require_permission("simulation.read")],
+)
 
 
 @router.post(
     "/run",
     response_model=sch.ScenarioRun,
     status_code=http_status.HTTP_201_CREATED,
-    dependencies=[DemoActions],
+    dependencies=[DemoActions, require_permission("simulation.run")],
 )
 def run_simulation(
     body: sch.ScenarioRunCreate, session: DbSession, clock: ClockDep, policy: PolicyDep
@@ -52,7 +56,7 @@ def get_comparison(
     "/{scenario_id}/proposals",
     response_model=TransferDetail,
     status_code=http_status.HTTP_201_CREATED,
-    dependencies=[DemoActions],
+    dependencies=[DemoActions, require_permission("transfer.proposal.create")],
 )
 def create_proposal_from_scenario(
     scenario_id: uuid.UUID,

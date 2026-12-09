@@ -1,7 +1,8 @@
 """Version 1 API router. routers are thin: validate, delegate, serialise."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.api.deps import require_api_access
 from app.api.v1 import (
     anomalies,
     assistant,
@@ -22,7 +23,7 @@ from app.api.v1 import (
     transfers,
 )
 
-api_router = APIRouter()
+api_router = APIRouter(dependencies=[Depends(require_api_access)])
 api_router.include_router(meta.router)
 api_router.include_router(facilities.router)
 api_router.include_router(medicines.router)

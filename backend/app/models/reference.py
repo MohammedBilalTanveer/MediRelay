@@ -50,6 +50,9 @@ class Facility(UuidPrimaryKey, Timestamps, Base):
     priority_tier: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     has_cold_chain_storage: Mapped[bool] = mapped_column(Boolean, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id"), nullable=False
+    )
 
 
 class Medicine(UuidPrimaryKey, Timestamps, Base):

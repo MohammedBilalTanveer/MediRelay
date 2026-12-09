@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query
 from sqlalchemy import or_, select
 
 from app.algorithms.enums import StorageRequirement
-from app.api.deps import DbSession
+from app.api.deps import DbSession, require_permission
 from app.api.pagination import PageDep, count_rows
 from app.core.errors import NotFoundError
 from app.models import Medicine as MedicineRow
@@ -17,7 +17,11 @@ from app.schemas.inventory import Medicine
 from app.schemas.refs import Page
 from app.services.refs import medicine_ref
 
-router = APIRouter(prefix="/medicines", tags=["medicines"])
+router = APIRouter(
+    prefix="/medicines",
+    tags=["medicines"],
+    dependencies=[require_permission("facility.read")],
+)
 
 
 def _medicine(m: MedicineRow) -> Medicine:

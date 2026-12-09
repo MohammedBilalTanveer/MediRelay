@@ -11,7 +11,15 @@ from sqlalchemy import select
 from app.algorithms.enums import AlgorithmVersion, DataQualityStatus, StockoutRiskLevel
 from app.algorithms.forecasting import forecast_stockout, risk_sort_key
 from app.algorithms.types import DomainWarning
-from app.api.deps import ClockDep, DbSession, PolicyDep
+from app.api.deps import (
+    ApiAccess,
+    ClockDep,
+    DbSession,
+    PolicyDep,
+    accessible_facility_ids,
+    ensure_facility_access,
+    require_permission,
+)
 from app.api.pagination import PageDep
 from app.core.errors import NotFoundError
 from app.models import Facility, Medicine
@@ -23,7 +31,11 @@ from app.services.forecasting import analytics_meta, forecast_pairs
 from app.services.insights import backtest_report
 from app.services.refs import facility_ref, load_refs, medicine_ref
 
-router = APIRouter(prefix="/forecasts", tags=["forecasts"])
+router = APIRouter(
+    prefix="/forecasts",
+    tags=["forecasts"],
+    dependencies=[require_permission("forecast.read")],
+)
 
 Horizon = Annotated[int | None, Query(ge=7, le=180)]
 
@@ -34,6 +46,7 @@ def list_stockout_risks(
     clock: ClockDep,
     policy: PolicyDep,
     paging: PageDep,
+    access: ApiAccess,
     facility_id: uuid.UUID | None = None,
     medicine_id: uuid.UUID | None = None,
     risk_level: StockoutRiskLevel | None = None,
@@ -41,7 +54,16 @@ def list_stockout_risks(
     horizon_days: Horizon = None,
 ) -> StockoutRiskPage:
     """Every (facility, medicine) pair in scope, S6 order (critical first, soonest first)."""
-    facility_ids = [facility_id] if facility_id is not None else None
+    allowed_facility_ids = accessible_facility_ids(session, access)
+    if facility_id is not None:
+        ensure_facility_access(facility_id, allowed_facility_ids)
+    facility_ids = (
+        [facility_id]
+        if facility_id is not None
+        else list(allowed_facility_ids)
+        if allowed_facility_ids is not None
+        else None
+    )
     as_of = clock.today()
     forecasts = forecast_pairs(
         session,
@@ -88,12 +110,17 @@ def get_stockout_forecast(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
+    access: ApiAccess,
     horizon_days: Horizon = None,
 ) -> StockoutForecastDetail:
     facility = session.get(Facility, facility_id)
     medicine = session.get(Medicine, medicine_id)
     if facility is None or medicine is None:
         raise NotFoundError("Facility or medicine not found.")
+    ensure_facility_access(
+        facility_id,
+        accessible_facility_ids(session, access),
+    )
 
     as_of = clock.today()
     pair = load_pair_inputs(session, as_of, facility_ids=[facility.id], medicine_ids=[medicine.id])
@@ -144,10 +171,14 @@ def get_backtest(
     clock: ClockDep,
     policy: PolicyDep,
     paging: PageDep,
+    access: ApiAccess,
     facility_id: uuid.UUID | None = None,
     medicine_id: uuid.UUID | None = None,
 ) -> BacktestReport:
     """Rolling-origin MAE/WAPE of the demand baseline (API_CONTRACT §3.9a, BT1-BT4)."""
+    allowed_facility_ids = accessible_facility_ids(session, access)
+    if facility_id is not None:
+        ensure_facility_access(facility_id, allowed_facility_ids)
     facilities, medicines = load_refs(session)
     return backtest_report(
         session,
@@ -156,6 +187,12 @@ def get_backtest(
         facilities,
         medicines,
         paging,
-        facility_ids=[facility_id] if facility_id else None,
+        facility_ids=(
+            [facility_id]
+            if facility_id
+            else list(allowed_facility_ids)
+            if allowed_facility_ids is not None
+            else None
+        ),
         medicine_ids=[medicine_id] if medicine_id else None,
     )

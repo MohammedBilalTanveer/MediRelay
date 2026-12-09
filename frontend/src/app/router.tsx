@@ -6,6 +6,13 @@ import { AppShell } from '../components/layout/AppShell';
 import { OverviewPage } from '../features/overview/OverviewPage';
 import { NotFoundPage } from './NotFoundPage';
 import { RouteErrorPage } from './RouteErrorPage';
+import {
+  LoginPage,
+  SignupPage,
+  PendingApprovalPage,
+  ChangePasswordPage,
+} from '../features/auth/AuthPages';
+import { LiveAuthGate } from './LiveAuthGate';
 
 /**
  * Route-level code splitting: every page except the landing Overview is loaded on demand,
@@ -118,9 +125,17 @@ export const appRoutes: RouteObject[] = [
 ];
 
 export const routes: RouteObject[] = [
+  { path: 'login', element: <LoginPage /> },
+  { path: 'signup', element: <SignupPage /> },
+  { path: 'account-pending-approval', element: <PendingApprovalPage /> },
+  { path: 'change-password', element: <ChangePasswordPage /> },
   {
     path: '/',
-    element: <AppShell />,
+    element: (
+      <LiveAuthGate>
+        <AppShell />
+      </LiveAuthGate>
+    ),
     hydrateFallbackElement: <LoadingState label="Loading MediRelay Sentinel…" />,
     // Pathless layout route: a page error renders inside the shell, keeping navigation usable.
     children: [{ errorElement: <RouteErrorPage />, children: appRoutes }],

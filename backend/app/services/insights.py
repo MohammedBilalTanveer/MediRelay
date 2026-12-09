@@ -243,10 +243,17 @@ def backtest_report(
 
 
 def equity_report(
-    session: Session, as_of: date, policy: Policy, lookback_days: int
+    session: Session,
+    as_of: date,
+    policy: Policy,
+    lookback_days: int,
+    facility_ids: Collection[uuid.UUID] | None = None,
 ) -> EquityReport:
-    facilities = list(session.scalars(select(Facility).order_by(Facility.code)))
-    forecasts = forecast_pairs(session, as_of, policy)
+    facility_stmt = select(Facility).order_by(Facility.code)
+    if facility_ids is not None:
+        facility_stmt = facility_stmt.where(Facility.id.in_(facility_ids))
+    facilities = list(session.scalars(facility_stmt))
+    forecasts = forecast_pairs(session, as_of, policy, facility_ids=facility_ids)
     critical: dict[uuid.UUID, int] = {}
     high: dict[uuid.UUID, int] = {}
     for (facility_id, _), (_, forecast) in forecasts.items():
@@ -262,6 +269,8 @@ def equity_report(
         column: InstrumentedAttribute[uuid.UUID], statuses: list[str], since: datetime | None
     ) -> dict[uuid.UUID, int]:
         stmt = select(column, func.count()).where(TransferProposal.status.in_(statuses))
+        if facility_ids is not None:
+            stmt = stmt.where(column.in_(facility_ids))
         if since is not None:
             stmt = stmt.where(TransferProposal.created_at >= since)
         return {fid: int(n) for fid, n in session.execute(stmt.group_by(column))}

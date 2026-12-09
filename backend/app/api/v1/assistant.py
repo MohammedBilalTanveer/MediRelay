@@ -4,14 +4,18 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request
 
-from app.api.deps import ClockDep, DbSession, PolicyDep
+from app.api.deps import ClockDep, DbSession, PolicyDep, require_permission
 from app.api.rate_limit import SlidingWindowRateLimiter
 from app.core.config import Settings
 from app.core.errors import RateLimitedError
 from app.schemas.assistant import AssistantChatRequest, AssistantChatResponse, AssistantStatus
 from app.services.assistant import service
 
-router = APIRouter(prefix="/assistant", tags=["assistant"])
+router = APIRouter(
+    prefix="/assistant",
+    tags=["assistant"],
+    dependencies=[require_permission("dashboard.read_network")],
+)
 
 
 def _limiter(request: Request) -> SlidingWindowRateLimiter:

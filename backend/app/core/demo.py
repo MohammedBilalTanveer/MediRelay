@@ -24,6 +24,10 @@ class DemoActionsDisabledError(ForbiddenError):
 def require_demo_actions(request: Request) -> None:
     """Dependency for every state-changing endpoint: 403 DEMO_ACTIONS_DISABLED unless demo."""
     settings: Settings = request.app.state.settings
+    if settings.app_data_mode != "synthetic":
+        raise DemoActionsDisabledError(
+            "Demo actions are disabled: synthetic demo data mode is not active."
+        )
     if not settings.demo_actions_enabled:
         raise DemoActionsDisabledError(
             "Demo actions are disabled: the server is not running with APP_MODE=demo."

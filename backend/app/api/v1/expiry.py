@@ -14,7 +14,15 @@ from app.algorithms.enums import (
     ExpiryRiskLevel,
 )
 from app.algorithms.expiry import ALLOWED_WINDOWS
-from app.api.deps import ClockDep, DbSession, PolicyDep
+from app.api.deps import (
+    ApiAccess,
+    ClockDep,
+    DbSession,
+    PolicyDep,
+    accessible_facility_ids,
+    ensure_facility_access,
+    require_permission,
+)
 from app.api.pagination import PageDep
 from app.core.errors import BusinessValidationError
 from app.schemas.dashboard import ExpiryRiskPage
@@ -22,7 +30,11 @@ from app.services.expiry import expiry_rows
 from app.services.forecasting import analytics_meta
 from app.services.refs import load_refs
 
-router = APIRouter(prefix="/expiry", tags=["expiry"])
+router = APIRouter(
+    prefix="/expiry",
+    tags=["expiry"],
+    dependencies=[require_permission("expiry.read")],
+)
 
 
 @router.get("/risks", response_model=ExpiryRiskPage)
@@ -31,6 +43,7 @@ def list_expiry_risks(
     clock: ClockDep,
     policy: PolicyDep,
     paging: PageDep,
+    access: ApiAccess,
     facility_id: uuid.UUID | None = None,
     medicine_id: uuid.UUID | None = None,
     window_days: Annotated[int, Query(ge=1, le=365)] = 90,
@@ -46,6 +59,9 @@ def list_expiry_risks(
             details={"field": "window_days", "allowed": list(ALLOWED_WINDOWS)},
         )
     as_of = clock.today()
+    allowed_facility_ids = accessible_facility_ids(session, access)
+    if facility_id is not None:
+        ensure_facility_access(facility_id, allowed_facility_ids)
     facilities, medicines = load_refs(session)
     rows, warnings = expiry_rows(
         session,
@@ -53,7 +69,13 @@ def list_expiry_risks(
         policy,
         facilities,
         medicines,
-        facility_ids=[facility_id] if facility_id else None,
+        facility_ids=(
+            [facility_id]
+            if facility_id
+            else list(allowed_facility_ids)
+            if allowed_facility_ids is not None
+            else None
+        ),
         medicine_ids=[medicine_id] if medicine_id else None,
         window_days=window_days,
     )

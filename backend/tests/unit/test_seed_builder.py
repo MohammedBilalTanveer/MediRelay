@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from datetime import date, timedelta
 
 from app.seed.builder import HISTORY_DAYS, build_seed_plan, seed_id
+from app.seed.reference import DEMO_ORGANIZATION_ID
 from app.seed.scenarios import EXPLICIT_PAIRS, SPARSE_OBSERVED
 
 D = date(2026, 12, 7)
@@ -29,6 +30,12 @@ def test_no_account_tables_in_plan() -> None:
     plan = build_seed_plan(D)
     assert "users" not in plan.rows
     assert "roles" not in plan.rows
+
+
+def test_facilities_are_scoped_to_the_demo_organization() -> None:
+    plan = build_seed_plan(D)
+    assert plan.rows["facilities"]
+    assert {row["organization_id"] for row in plan.rows["facilities"]} == {DEMO_ORGANIZATION_ID}
 
 
 def test_consumption_history_window_and_uniqueness() -> None:

@@ -2680,9 +2680,18 @@
             "title": "Algorithm Versions",
             "type": "object"
           },
+          "app_data_mode": {
+            "enum": [
+              "synthetic",
+              "live"
+            ],
+            "title": "App Data Mode",
+            "type": "string"
+          },
           "app_mode": {
             "enum": [
               "demo",
+              "live",
               "readonly"
             ],
             "title": "App Mode",
@@ -2731,6 +2740,7 @@
           "version",
           "demo_mode",
           "app_mode",
+          "app_data_mode",
           "demo_actions_enabled",
           "business_date",
           "business_date_fixed",

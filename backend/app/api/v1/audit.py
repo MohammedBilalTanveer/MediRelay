@@ -10,14 +10,18 @@ from fastapi import APIRouter, Query
 from sqlalchemy import select
 
 from app.algorithms.enums import ActorType
-from app.api.deps import DbSession
+from app.api.deps import DbSession, require_permission
 from app.api.pagination import PageDep, count_rows
 from app.models import AuditLog
 from app.schemas.dashboard import AuditLogEntry
 from app.schemas.refs import Page
 from app.services.audit import audit_entry
 
-router = APIRouter(prefix="/audit-logs", tags=["audit"])
+router = APIRouter(
+    prefix="/audit-logs",
+    tags=["audit"],
+    dependencies=[require_permission("audit.read")],
+)
 
 
 def _lower(value: date | datetime) -> datetime:

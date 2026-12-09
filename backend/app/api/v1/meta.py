@@ -23,6 +23,7 @@ def meta(request: Request, clock: Annotated[Clock, Depends(get_clock)]) -> MetaR
         version=__version__,
         demo_mode=settings.app_mode == "demo",
         app_mode=settings.app_mode,
+        app_data_mode=settings.app_data_mode,
         demo_actions_enabled=settings.demo_actions_enabled,
         business_date=clock.today(),
         business_date_fixed=clock.is_fixed,

@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Literal
 
+from app.algorithms.backtest import BacktestMethod
 from app.schemas.common import ApiModel
 from app.schemas.refs import AnalyticsMeta, FacilityRef, MedicineRef
-
-BacktestMethod = Literal["weighted_30_7", "adc_30_only", "adc_7_only"]
 
 
 class AnomalyRow(ApiModel):

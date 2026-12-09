@@ -12,7 +12,16 @@ from sqlalchemy import Select, UnaryExpression, or_, select
 from app.algorithms.enums import BatchStatus, MovementType, ReservationStatus
 from app.algorithms.inventory import is_expired, is_usable, usable_lots
 from app.algorithms.types import BatchState
-from app.api.deps import ClockDep, DbSession, DemoActions, PolicyDep
+from app.api.deps import (
+    ApiAccess,
+    ClockDep,
+    DbSession,
+    DemoActions,
+    PolicyDep,
+    accessible_facility_ids,
+    ensure_facility_access,
+    require_permission,
+)
 from app.api.pagination import PageDep, count_rows
 from app.core.errors import NotFoundError
 from app.models import (
@@ -29,7 +38,11 @@ from app.schemas.workflow import BatchStatusBody
 from app.services.batch_status import change_batch_status
 from app.services.refs import facility_ref, medicine_ref
 
-router = APIRouter(prefix="/inventory", tags=["inventory"])
+router = APIRouter(
+    prefix="/inventory",
+    tags=["inventory"],
+    dependencies=[require_permission("inventory.read")],
+)
 
 MOVEMENT_LIMIT = 50
 SortKey = Literal[
@@ -90,6 +103,7 @@ def list_batches(
     session: DbSession,
     clock: ClockDep,
     paging: PageDep,
+    access: ApiAccess,
     facility_id: uuid.UUID | None = None,
     medicine_id: uuid.UUID | None = None,
     status: BatchStatus | None = None,
@@ -99,6 +113,9 @@ def list_batches(
 ) -> Page[BatchRow]:
     as_of = clock.today()
     stmt = _base()
+    allowed_facility_ids = accessible_facility_ids(session, access)
+    if allowed_facility_ids is not None:
+        stmt = stmt.where(InventoryBatch.facility_id.in_(allowed_facility_ids))
     if facility_id is not None:
         stmt = stmt.where(InventoryBatch.facility_id == facility_id)
     if medicine_id is not None:
@@ -129,11 +146,20 @@ def list_batches(
 
 
 @router.get("/batches/{batch_id}", response_model=BatchDetail)
-def get_batch(batch_id: uuid.UUID, session: DbSession, clock: ClockDep) -> BatchDetail:
+def get_batch(
+    batch_id: uuid.UUID,
+    session: DbSession,
+    clock: ClockDep,
+    access: ApiAccess,
+) -> BatchDetail:
     found = session.execute(_base().where(InventoryBatch.id == batch_id)).one_or_none()
     if found is None:
         raise NotFoundError("Batch not found.")
     batch, facility, medicine = found
+    ensure_facility_access(
+        facility.id,
+        accessible_facility_ids(session, access),
+    )
     as_of = clock.today()
     peer_batches = session.scalars(
         select(InventoryBatch)
@@ -198,15 +224,27 @@ def get_batch(batch_id: uuid.UUID, session: DbSession, clock: ClockDep) -> Batch
     )
 
 
-@router.post("/batches/{batch_id}/status", response_model=BatchRow, dependencies=[DemoActions])
+@router.post(
+    "/batches/{batch_id}/status",
+    response_model=BatchRow,
+    dependencies=[DemoActions, require_permission("inventory.batch_status.update")],
+)
 def set_batch_status(
     batch_id: uuid.UUID,
     body: BatchStatusBody,
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
+    access: ApiAccess,
 ) -> BatchRow:
     """Audited status change (I4); recalled batches cannot return to available (D-045)."""
+    batch = session.get(InventoryBatch, batch_id)
+    if batch is None:
+        raise NotFoundError("Batch not found.")
+    ensure_facility_access(
+        batch.facility_id,
+        accessible_facility_ids(session, access),
+    )
     change_batch_status(session, clock, policy, batch_id, body.status, body.reason)
     batch, facility, medicine = session.execute(_base().where(InventoryBatch.id == batch_id)).one()
     return _row(batch, facility, medicine, clock.today())

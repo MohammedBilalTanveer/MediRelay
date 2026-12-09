@@ -70,6 +70,12 @@ class TransferProposal(UuidPrimaryKey, Timestamps, Base):
     created_source: Mapped[str] = mapped_column(String(32), nullable=False)
     # Static label such as "Demo Operator — simulated"; never a verified identity (D-044).
     reviewed_by_label: Mapped[str | None] = mapped_column(String(64))
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        "created_by", ForeignKey("users.id")
+    )
+    reviewed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        "reviewed_by", ForeignKey("users.id")
+    )
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -167,6 +173,12 @@ class ProcurementProposal(UuidPrimaryKey, Timestamps, Base):
     created_source: Mapped[str] = mapped_column(String(32), nullable=False)
     # Static label such as "Demo Operator — simulated"; never a verified identity (D-044).
     reviewed_by_label: Mapped[str | None] = mapped_column(String(64))
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        "created_by", ForeignKey("users.id")
+    )
+    reviewed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        "reviewed_by", ForeignKey("users.id")
+    )
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -182,6 +194,7 @@ class AuditLog(UuidPrimaryKey, CreatedAt, Base):
 
     actor_type: Mapped[str] = mapped_column(String(16), nullable=False)
     actor_label: Mapped[str] = mapped_column(String(64), nullable=False)
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     action: Mapped[str] = mapped_column(String(64), nullable=False)
     entity_type: Mapped[str] = mapped_column(String(32), nullable=False)
     entity_id: Mapped[uuid.UUID | None] = mapped_column()
@@ -207,3 +220,6 @@ class ScenarioRun(UuidPrimaryKey, CreatedAt, Base):
     simulation_results: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     algorithm_version: Mapped[str] = mapped_column(String(48), nullable=False)
     created_source: Mapped[str] = mapped_column(String(32), nullable=False)
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        "created_by", ForeignKey("users.id")
+    )

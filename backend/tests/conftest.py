@@ -19,6 +19,7 @@ def make_settings() -> Callable[..., Settings]:
         values: dict[str, Any] = {
             "app_env": "test",
             "app_mode": "demo",
+            "app_data_mode": "synthetic",
             "app_business_date": BUSINESS_DATE,
             "database_url": "postgresql+psycopg://unused@127.0.0.1:1/unused",
             "cors_origins": ["http://localhost:5173"],

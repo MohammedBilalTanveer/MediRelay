@@ -55,6 +55,7 @@ const meta = (enabled: boolean): MetaResponse => ({
   version: '1',
   demo_mode: true,
   app_mode: enabled ? 'demo' : 'readonly',
+  app_data_mode: 'synthetic',
   demo_actions_enabled: enabled,
   business_date: '2026-12-07',
   business_date_fixed: true,

@@ -72,6 +72,7 @@ class InventoryMovement(UuidPrimaryKey, CreatedAt, Base):
     reference_type: Mapped[str | None] = mapped_column(String(32))
     reference_id: Mapped[uuid.UUID | None] = mapped_column()
     actor_label: Mapped[str | None] = mapped_column(String(64))  # static demo label (D-044)
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     business_date: Mapped[date] = mapped_column(Date, nullable=False)
 
 

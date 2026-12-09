@@ -19,6 +19,7 @@ from app.api.rate_limit import (
     SlidingWindowRateLimiter,
 )
 from app.api.v1 import api_router
+from app.api.v1.auth import router as auth_router
 from app.core.clock import Clock, build_clock
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
@@ -60,14 +61,18 @@ def create_app(
         max_requests=PUBLIC_MUTATION_LIMIT,
         window_seconds=PUBLIC_MUTATION_WINDOW_SECONDS,
     )
+    app.state.auth_login_rate_limiter = SlidingWindowRateLimiter(
+        max_requests=settings.auth_login_limit,
+        window_seconds=settings.auth_login_window_seconds,
+    )
 
     # Middleware order: last added runs first.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_credentials=False,
-        allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "X-CSRF-Token"],
     )
     app.add_middleware(
         PublicMutationRateLimitMiddleware,
@@ -78,6 +83,7 @@ def create_app(
 
     register_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(auth_router, prefix="/api/v1")
     app.include_router(api_router, prefix="/api/v1")
     return app
 

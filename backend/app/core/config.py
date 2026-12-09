@@ -6,9 +6,11 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 DEFAULT_LLM_MODEL = "claude-opus-5-5"
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -26,7 +28,17 @@ class Settings(BaseSettings):
 
     app_env: Literal["development", "test", "production"] = "development"
     # No-login demo boundary (D-044): state-changing demo actions run only when APP_MODE=demo.
-    app_mode: Literal["demo", "readonly"] = "demo"
+    app_mode: Literal["demo", "live", "readonly"] = "demo"
+    app_data_mode: Literal["synthetic", "live"] = "synthetic"
+    demo_seed_on_start: bool = False
+    demo_reset_enabled: bool = False
+    csrf_trusted_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
+    session_cookie_name: str = "__Host-medirelay_session"
+    session_idle_timeout_minutes: int = Field(default=30, ge=5, le=1440)
+    session_absolute_timeout_hours: int = Field(default=8, ge=1, le=168)
+    auth_login_limit: int = Field(default=10, ge=1, le=100)
+    auth_login_window_seconds: int = Field(default=300, ge=30, le=3600)
+    bootstrap_admin_email: str = ""
     # Fixed business date for deterministic demo/test calculations (DECISIONS D-004).
     app_business_date: date | None = None
     log_level: str = "INFO"
@@ -42,6 +54,34 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr | None = None
     llm_model: str = ""
     llm_timeout_seconds: float = Field(default=30.0, ge=5, le=120)
+
+    @model_validator(mode="after")
+    def _validate_data_and_workflow_modes(self) -> Settings:
+        if self.app_data_mode == "live" and self.app_mode == "demo":
+            raise ValueError("APP_DATA_MODE=live cannot use APP_MODE=demo")
+        if self.app_data_mode == "synthetic" and self.app_mode == "live":
+            raise ValueError("APP_DATA_MODE=synthetic cannot use APP_MODE=live")
+        if self.app_data_mode == "live" and (self.demo_seed_on_start or self.demo_reset_enabled):
+            raise ValueError("Demo seed/reset are forbidden when APP_DATA_MODE=live")
+        if self.app_data_mode == "synthetic" and self.app_mode == "live":
+            raise ValueError("Synthetic data cannot use live workflow mode")
+        if self.app_env == "production" and self.app_data_mode == "live":
+            if not self.session_cookie_name.startswith("__Host-"):
+                raise ValueError("Live production requires a __Host- session cookie name")
+            origins = (*self.cors_origins, *self.csrf_trusted_origins)
+            if (
+                not self.cors_origins
+                or not self.csrf_trusted_origins
+                or any(
+                    urlsplit(origin).hostname in {"localhost", "127.0.0.1", "::1"}
+                    for origin in origins
+                )
+            ):
+                raise ValueError("Live production requires explicit non-local browser origins")
+            database_name = (make_url(self.database_url).database or "").lower()
+            if "demo" in database_name or database_name.endswith("_test"):
+                raise ValueError("Live production cannot use a demo or test database")
+        return self
 
     @field_validator("database_url", mode="before")
     @classmethod
@@ -60,11 +100,35 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
 
+    @field_validator("csrf_trusted_origins", mode="before")
+    @classmethod
+    def _split_csrf_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
+
     @field_validator("cors_origins")
     @classmethod
     def _reject_wildcard(cls, value: list[str]) -> list[str]:
         if "*" in value:
             raise ValueError("CORS_ORIGINS must list explicit origins; '*' is not allowed")
+        return value
+
+    @field_validator("csrf_trusted_origins")
+    @classmethod
+    def _reject_csrf_wildcard(cls, value: list[str]) -> list[str]:
+        if "*" in value:
+            raise ValueError("CSRF_TRUSTED_ORIGINS must list explicit origins; '*' is not allowed")
+        for origin in value:
+            parsed = urlsplit(origin)
+            if (
+                parsed.scheme not in {"http", "https"}
+                or not parsed.netloc
+                or parsed.path not in {"", "/"}
+                or parsed.query
+                or parsed.fragment
+            ):
+                raise ValueError("CSRF_TRUSTED_ORIGINS entries must be exact origins")
         return value
 
     @field_validator("llm_api_key", mode="before")

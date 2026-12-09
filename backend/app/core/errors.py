@@ -42,6 +42,23 @@ class ForbiddenError(AppError):
     default_code = "FORBIDDEN"
 
 
+class AuthenticationRequiredError(AppError):
+    status_code = 401
+    default_code = "AUTHENTICATION_REQUIRED"
+
+
+class PermissionDeniedError(ForbiddenError):
+    default_code = "PERMISSION_DENIED"
+
+
+class FacilityScopeError(PermissionDeniedError):
+    default_code = "FACILITY_SCOPE_VIOLATION"
+
+
+class OrganizationScopeError(PermissionDeniedError):
+    default_code = "ORGANIZATION_SCOPE_VIOLATION"
+
+
 class NotFoundError(AppError):
     status_code = 404
     default_code = "NOT_FOUND"
