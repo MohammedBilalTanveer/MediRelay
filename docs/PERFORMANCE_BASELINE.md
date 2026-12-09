@@ -148,8 +148,10 @@ so no speculative bundle rewrite was made.
 
 ## Overview route-splitting follow-up (2026-12-10)
 
-**Source context:** `main` at `125caa0` plus the current uncommitted router change.
-**Command:** `npm run build` (`frontend/`); Vite 8.4.1; 3,610 transformed modules.
+**Source context:** committed `main` at
+[`e816709`](https://github.com/MohammedBilalTanveer/MediRelay/commit/e8167098819e47eb0c7236beffabb2cdeffb07d2).
+The change is covered by [CI run 48408059147](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48408059147).
+**Local command:** `npm run build` (`frontend/`); Vite 8.4.1; 3,610 transformed modules.
 
 The Overview route was the one major page still eagerly imported by the router. It now uses the
 existing route-level lazy loader, matching the other operational pages. The Overview module and
@@ -160,12 +162,19 @@ captured before this change:
 |---|---:|---:|---:|
 | Main `index` | 1,173.42 kB / 322.88 kB | 697.64 kB / 189.07 kB | 475.78 kB / 133.81 kB (40.6% / 41.4%) |
 | Overview page | Eagerly included in `index` | 28.80 kB / 8.14 kB | Loaded when Overview is requested |
+| `chartUtils` dependency | Eagerly included in `index` | 419.72 kB / 119.40 kB | Emitted separately from the initial entry |
 | Digital Twin `TwinScene` | 1,040.79 kB / 283.39 kB | 1,040.83 kB / 283.42 kB | Still route-isolated; effectively unchanged |
 
+The local Windows build reported the `index` gzip size as 189.07 kB; CI's build of the same commit
+reported 189.09 kB. Both reported 697.64 kB minified; the hosted CI value is the current committed
+build evidence. The 0.02 kB gzip difference is recorded as observed; no cause was isolated.
+
 The production build passed. Vite still warns that both the initial `index` chunk and `TwinScene`
-exceed the 500 kB warning threshold. The change is limited to loading the Overview page on demand;
-it does not alter its route, data, authorization or rendered behavior. Bundle sizes are build
-artifacts, not browser runtime or network performance measurements.
+exceed the 500 kB warning threshold. This measures entry-bundle reduction, not all assets needed
+after navigating to `/overview`: the Overview module and chart dependency are separate lazy
+chunks, and the total transferred bytes for that route (including shared dependencies) were not
+measured. The change does not alter the route, data, authorization or rendered behavior. Bundle
+sizes are build artifacts, not browser runtime or network performance measurements.
 
 ## Final verification
 

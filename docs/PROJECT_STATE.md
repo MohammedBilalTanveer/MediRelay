@@ -1,49 +1,57 @@
 # MediRelay Sentinel — Verified Project State
 
-This file records executed checks, not inferred capability. Synthetic demo business date remains
-fixed at 2026-12-07.
+This file records executed checks, not inferred capability. `APP_BUSINESS_DATE` is optional; the
+documented synthetic seed anchor is 2026-12-07 when that setting is configured.
 
-_Updated: 2026-12-10._
+_Last verified: 2026-12-10 · source commit `e8167098819e47eb0c7236beffabb2cdeffb07d2`._
 
-## Current snapshot and verification provenance
+## Current repository and CI evidence
 
-- **Audit date:** 2026-12-10. The checkout was clean at the start of this work: branch `main`,
-  HEAD `125caa01c6b45b140cd4ccdf0fef6d0c3be11063` (`125caa0`), matching `origin/main`. This audit's
-  documentation and lazy-loading changes are uncommitted and are not covered by that hosted run.
-- **Latest hosted CI:** [run 48395025785](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48395025785)
-  succeeded for the exact HEAD commit on a `push` event (2026-12-09). Backend: 545 tests passed in
-  288.54 seconds; frontend: 189 tests across 25 test files; Playwright: 37 passed in 7.1 minutes.
-- **Accessibility and layout in that run:** axe-core 4.14.1 scanned 22 routes with zero reported
-  critical, serious, moderate or minor violations. Responsive checks covered 29 routes at six
-  viewports: 1920×1080, 1600×900, 1366×768, 1024×768, 768×1024 and 390×844. Hosted browser:
-  Microsoft Edge 158.0.4370.61 on GitHub Actions Linux.
-- **Quality and supply-chain jobs:** backend OpenAPI freshness, Ruff, Mypy and tests passed;
-  frontend ESLint, TypeScript, Prettier, tests and build passed; Python and npm audits reported no
-  known vulnerabilities; tracked environment-file and Gitleaks checks passed. Pull-request
-  dependency review was skipped because this was a push, not a pull request.
-- **Manual/hosted status:** the project owner confirms the live hosted smoke test and manual
-  keyboard, screen-reader and contrast reviews are complete. This is owner-reported manual
-  verification, separate from CI; the exact route-by-route smoke-test checklist was not retained.
-  It was not independently repeated during this audit.
-- **Boundaries:** no hosted settings, production data, credentials, deployment or push were
-  changed. Automated checks do not establish clinical validity, production capacity, regulatory
-  compliance or WCAG conformance.
+The audit began on a clean `main` at
+[`e816709`](https://github.com/MohammedBilalTanveer/MediRelay/commit/e8167098819e47eb0c7236beffabb2cdeffb07d2),
+matching `origin/main`. The current reconciliation edits are uncommitted documentation-only changes;
+no application source, API, database or deployment behavior has changed.
 
-## Current local verification (2026-12-10)
+The latest hosted workflow is [CI run 48408059147](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48408059147),
+completed successfully on a `push` event for that exact commit on 2026-12-09 UTC.
 
-Source context: `main` at `125caa0` plus this audit's uncommitted changes. The local build and
-targeted source checks below were executed on 2026-12-10. The hosted CI figures above verify only
-the committed `125caa0` snapshot.
+| Hosted job | Exact result |
+|---|---|
+| Backend checks | Passed: 545 tests in 284.74 seconds; OpenAPI freshness, Ruff lint/format and Mypy passed. |
+| Frontend checks | Passed: 189 tests across 25 files; ESLint, TypeScript, Prettier and production build passed. |
+| Playwright workflows and accessibility | Passed: 37 tests in 7.1 minutes; 22 axe routes had zero reported violations across critical, serious, moderate and minor impacts; responsive checks passed for 29 routes at six viewports. |
+| Dependency and secret scans | Python audit reported no known vulnerabilities; `npm audit` found 0 vulnerabilities; environment-file check passed; Gitleaks reported no leaks. |
+| Pull request dependency review | Skipped because the event was a push; this PR-only job was not a failed check. |
+
+CI used a disposable PostgreSQL test database, synthetic seed and temporary creator/reviewer
+identities. It did not use the hosted application database. The automated accessibility and
+security checks are limited to their tested scope; they are not WCAG certification or penetration
+testing.
+
+## Owner-confirmed manual checks and remaining gaps
+
+- The project owner reports that the live hosted smoke test and manual keyboard, screen-reader and
+  contrast reviews are complete. These checks were not independently repeated for this audit; the
+  route-by-route smoke checklist and assistive-technology/device details were not retained.
+- No independent penetration test, production database isolation/restart test, production capacity
+  test, clinical validation or regulatory assessment is established by CI or this documentation
+  pass.
+- The PR-only dependency-review job remains unverified on a pull-request event.
+- Transfer/procurement approvals and other operational mutations remain simulated actions; the
+  default dataset is synthetic. No real clinical or hospital-system integration is claimed.
+
+## Local verification context (2026-12-10)
+
+The build and OpenAPI checks below were run at source commit `e816709` before this documentation-only
+reconciliation. The final diff and relative documentation links were checked after the edits.
 
 | Area | Command / evidence | Result |
 |---|---|---|
-| Frontend production build | `npm run build` (`frontend\`) | Passed on 2026-12-10: 3,610 modules; main `index` 697.64 kB / 189.07 kB gzip, down from 1,173.42 kB / 322.88 kB; `OverviewPage` is a 28.80 kB / 8.14 kB gzip async chunk. `TwinScene` remains isolated at 1,040.83 kB / 283.42 kB gzip. Vite still warns that both `index` and `TwinScene` exceed 500 kB. |
-| Frontend typecheck / lint / format | `npm run typecheck`; `npm run lint`; `npm run format:check` (`frontend\`) | All passed on 2026-12-10. |
-| Frontend unit/component tests | Initial `npm run test` (`frontend\`) | 183 passed and 6 timed out at the default worker load; no assertions failed. |
-| Frontend unit/component rerun | `.\node_modules\.bin\vitest.cmd run --maxWorkers=2` (`frontend\`) | Passed on 2026-12-10: 189 tests in 25 files. |
-| Hosted backend and E2E suites | CI run 48395025785 for exact starting HEAD | Backend 545 passed; Playwright 37 passed. These checks cover `125caa0`, not this worktree. |
-| Diff whitespace check | `git diff --check` (repository root) | Passed on 2026-12-10. |
-| Submission check | `bash scripts/verify_submission.sh` (Git Bash, repository root) | Passed on 2026-12-10: tracked files total 3,031,868 bytes (<10 MB); no tracked file >500 kB, forbidden paths or secret patterns; local and remote branches contain only `main`; Git object store 6.82 MiB. |
+| Frontend production build | `npm run build` (`frontend\`) | Passed on 2026-12-10 at `e816709`: 3,610 modules; main `index` 697.64 kB / 189.07 kB gzip, `OverviewPage` 28.80 kB / 8.14 kB gzip, `chartUtils` 419.72 kB / 119.40 kB gzip and `TwinScene` 1,040.83 kB / 283.42 kB gzip. Vite warns that `index` and `TwinScene` exceed 500 kB. The CI build for the same commit reported 189.09 kB gzip for `index`; see the build notes in `PERFORMANCE_BASELINE.md`. |
+| OpenAPI snapshot | `.venv\Scripts\python -m scripts.export_openapi --check` (`backend\`) | Passed on 2026-12-10. |
+| Documentation diff | `git diff --check` (repository root) | Passed after the edits on 2026-12-10. |
+| Relative Markdown links | Python standard-library check across `docs/**/*.md` | Passed: all relative file links resolve. |
+| Changed files | `git status --short` | Documentation only: 11 files under `docs/`; no application, API, migration or deployment files changed. |
 
 The live deployment uses synthetic data and simulated workflow actions. Operational APIs require
 an active server-side session, permission and scope checks in both configured data modes; public
@@ -74,10 +82,11 @@ spot-check had `color-contrast` marked incomplete at some sizes; the authenticat
 violations but did not report axe `incomplete` items. See
 [ACCESSIBILITY_AUDIT.md](./ACCESSIBILITY_AUDIT.md) for details.
 
-## Restored authentication and retained dashboard optimization (2026-12-09)
+## Historical auth restoration and dashboard optimization (2026-12-09; before D-070)
 
 The login/signup implementation was already committed in `34c6526`; its later working-tree
-removal was undone without discarding the dashboard/query optimization or other current edits.
+removal was undone without discarding the dashboard/query optimization or other work in that
+historical worktree.
 This section captures the earlier restoration state before D-070; its no-login synthetic-demo
 statement and test results are historical and superseded by the current authenticated-access
 verification above. The local application database was previously upgraded forward from
@@ -91,20 +100,21 @@ database was touched.
 | Frontend type check | `npm run typecheck` (`frontend\`) | Passed |
 | Frontend unit/component tests | `npm run test -- --maxWorkers=2` (`frontend\`) | Passed: 166 tests in 20 files |
 | Initial default-worker frontend run | `npm run test` (`frontend\`) | 164 passed, 2 timed out at 5 seconds; both timed-out test files passed on focused rerun and the full two-worker run passed |
-| Full backend suite, static checks and OpenAPI freshness | Not rerun after restoring auth | Not verified for this combined worktree |
-| Frontend lint/build and Playwright | Not rerun after restoring auth | Not verified for this combined worktree |
+| Full backend suite, static checks and OpenAPI freshness | Not rerun at that historical stage after restoring auth | Later superseded by current CI run 48408059147 at `e816709` |
+| Frontend lint/build and Playwright | Not rerun at that historical stage after restoring auth | Later superseded by current CI run 48408059147 at `e816709` |
 | Database changes | Local synthetic `medirelay` only | Forward migration applied; no reset/seed; no hosted/live database changes |
 
 Dashboard optimization measurements and the 503-test backend run were recorded on the preceding
 no-login worktree, not after the auth restoration. They remain historical evidence in
-`docs/PERFORMANCE_BASELINE.md`; they are not reported as current checks. No hosted CI or production
-deployment verification has been run for this worktree.
+`docs/PERFORMANCE_BASELINE.md`; they are not reported as current checks. At that stage, hosted CI
+and production deployment verification had not yet run against the auth-restoration worktree; the
+later current CI evidence is recorded at the top of this file.
 
-## Auth UI and demo-reset regression verification (2026-12-09)
+## Historical auth UI and demo-reset regression verification (2026-12-09)
 
 Source context: `main` at `34c65269b574617248447c877212df50099c2414` with uncommitted auth UI,
-seed-reset, dashboard and documentation changes. The seed reset now refreshes seeded operational
-tables without truncating stable facilities, preserving user facility memberships.
+seed-reset, dashboard and documentation changes. At that snapshot, seed reset refreshed seeded
+operational tables without truncating stable facilities, preserving user facility memberships.
 
 | Area | Command / evidence | Result |
 |---|---|---|
@@ -115,7 +125,7 @@ tables without truncating stable facilities, preserving user facility membership
 | Full Playwright suite | Earlier run during this UI task on 2026-12-09 | 30 passed, 1 failed at demo-reset setup, 4 did not run; the reset failure is covered by the successful targeted integration and golden-flow reruns above. Full suite not rerun. |
 
 The browser E2E used the local synthetic demo database and reset it before and after the golden
-flow. No hosted/live database was touched. No commit, push or deployment was made.
+flow. No hosted/live database was touched. No commit, push or deployment was made at that stage.
 
 ## Earlier local remediation verification (before the current auth restoration)
 
@@ -148,10 +158,12 @@ review also passed.
 The 28-test Playwright/accessibility run preceded the final URL-bound refinements; those refinements
 were covered by the final frontend unit suite and do not alter layout or workflow rendering.
 
-## Latest hosted CI evidence
+## Historical hosted CI evidence (2026-12-08; commit aef5749)
 
 Workflow run [48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
-completed successfully on 2026-12-08 for commit `aef57493e72e0be372e62f5b9f7fc56c5c29d806`:
+completed successfully on 2026-12-08 for commit `aef57493e72e0be372e62f5b9f7fc56c5c29d806`.
+This is retained as historical evidence; the current hosted run is 48408059147 at `e816709`, in
+the current verification section above.
 
 | Job | Result | Recorded finding |
 |---|---|---|
@@ -209,26 +221,26 @@ for 17 pages; automated layout coverage included 1920×1080, 1600×900, 1366×76
   suite.
 - No real patient or hospital data is used.
 
-## Remaining verification gaps and known product limits
+## Current verification gaps and known product limits
 
-- Manual keyboard-only and screen-reader review were not performed; axe and responsive browser
-  checks are automated coverage, not a substitute for that review.
-- A production deployment smoke test and verification of existing hosted database persistence
-  across application restarts were not performed. CI seeding verifies the disposable test database,
-  not a hosted production database.
-- Read-only PostgreSQL API latency and SQL-count benchmarks were run on the disposable local
-  `medirelay_test` database on 2026-12-09; hosted and unknown databases were not used.
-- No separate security review was run. The latest hosted dependency and secret scans passed on
-  `aef5749`; those scans do not cover the current uncommitted remediation edits.
-- Pull request dependency review remains unverified because the latest workflow was triggered by a
-  push; that job was skipped by design.
+- The project owner reports manual keyboard, screen-reader and contrast reviews complete. This
+  report was not independently repeated; axe and responsive browser checks do not replace manual
+  review or establish WCAG conformance.
+- The project owner reports the hosted smoke test complete, but the route-by-route checklist was
+  not retained. Production database persistence/restart behavior, production capacity, clinical
+  validity and regulatory compliance remain unverified.
+- Read-only PostgreSQL API latency and SQL-count benchmarks used the disposable local
+  `medirelay_test` database; no hosted or unknown database was used.
+- Hosted dependency and secret scans passed at `e816709`; no independent penetration test is
+  established by those scans.
+- Pull request dependency review remains unverified because CI 48408059147 was triggered by a
+  push; that PR-only job was skipped by design.
 - Frontend build succeeds but warns that the main and Digital Twin chunks exceed the configured
-  size warning threshold.
-- The frontend API client validates successful JSON responses against a backend-generated OpenAPI
-  snapshot; local and CI freshness checks cover the snapshot, while hosted CI has not yet run on the
-  current uncommitted changes.
-- Some UI filters (Procurement search/supplier/region; Forecast/Expiry category and data-quality)
-  and FEFO position in the Inventory drawer still require contract changes.
+  size warning threshold. The total bytes requested after navigating to `/overview` were not
+  measured; see `docs/PERFORMANCE_BASELINE.md`.
+- The generated OpenAPI snapshot freshness check passed in CI 48408059147.
+- Procurement search/supplier/region, forecast/expiry data-quality filtering and FEFO detail are
+  implemented and included in the current `e816709` verification; they are not open contract gaps.
 
 ## Efficiency verification (2026-12-09)
 

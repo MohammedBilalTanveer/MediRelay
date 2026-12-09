@@ -1,11 +1,11 @@
-# MediRelay Sentinel — Synthetic Seed Data Specification (v1.0, 2026-12-07)
+# MediRelay Sentinel — Synthetic Seed Data Specification (v1.1, updated 2026-12-10)
 
-Implemented in M2 by `backend/scripts/seed_demo_data.py`. Every name, place and number is **fictional**.
+Implemented by `backend/scripts/seed_demo_data.py`. Every name, place and number is **fictional**.
 
 ## 1. Determinism
-- Anchor: business date `D = APP_BUSINESS_DATE` (default `2026-12-07`). All dates are offsets from D (`D-90 … D+180`).
+- Anchor: business date `D = APP_BUSINESS_DATE` when configured; otherwise the application's current UTC date. `.env.example` sets `APP_BUSINESS_DATE=2026-12-07` for deterministic local demo data. All dates are offsets from D (`D-90 … D+180`).
 - Random noise (consumption only) uses `random.Random(20261207)`; iteration order is sorted by facility code, then medicine code, then date.
-- Seed is idempotent: it truncates demo tables in one transaction and re-inserts (refuses unless `DEMO_MODE=true`).
+- The CLI requires `APP_DATA_MODE=synthetic` and `APP_MODE=demo`. By default it replaces the synthetic demo tables in one transaction. With `--if-empty`, it seeds only when the facilities table is empty; if facilities already exist, it leaves the database unchanged. The CLI does not accept `--allow-production` (DECISIONS D-073).
 - After seeding, `validate_seed()` asserts: on_hand = Σ movements per batch (I2); reserved = Σ active reservations (T8); no negative quantities; one consumption row per pair/date; every scenario below exists.
 - Exact quantities are final in `backend/app/seed/scenarios.py` (worked numbers in its docstring). Forecast outcomes are pinned by `tests/integration/test_seed_scenarios.py` (M2); expiry, redistribution, procurement and simulation outcomes are pinned when those engines land (M5, M6, M9). The **outcome column below is the contract**; quantities shown here are indicative.
 
@@ -79,6 +79,12 @@ operational routes and APIs.
 | 10 | Competing proposals for the same stock | NV-CMS07 × ALU-20-120 batch with ~600 available; two `proposed` transfers of ~400 each (to CHC04 and CHC05). | First approval succeeds; second → 409 `REVALIDATION_FAILED`; reserved ≤ on_hand. |
 
 **Additional coverage seeded:** expired-but-on-hand batch (NV-CHC04 × ORS-SACH, expired D-3) · quarantined batch (NV-RH01 × RL-500-INF) · overdue confirmed shipment (NV-CHC05 × PCM-500-TAB, D-2 → `INBOUND_OVERDUE`) · `planned` shipment (not counted) · no supplier lead time (NV-CHC05 × MGS-500-INJ → `LEAD_TIME_UNKNOWN`) · AMX-250-SUS stocked at NV-DH02 (never offered for AMX-500-CAP needs) · history: 2 `received_simulated`, 1 `rejected`, 1 `approved` (reservation + conditional inbound), 1 `dispatched_simulated` (in-transit inbound to NV-CHC04 × PCM-500-TAB), all with matching movements and audit rows.
+
+## Version history
+
+- **v1.1 (2026-12-10):** Reconciled the documented date anchor and CLI safety conditions with
+  current configuration and `seed_demo_data.py`; see DECISIONS D-073. Seed scenarios and expected
+  domain outcomes are unchanged.
 
 ## 4. Demand anomalies (D-052)
 

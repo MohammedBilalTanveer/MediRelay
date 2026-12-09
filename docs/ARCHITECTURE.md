@@ -73,7 +73,7 @@ api/v1 ──▶ services ──▶ algorithms (pure)
 - **Policy:** frozen dataclass `algorithms/types.Policy` with `DOMAIN_RULES.md` §19 defaults; `core/policy.py` provides `DEFAULT_POLICY`, the dependency and the serialiser used for every analytics `meta.policy` (D-031).
 - **Feature registry:** `core/features.py` lists implemented algorithm versions and scenario types; `/meta` reports only these (D-032).
 - **Errors:** domain exceptions (`NotFound`, `Forbidden`, `InvalidStateTransition`, `RevalidationFailed`, …) mapped to the contract error shape in one handler. Unexpected errors → generic 500, details logged server-side only.
-- **Data-mode access (D-044, D-068, D-070, D-071):** all operational APIs in synthetic and live data modes require an active server-side session and enforce account status, one active role, permission and facility/organization scope. The frontend gates routes and filters navigation but is not an authorization boundary. Health, minimal metadata, signup and login are public; other auth endpoints require a session. Unsafe operational requests require CSRF validation. Signup remains pending until an authorized administrator acts through the protected Admin Users API/UI. Account lifecycle actions require reasons and create audit records. Simulated state changes still require `APP_MODE=demo` and use simulated attribution (`Demo Operator — simulated`, `Seed history — simulated`, `System`). CORS allowlist, body-size limit, security headers and rate limits remain in force.
+- **Data-mode access (D-068, D-070, D-071):** all operational APIs in synthetic and live data modes require an active server-side session and enforce account status, one active role, permission and facility/organization scope. The frontend gates routes and filters navigation but is not an authorization boundary. Health, minimal metadata, signup and login are public; other auth endpoints require a session. Unsafe operational requests require CSRF validation. Signup remains pending until an authorized administrator acts through the protected Admin Users API/UI. Account lifecycle actions require reasons and create audit records. Simulated state changes still require `APP_MODE=demo` and use simulated attribution (`Demo Operator — simulated`, `Seed history — simulated`, `System`). CORS allowlist, body-size limit, security headers and rate limits remain in force. D-044 is retained in the decision log as historical context only.
 - **Concurrency:** approval/dispatch/cancel use `SELECT … FOR UPDATE` on the transfer row then batch rows ordered by id; `SET LOCAL lock_timeout`. DB check constraints are the last line of defence.
 
 ## 2. Frontend (`frontend/`)
@@ -135,7 +135,7 @@ Indexes (plan §6.2): `inventory_batches(facility_id, medicine_id)`, `inventory_
 | Database | `postgres:17-alpine` via `docker-compose.yml`, host port **5433** (5432 is taken by a local Windows PostgreSQL service) |
 | Dev servers | backend `uvicorn app.main:app --reload --port 8000`; frontend Vite on 5173 proxying `/api` and `/health` to `127.0.0.1:8000` (D-028) |
 | Config | `.env` (git-ignored) from `.env.example`; core app starts with no LLM key |
-| Demo date | `APP_BUSINESS_DATE=2026-12-07` when `DEMO_MODE=true` |
+| Business date | Optional `APP_BUSINESS_DATE`; when configured it fixes the calculation date (the synthetic seed's deterministic anchor is `2026-12-07`). Otherwise the application uses the current UTC date. |
 
 ## 5. Performance rules
 

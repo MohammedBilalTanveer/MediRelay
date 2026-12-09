@@ -1,12 +1,14 @@
 # MediRelay Sentinel — Master Production Readiness, Security, Quality & Release Implementation Plan
 
-> **Status:** This plan's original no-login baseline and proposed authentication implementation
-> sequence are historical. The auth and both-data-mode access policy is implemented and recorded in
-> `docs/DECISIONS.md` D-070; current requirements are in `docs/IMPLEMENTATION_PLAN.md`,
-> `docs/API_CONTRACT.md`, `docs/DOMAIN_RULES.md` and `docs/SECURITY_THREAT_MODEL.md`. Retain this
-> document as the original audit/design record, not as the current implementation checklist.
-> Verification context for the current uncommitted worktree is `main` at `f7d584d`, updated
-> 2026-12-09.
+> **Archived plan:** This plan's original no-login baseline and proposed authentication
+> implementation sequence are historical. The auth and both-data-mode access policy is implemented
+> and recorded in `docs/DECISIONS.md` D-070; current requirements are in
+> `docs/IMPLEMENTATION_PLAN.md`, `docs/API_CONTRACT.md`, `docs/DOMAIN_RULES.md` and
+> `docs/SECURITY_THREAT_MODEL.md`. Retain this document as the original audit/design record, not as
+> the current implementation checklist.
+> The verification context recorded here on 2026-12-09 (`main` at `f7d584d`) is historical and is
+> not the current repository state. Current provenance is in `docs/PROJECT_STATE.md` (source
+> commit `e816709`, CI run `48408059147`).
 
 > **Document type:** Repository-specific implementation blueprint for Claude Code  
 > **Repository:** `MohammedBilalTanveer/MediRelay`  

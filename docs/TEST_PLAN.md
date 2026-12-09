@@ -1,16 +1,17 @@
-# MediRelay Sentinel — Test Plan (v1.4, updated 2026-12-10)
+# MediRelay Sentinel — Test Plan (v1.5, updated 2026-12-10)
 
 Testing is a release gate (plan §15). Never report a command as passing unless it ran; record exact command + exit code.
 
-The audited starting checkout was clean `main` at `125caa01c6b45b140cd4ccdf0fef6d0c3be11063`
-(`125caa0`); changes from this documentation/efficiency pass are uncommitted and are not covered by
-the hosted run. The latest hosted CI,
-[run 48395025785](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48395025785),
-passed on that exact commit on a push event (2026-12-09): backend 545 passed in 288.54 seconds;
+The audited starting checkout was clean `main` at
+[`e816709`](https://github.com/MohammedBilalTanveer/MediRelay/commit/e8167098819e47eb0c7236beffabb2cdeffb07d2),
+matching `origin/main`. The latest hosted CI,
+[run 48408059147](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48408059147),
+passed on that exact commit on a push event (2026-12-09 UTC): backend 545 passed in 284.74 seconds;
 frontend 189 passed across 25 files; Playwright 37 passed in 7.1 minutes. Axe reported zero
 violations on 22 routes; responsive checks passed for 29 routes at six viewports. Python/npm
 dependency audits, environment-file checks and Gitleaks passed. The pull-request dependency review
-was skipped because this was a push.
+was skipped because this was a push. This documentation reconciliation is uncommitted and does not
+change application behavior; the hosted run does not cover these documentation edits.
 
 The project owner reports the live hosted smoke test and manual keyboard, screen-reader and contrast
 reviews complete; those reports are manual, owner-attributed and not CI evidence. The exact
@@ -133,7 +134,7 @@ no page-level horizontal overflow on 29 routes at 1920×1080, 1600×900, 1366×7
 768×1024 and 390×844 — `layout.spec.ts`.
 
 The latest hosted run for the audited starting HEAD,
-[CI 48395025785](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48395025785),
+[CI 48408059147](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48408059147),
 passed all 37 Playwright tests, including the scans and responsive checks above. Earlier interrupted
 local attempts and failed hosted runs are historical and do not describe the latest result. The
 owner-reported manual accessibility review and hosted smoke test are separate from CI; see
@@ -201,14 +202,14 @@ statements from 25 to 15 in the directly comparable no-warm-up five-repeat run. 
 and frontend measurements are in `docs/PERFORMANCE_BASELINE.md`; these remain local synthetic
 benchmarks, not production capacity claims.
 
-Current dashboard follow-up (2026-12-09; `main` at `34c6526` with uncommitted changes): on the same
+Historical dashboard follow-up (2026-12-09; `main` at `34c6526` with uncommitted changes): on the same
 `medirelay_test` dataset, a five-sample interleaved comparison measured median 2.4582 s before vs
 1.2028 s after selected-column loading and procurement forecast reuse. Both paths executed 15 SQL
 statements and returned identical 20,985-byte responses. The complete backend suite after these
 changes passed 503 tests in 497.72 seconds; details and per-endpoint results are in
 `docs/PERFORMANCE_BASELINE.md`.
 
-## 8. Modularization verification
+## 8. Historical modularization verification (2026-12-09)
 
 After the seed, scenario, redistribution, procurement workflow and simulation refactors:
 
@@ -219,6 +220,6 @@ After the seed, scenario, redistribution, procurement workflow and simulation re
 - Frontend typecheck, ESLint, Prettier, 166 Vitest tests and production build passed.
 - Playwright passed 28 tests, including 17 axe scans and six responsive viewport checks.
 
-The above modularization results are historical. The latest local backend suite passed 503 tests
-after the dashboard loading follow-up. The current E2E attempt was stopped before a final result;
-its overall accessibility/layout/workflow outcome remains unverified.
+The above modularization results are historical and predate the current `e816709` verification.
+The local E2E attempt at that point was stopped before a final result; the later hosted run
+48408059147 passed all 37 Playwright tests, as recorded above.

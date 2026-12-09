@@ -2,8 +2,9 @@
 
 ## Latest automated evidence
 
-- **Hosted CI:** [run 48395025785](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48395025785),
-  commit `125caa01c6b45b140cd4ccdf0fef6d0c3be11063` (`125caa0`), push event on 2026-12-09.
+- **Hosted CI:** [run 48408059147](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48408059147),
+  commit [`e816709`](https://github.com/MohammedBilalTanveer/MediRelay/commit/e8167098819e47eb0c7236beffabb2cdeffb07d2),
+  push event on 2026-12-09 UTC.
 - **Runner/browser:** GitHub Actions Linux; Microsoft Edge 158.0.4370.61 (Chromium-based).
 - **Tools:** Playwright 1.65.2 and axe-core 4.14.1 from the frontend lockfile.
 - **Automated scope:** 22 authenticated/public routes scanned using WCAG 2.0 A/AA, WCAG 2.1 A/AA

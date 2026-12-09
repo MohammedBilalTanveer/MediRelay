@@ -7,37 +7,39 @@ the final submission-upgrade requirements. Follow it together with `docs/DOMAIN_
 `docs/API_CONTRACT.md` and `docs/DECISIONS.md`. Current verification evidence is maintained in
 `docs/PROJECT_STATE.md` and `docs/TEST_MATRIX.md`.
 
-**Updated 2026-12-10.** The current audit started from a clean `main` at
-`125caa01c6b45b140cd4ccdf0fef6d0c3be11063` (`125caa0`), matching `origin/main`. The current
-documentation and frontend route-splitting edits are uncommitted and are not covered by the hosted
-run below. No commit, push, deployment or production database operation was made for this audit.
+**Updated 2026-12-10.** The audit began from a clean `main` at
+[`e816709`](https://github.com/MohammedBilalTanveer/MediRelay/commit/e8167098819e47eb0c7236beffabb2cdeffb07d2),
+matching `origin/main`. The latest hosted CI,
+[run 48408059147](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48408059147),
+succeeded for that exact commit on a push event (2026-12-09 UTC). This reconciliation is
+uncommitted and documentation-only; no application code, database, deployment or hosted service
+was changed.
 
-- **Latest hosted CI:** [run 48395025785](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48395025785)
-  succeeded on the exact starting commit on a push event (2026-12-09): backend 545 passed,
-  frontend 189 passed across 25 files, and Playwright 37 passed. Axe reported zero violations on
-  22 routes; responsive checks passed on 29 routes at six viewport sizes. Dependency audits,
-  environment-file checks and Gitleaks passed. The PR-only dependency-review job was skipped.
-- **Owner-reported manual checks:** hosted smoke test and keyboard, screen-reader and contrast
-  review are reported complete by the project owner. They were not independently repeated; the
-  exact smoke-test route checklist was not retained.
-- **Current local change:** the Overview route is now lazy-loaded like the other operational
-  pages. The local build and frontend checks are recorded in `docs/PROJECT_STATE.md`; they do not
-  upgrade the hosted CI evidence to include this worktree.
+- **Backend:** 545 tests passed in 284.74 seconds; OpenAPI freshness, Ruff lint/format and Mypy passed.
+- **Frontend:** 189 tests passed across 25 files; ESLint, TypeScript, Prettier and production build passed.
+- **Playwright/accessibility:** 37 tests passed in 7.1 minutes; axe reported zero violations on 22 routes; responsive checks passed on 29 routes at six viewport sizes.
+- **Dependency/secret scans:** Python/npm audits, tracked environment-file checks and Gitleaks passed. PR-only dependency review was skipped because this was a push.
+- **Manual checks (owner-reported):** the project owner reports hosted smoke testing and keyboard, screen-reader and contrast reviews complete. These were not independently repeated; the exact route checklist and device/assistive-technology details were not retained.
+- **Boundaries:** CI used disposable PostgreSQL and synthetic data, not the hosted application database. No production capacity, clinical validity, penetration-test result or WCAG certification is established.
 
-| Verification area | Latest hosted CI evidence (2026-12-09; exact `125caa0`) |
+The Overview route split is part of the committed `e816709` source and is covered by this CI run.
+Its exact local/CI build sizes and the unmeasured total `/overview` route assets are documented in
+`docs/PERFORMANCE_BASELINE.md`.
+
+| Verification area | Latest hosted CI evidence (2026-12-09 UTC; exact `e816709`) |
 |---|---|
-| Backend CI | Passed: 545 tests, Ruff, Mypy, OpenAPI freshness |
+| Backend CI | Passed: 545 tests in 284.74 seconds, Ruff, Ruff format, Mypy and OpenAPI freshness |
 | Frontend CI | Passed: 189 tests across 25 files, ESLint, TypeScript, Prettier and production build |
 | Playwright/accessibility | Passed: 37 tests; 22 axe routes with zero reported violations; 29 responsive routes at six viewports |
 | Dependency/secret scans | Python/npm audits, tracked environment-file check and Gitleaks passed |
 | Pull request dependency review | Skipped because this successful run was triggered by a push |
 | Authentication in both data modes | Implemented; automated coverage passed in the hosted backend/frontend/E2E suites |
-| Accessibility | Automated and manual provenance is recorded in `docs/ACCESSIBILITY_AUDIT.md`; owner reports manual keyboard, screen-reader and contrast reviews complete |
-| Production boundaries | Owner reports hosted smoke testing complete; no production capacity, clinical validity or WCAG certification is implied |
+| Accessibility | Automated and owner-reported manual provenance is recorded in `docs/ACCESSIBILITY_AUDIT.md`; no certification is claimed |
+| Production boundaries | Hosted smoke test is owner-reported; production persistence/restart, capacity and clinical validation remain unverified |
 
 Hosted browser testing used a disposable PostgreSQL database and synthetic seed. Automated axe
-and responsive checks do not replace manual assistive-technology testing. The current audit did not
-access or reset a production database.
+and responsive checks do not replace manual assistive-technology testing. No production database
+was accessed or reset in this audit.
 
 ## Code-quality remediation status (2026-12-09)
 
@@ -128,12 +130,12 @@ Responsibility-based modularization is implemented for the five primary backend 
 | P1.6 Synthetic seed/bootstrap | CI migrations and synthetic seeding plus backend seed tests passed | `backend/app/seed/`, seed CLI/tests, `render.yaml` | Fresh production deployment and existing-data restart persistence remain unverified |
 | P2.1 Traceable test matrix | Updated | `docs/TEST_MATRIX.md`, `docs/TEST_PLAN.md`, `docs/PROJECT_STATE.md` | Maintain dates, commit context and explicit statuses with future runs |
 | P2.2 WCAG 2.2 A/AA | 22 hosted axe routes reported zero violations; responsive checks passed on 29 routes at six viewports | Frontend E2E/accessibility/UI | Owner reports manual keyboard, screen-reader and contrast review complete; exact manual route checklist was not retained |
-| P2.3 Workflow E2E | All 37 hosted Playwright tests passed in CI 48395025785 | `frontend/e2e/golden-flow.spec.ts` | Owner reports hosted smoke test complete; it is separate from CI |
-| P2.4 Reproducible performance benchmarks | Pure, traced-memory, local PostgreSQL API/SQL and frontend build benchmarks measured locally | `backend/scripts/benchmark_analytics.py`, `docs/PERFORMANCE_BASELINE.md`, `docs/TEST_PLAN.md` | Production/load testing not run; synthetic benchmark results are not service-level targets |
-| P2.5 Procurement pagination | Implemented and covered by backend tests | Procurement API/service/repository and tests | Local procurement API benchmark measured 0.6838 s median / 8 SQL statements; no production claim |
+| P2.3 Workflow E2E | All 37 hosted Playwright tests passed in CI 48408059147 | `frontend/e2e/golden-flow.spec.ts` | Owner reports hosted smoke test complete; it is separate from CI |
+| P2.4 Reproducible performance benchmarks | Pure, traced-memory, local PostgreSQL API/SQL, and frontend build benchmarks measured locally; current frontend bundle also built in CI | `backend/scripts/benchmark_analytics.py`, `docs/PERFORMANCE_BASELINE.md`, `docs/TEST_PLAN.md` | Production/load testing not run; synthetic benchmark results are not service-level targets |
+| P2.5 Procurement pagination | Implemented and covered by backend tests | Procurement API/service/repository and tests | Historical local synthetic-DB benchmark (2026-12-09; efficiency source `172393a`) measured 0.6838 s median / 8 SQL statements; no production claim |
 | P2.6 Backend combined approval KPI | Implemented and covered by backend/frontend suites | Dashboard schema/service and frontend shell/KPI | Production latency/workload verification not run |
 | P2.7 High-value filters/FEFO detail | Implemented and covered; generated contract includes `fefo_position` | Procurement, forecast, expiry and inventory API/UI | No remaining contract gap identified |
-| P2.8 Dependency/secret hygiene | Hosted scans passed on latest commit | CI, manifests/lockfiles, repository verification | Pull-request-only dependency review remains unverified |
+| P2.8 Dependency/secret hygiene | Hosted scans passed on `e816709` in CI 48408059147 | CI, manifests/lockfiles, repository verification | Pull-request-only dependency review remains unverified |
 | Repository-wide quality audit | Targeted maintainability refactor and quality gates completed | Backend services, algorithms, assistant and documentation | Submission script passed on 2026-12-10; a separate security review was not part of this phase |
 | README architecture | Updated | `README.md` | Diagram and explanation match current service boundaries; forecasting disclosure retained |
 
@@ -181,8 +183,8 @@ implementation and relevant checks pass.
   format, 138 tests and production build passed. Build still reports large main and Digital Twin
   chunks. The hosted CI run from 2026-12-08 was inspected: dependency/secret and frontend jobs
   passed, while backend pytest and Playwright failed on the limiter-reset test, procurement
-  received-state assertion and 768×1024 `/system` overflow. Local changes address these failures,
-  but current-tree E2E and a later hosted workflow were not run.
+  received-state assertion and 768×1024 `/system` overflow. Local changes addressed these failures,
+  but E2E on the then-current tree and a later hosted workflow had not yet run at that point.
 - 2026-12-09: Completed backend maintainability refactors and local quality gates, and reconciled
   project state, test matrix, test plan, architecture, Claude project rules and README. Pure
   analytics benchmarks ran at 271/1,000/5,000 pairs and 5/15/30 donors; traced-memory peaks were
@@ -205,7 +207,7 @@ implementation and relevant checks pass.
   constrained lazy route exports; and protected lazy database initialization with a concurrency
   regression test. `PROJECT_STATE.md` and `TEST_MATRIX.md` now identify `aef5749` as the branch
   baseline, `e914d0b` as the prior source revision, and successful hosted run `48141471247`.
-- 2026-12-09: Current local verification on the uncommitted `aef5749` worktree: backend `pytest -q`
+- 2026-12-09: Local verification at that historical snapshot on the uncommitted `aef5749` worktree: backend `pytest -q`
   passed 498 tests (including isolated PostgreSQL) in 523.35 seconds; Ruff, Ruff format, Mypy and
   OpenAPI freshness passed. Frontend typecheck, ESLint, Prettier, 163 tests and build passed; build
   still warns about large main and Digital Twin chunks. Local Playwright passed 28 tests in 12.1
@@ -238,7 +240,7 @@ above is the current execution record; the frozen domain/API contracts and decis
 details where they are more specific.
 
 - **Document status:** Canonical implementation specification
-- **Product type:** Synthetic-data operations demo with authenticated access in both configured data modes (D-044, D-068, D-070)
+- **Product type:** Synthetic-data operations demo with authenticated access in both configured data modes (D-068, D-070)
 - **Frontend:** React + TypeScript + Vite
 - **Backend:** Python + FastAPI
 - **Database:** PostgreSQL
@@ -301,9 +303,9 @@ The following work has been reported as started or completed. Treat this as an a
 | Frontend/backend foundation (M1) | Run and verify both applications |
 | WA-1 forecasting engine | Audit algorithms, edge cases and tests; preserve good code |
 | M2 schema, seed and analytics inputs | Verify relationships, constraints and deterministic seed output |
-| M3 synthetic-demo boundary and read APIs | Verify authenticated synthetic and live operational access; preserve public health/metadata and valid read APIs |
+| M3 authenticated operational boundary and read APIs | Verify authenticated synthetic and live operational access; preserve public health/metadata and valid read APIs |
 | WA-2 expiry engine | Audit FEFO logic, expiry calculations and tests |
-| M3 frontend shell and pages | Verify direct `/overview` entry in synthetic mode, live-mode login gate and current page quality |
+| M3 frontend shell and pages | Verify `/` redirects to `/overview`, then login gates operational pages in both modes; verify account controls and current page quality |
 | Gates, docs and local M3 commit | Inspect actual Git status/history and update documentation |
 
 ### 1.1 First actions
@@ -409,7 +411,9 @@ Use Inter or a similarly readable sans-serif. Use consistent spacing, compact bu
 - Consistent page header with title, short description, filters and primary action.
 - Contextual detail drawer or side panel for selected facility, medicine or proposal.
 - Responsive tablet/mobile navigation.
-- No login/profile/account controls in the synthetic demo implying identity verification.
+- Account menu exposes the signed-in user's profile/access details, password change, active
+  sessions and sign-out. This verifies the application's authenticated account, not a person's
+  real-world identity or clinical authority.
 
 ### 3.4 Navigation
 
@@ -424,6 +428,7 @@ Use Inter or a similarly readable sans-serif. Use consistent spacing, compact bu
 9. Crisis Simulator
 10. AI Copilot
 11. Activity & Audit
+12. Admin Users (visible only to users with the required administrative permission)
 
 All pages must be reachable directly and through navigation. `/` should redirect to `/overview`.
 
@@ -515,7 +520,9 @@ All pages must be reachable directly and through navigation. `/` should redirect
 #### Activity & Audit
 
 - Chronological list of proposal creation, simulated approval/rejection, scenario execution, demo-state reset and other meaningful events.
-- Actor label can be `Demo Operator`; do not create user accounts.
+- Show the authenticated actor and scope for operator actions. Retain `Demo Operator`,
+  `Seed history — simulated` and `System` only for synthetic seed/system attribution; do not
+  present these labels as verified human identity or real-world approval.
 - Include timestamp, entity, action, previous/new state where appropriate and reference ID.
 
 ---
@@ -812,7 +819,8 @@ then donor batches in deterministic ID order; reserve stock only after validatio
 the reservation exactly once, receipt records the corresponding synthetic movement, and cancellation
 releases any active reservation. Invalid or repeated transitions fail without side effects. Every
 successful transition is audited; lock conflicts and stale inventory return the contract-defined
-conflict errors. These actions remain simulated and are not identity-authorised.
+conflict errors. These actions remain simulated and do not constitute verified real-world or
+clinical authorization; authenticated operator permissions and actor attribution still apply.
 
 ---
 
@@ -886,6 +894,10 @@ frontend/src/
 - The frontend checks required permissions and filters navigation for clarity; backend session, permission and scope checks remain authoritative.
 - `/account` shows backend-sourced identity, role, assigned scope, effective permissions and active sessions. `/change-password` is session-gated and is mandatory for a bootstrapped first administrator.
 - Health, minimal metadata, signup and login remain public. Signup stays pending until an administrator grants access.
+- Email is an account identifier, not verified contact information. Email/mobile verification,
+  OTP, MFA, SSO and self-service password recovery are not implemented. Authenticated users can
+  change their password; an administrator can issue an audited temporary password that must be
+  changed at the next sign-in.
 - Logout revokes the server session before clearing the client query cache and auth state; unauthorized API responses clear stale auth state.
 - Keep synthetic data isolated and label the active data mode accurately; authentication does not turn simulated approvals into real authorization.
 
@@ -1181,19 +1193,19 @@ Change schema/migrations only when an approved contract change requires it.
 
 **Gate:** Fresh database can migrate and seed successfully; repeated seed yields reproducible data; integrity checks pass.
 
-### M3 — Synthetic-demo foundation and professional app shell
+### M3 — Authenticated operational access and professional app shell
 
 **Backend:** Require an active session for operational APIs in both data modes; preserve public
 health/minimal metadata and account-entry routes, permission/scope enforcement, valid read APIs and
 consistent errors.
 
-**Frontend:** Keep `/` redirecting to `/overview`, then require sign-in before operational pages in
-both modes. Preserve safe intended paths, change-password enforcement, account access and the
-professional backend-connected shell.
+**Frontend:** Keep `/` redirecting to `/overview`, then require sign-in before operational pages
+in both modes. Preserve safe intended paths, mandatory first-admin password change, account access,
+Admin Users permission gating and the professional backend-connected shell.
 
 **Gate:** App starts locally; anonymous operational API and route access is rejected in both modes;
-public health/metadata and login/signup work; authenticated permissions are enforced; overview uses
-backend data.
+public health/metadata and login/signup work; signup remains pending administrator review;
+authenticated permissions are enforced; account controls work; overview uses backend data.
 
 ### M4 — Stockout forecasting
 

@@ -1,5 +1,11 @@
 # Production Readiness Phase 0 — Audit Baseline
 
+> **Historical baseline:** This audit describes `main` at `8d600fe` on 2026-12-09, before the
+> identity/session implementation and later security hardening. Its findings and proposed work are
+> not current configuration or verification status. See [`PROJECT_STATE.md`](./PROJECT_STATE.md),
+> [`DECISIONS.md`](./DECISIONS.md) and [`SECURITY_THREAT_MODEL.md`](./SECURITY_THREAT_MODEL.md)
+> for the current state and decisions.
+
 **Audit date:** 2026-12-09
 **Starting commit:** `8d600fe687550cb3b1afcfa947b003a05fe3aba6`
 **Branch:** `main`
