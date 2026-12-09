@@ -16,6 +16,9 @@ const VIEWPORTS = [
 ];
 
 const ROUTES = [
+  '/login',
+  '/signup',
+  '/account-pending-approval',
   '/overview',
   '/digital-twin',
   '/facilities',

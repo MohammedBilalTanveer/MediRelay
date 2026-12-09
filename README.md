@@ -3,9 +3,11 @@
 *Predict. Simulate. Optimise. Prevent.* — a medicine-supply decision-support prototype for a
 **Regional Healthcare Supply Coordinator** (PromptWars × TCU: The Last-Mile Healthcare Crisis).
 
-> **All data is synthetic.** Facilities, regions, routes, suppliers, batches and consumption are
-> fictional. This is not an EMR, clinical decision system or live dispatch system and gives no
-> clinical advice. There is no login: approvals and dispatches are **simulated demo actions**.
+> **The default demo uses synthetic data.** Facilities, regions, routes, suppliers, batches and
+> consumption are fictional. It is not an EMR, clinical decision system or live dispatch system
+> and gives no clinical advice. The synthetic demo opens without login; a separately configured
+> live-data mode requires approved accounts and permissions. Demo approvals and dispatches are
+> **simulated actions**.
 
 ## What it does
 
@@ -17,6 +19,7 @@
 | Inefficient distribution | Constraint-checked redistribution (donor protected reserve, reservations, expiry, cold chain, route availability) and single/multi-donor/procurement strategy comparison | Redistribution |
 | Delayed procurement | Lead-time, pack-size and MOQ-aware order recommendations with a per-row calculation breakdown | Procurement |
 | Accountability | Simulated approval workflow (transfers + procurement), append-only audit trail, demo reset | Approvals, Audit Trail |
+| Account access | Signup requests require administrator approval; live-data mode uses secure sessions and role permissions | Sign in, account pages |
 | Data quality | Demand anomaly detection, forecast backtest (MAE/WAPE), resource-equity view | Intelligence group |
 | Disruptions | Isolated what-if Crisis Simulation Lab (demand surge, supplier delay, facility outage, batch recall, route disruption) that never mutates live data; follow-up proposals are revalidated against live data | Crisis Lab |
 | Situational awareness | Procedural 3D Digital Twin (lazy-loaded) with a 2D schematic fallback and an accessible facility table | Digital Twin |
@@ -83,7 +86,8 @@ In development, Vite forwards `/api` and `/health` to FastAPI. In deployment, Ve
 startup; an existing database is not reseeded or reset on restart. The seed contains fictional
 facilities, medicines, routes, suppliers, batches and consumption only. The persistent UI badge
 reads **DEMO MODE · SYNTHETIC DATA**. Approvals, transfers, receipts and orders are simulated;
-the application has no login and does not connect to real hospital systems.
+the synthetic demo has no login and does not connect to real hospital systems. Live-data mode is a
+separate, explicitly configured deployment and requires approved accounts and permissions.
 
 Forecasting is a deterministic, recency-weighted 30/7-day consumption baseline followed by the
 backend's shared stock projection. The Forecast Accuracy page compares rolling-origin synthetic
@@ -115,6 +119,15 @@ Prerequisites: Python 3.12, Node ≥ 22.12, Docker Desktop (running).
    npm ci
    npm run dev
    ```
+
+### Troubleshooting database schema errors
+
+`docker compose up -d db` starts PostgreSQL; it does not migrate the schema. From `backend/`,
+run `.venv\Scripts\python -m alembic upgrade head` before starting Uvicorn. If the error says
+`facilities.organization_id does not exist`, the database schema is behind the current source;
+apply the forward migration against the intended local/test database, then restart Uvicorn. Review
+and back up any deployed database before migration. Do not downgrade or reset a database to remove
+authentication tables; keep live and synthetic databases separate.
 
 ## Deploying (Render API + Vercel frontend)
 

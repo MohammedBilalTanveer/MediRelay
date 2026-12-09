@@ -82,29 +82,55 @@ def load_pair_inputs(
     """Algorithm inputs for every pair in scope, keyed by (facility_id, medicine_id)."""
     batches: dict[PairKey, list[BatchState]] = defaultdict(list)
     batch_stmt = _scoped(
-        select(InventoryBatch).order_by(InventoryBatch.expires_on, InventoryBatch.id),
+        select(
+            InventoryBatch.id,
+            InventoryBatch.facility_id,
+            InventoryBatch.medicine_id,
+            InventoryBatch.batch_number,
+            InventoryBatch.expires_on,
+            InventoryBatch.on_hand_quantity,
+            InventoryBatch.reserved_quantity,
+            InventoryBatch.status,
+            InventoryBatch.manufactured_on,
+        ).order_by(InventoryBatch.expires_on, InventoryBatch.id),
         InventoryBatch.facility_id,
         InventoryBatch.medicine_id,
         facility_ids,
         medicine_ids,
     )
-    for b in session.scalars(batch_stmt):
-        batches[(b.facility_id, b.medicine_id)].append(
+    for (
+        batch_id,
+        facility_id,
+        medicine_id,
+        batch_number,
+        expires_on,
+        on_hand,
+        reserved,
+        status,
+        manufactured_on,
+    ) in session.execute(batch_stmt):
+        batches[(facility_id, medicine_id)].append(
             BatchState(
-                batch_id=str(b.id),
-                batch_number=b.batch_number,
-                expires_on=b.expires_on,
-                on_hand=b.on_hand_quantity,
-                reserved=b.reserved_quantity,
-                status=BatchStatus(b.status),
-                manufactured_on=b.manufactured_on,
+                batch_id=str(batch_id),
+                batch_number=batch_number,
+                expires_on=expires_on,
+                on_hand=on_hand,
+                reserved=reserved,
+                status=BatchStatus(status),
+                manufactured_on=manufactured_on,
             )
         )
 
     consumption: dict[PairKey, list[ConsumptionRecord]] = defaultdict(list)
     window_start = as_of - timedelta(days=HISTORY_WINDOW_DAYS)
     consumption_stmt = _scoped(
-        select(ConsumptionRow)
+        select(
+            ConsumptionRow.facility_id,
+            ConsumptionRow.medicine_id,
+            ConsumptionRow.consumption_date,
+            ConsumptionRow.quantity_consumed,
+            ConsumptionRow.data_status,
+        )
         .where(ConsumptionRow.consumption_date >= window_start)
         .where(ConsumptionRow.consumption_date < as_of)
         .order_by(ConsumptionRow.consumption_date),
@@ -113,18 +139,26 @@ def load_pair_inputs(
         facility_ids,
         medicine_ids,
     )
-    for c in session.scalars(consumption_stmt):
-        consumption[(c.facility_id, c.medicine_id)].append(
+    for facility_id, medicine_id, day, quantity, data_status in session.execute(consumption_stmt):
+        consumption[(facility_id, medicine_id)].append(
             ConsumptionRecord(
-                day=c.consumption_date,
-                quantity=c.quantity_consumed,
-                data_status=ConsumptionDataStatus(c.data_status),
+                day=day,
+                quantity=quantity,
+                data_status=ConsumptionDataStatus(data_status),
             )
         )
 
     inbound: dict[PairKey, list[InboundEvent]] = defaultdict(list)
     shipment_stmt = _scoped(
-        select(IncomingShipment)
+        select(
+            IncomingShipment.id,
+            IncomingShipment.facility_id,
+            IncomingShipment.medicine_id,
+            IncomingShipment.quantity,
+            IncomingShipment.expected_arrival_date,
+            IncomingShipment.status,
+            IncomingShipment.reference_code,
+        )
         .where(IncomingShipment.status.in_([s.value for s in OPEN_SHIPMENT_STATUSES]))
         .order_by(IncomingShipment.expected_arrival_date, IncomingShipment.reference_code),
         IncomingShipment.facility_id,
@@ -132,19 +166,38 @@ def load_pair_inputs(
         facility_ids,
         medicine_ids,
     )
-    for s in session.scalars(shipment_stmt):
-        inbound[(s.facility_id, s.medicine_id)].append(
+    for (
+        shipment_id,
+        facility_id,
+        medicine_id,
+        quantity,
+        expected_arrival_date,
+        status,
+        reference_code,
+    ) in session.execute(shipment_stmt):
+        inbound[(facility_id, medicine_id)].append(
             InboundEvent(
                 source_type=InboundSourceType.SUPPLIER_SHIPMENT,
-                source_id=str(s.id),
-                reference_code=s.reference_code,
-                quantity=s.quantity,
-                expected_arrival_date=s.expected_arrival_date,
-                shipment_status=ShipmentStatus(s.status),
+                source_id=str(shipment_id),
+                reference_code=reference_code,
+                quantity=quantity,
+                expected_arrival_date=expected_arrival_date,
+                shipment_status=ShipmentStatus(status),
             )
         )
     transfer_stmt = _scoped(
-        select(TransferProposal, TransferItem)
+        select(
+            TransferProposal.id,
+            TransferProposal.recipient_facility_id,
+            TransferProposal.medicine_id,
+            TransferProposal.proposal_code,
+            TransferProposal.status,
+            TransferProposal.expected_arrival_date,
+            TransferProposal.proposed_arrival_date,
+            TransferItem.quantity,
+            TransferItem.expiry_date_at_proposal,
+            TransferItem.inventory_batch_id,
+        )
         .join(TransferItem, TransferItem.transfer_proposal_id == TransferProposal.id)
         .where(TransferProposal.status.in_([s.value for s in OPEN_TRANSFER_STATUSES]))
         .order_by(TransferProposal.proposal_code, TransferItem.inventory_batch_id),
@@ -153,25 +206,45 @@ def load_pair_inputs(
         facility_ids,
         medicine_ids,
     )
-    for proposal, item in session.execute(transfer_stmt):
-        inbound[(proposal.recipient_facility_id, proposal.medicine_id)].append(
+    for (
+        proposal_id,
+        facility_id,
+        medicine_id,
+        proposal_code,
+        status,
+        transfer_expected_arrival_date,
+        proposed_arrival_date,
+        quantity,
+        transfer_expiry_date,
+        batch_id,
+    ) in session.execute(transfer_stmt):
+        inbound[(facility_id, medicine_id)].append(
             InboundEvent(
                 source_type=InboundSourceType.TRANSFER,
-                source_id=str(proposal.id),
-                reference_code=proposal.proposal_code,
-                quantity=item.quantity,
-                expected_arrival_date=(
-                    proposal.expected_arrival_date or proposal.proposed_arrival_date
-                ),
-                transfer_status=TransferStatus(proposal.status),
-                expires_on=item.expiry_date_at_proposal,
-                lot_key=str(item.inventory_batch_id),
+                source_id=str(proposal_id),
+                reference_code=proposal_code,
+                quantity=quantity,
+                expected_arrival_date=transfer_expected_arrival_date or proposed_arrival_date,
+                transfer_status=TransferStatus(status),
+                expires_on=transfer_expiry_date,
+                lot_key=str(batch_id),
             )
         )
 
     options: dict[PairKey, list[SupplierOption]] = defaultdict(list)
     lead_stmt = _scoped(
-        select(SupplierLeadTime, Supplier)
+        select(
+            SupplierLeadTime.facility_id,
+            SupplierLeadTime.medicine_id,
+            Supplier.id,
+            Supplier.code,
+            Supplier.status,
+            SupplierLeadTime.lead_time_days,
+            SupplierLeadTime.effective_from,
+            SupplierLeadTime.effective_to,
+            SupplierLeadTime.minimum_order_quantity,
+            SupplierLeadTime.pack_size,
+        )
         .join(Supplier, Supplier.id == SupplierLeadTime.supplier_id)
         .order_by(Supplier.code, SupplierLeadTime.effective_from),
         SupplierLeadTime.facility_id,
@@ -179,17 +252,28 @@ def load_pair_inputs(
         facility_ids,
         medicine_ids,
     )
-    for lead, supplier in session.execute(lead_stmt):
-        options[(lead.facility_id, lead.medicine_id)].append(
+    for (
+        facility_id,
+        medicine_id,
+        supplier_id,
+        supplier_code,
+        supplier_status,
+        lead_time_days,
+        effective_from,
+        effective_to,
+        minimum_order_quantity,
+        pack_size,
+    ) in session.execute(lead_stmt):
+        options[(facility_id, medicine_id)].append(
             SupplierOption(
-                supplier_id=str(supplier.id),
-                supplier_code=supplier.code,
-                supplier_active=supplier.status == SupplierStatus.ACTIVE.value,
-                lead_time_days=lead.lead_time_days,
-                effective_from=lead.effective_from,
-                effective_to=lead.effective_to,
-                minimum_order_quantity=lead.minimum_order_quantity,
-                pack_size=lead.pack_size,
+                supplier_id=str(supplier_id),
+                supplier_code=supplier_code,
+                supplier_active=supplier_status == SupplierStatus.ACTIVE.value,
+                lead_time_days=lead_time_days,
+                effective_from=effective_from,
+                effective_to=effective_to,
+                minimum_order_quantity=minimum_order_quantity,
+                pack_size=pack_size,
             )
         )
 

@@ -136,6 +136,7 @@ def build_dashboard_summary(
     )
     procurement_actions = 0
     if scope:
+        stockout_forecasts = {key: forecast for key, (_, forecast) in forecasts.items()}
         actions, _ = procurement_rows_from_inputs(
             pair_inputs,
             session,
@@ -144,6 +145,7 @@ def build_dashboard_summary(
             facilities,
             medicines,
             recommendation_status=ProcurementRecommendationStatus.ORDER_RECOMMENDED,
+            stockout_forecasts=stockout_forecasts,
         )
         procurement_actions = len(actions)
     medicines_tracked = session.scalar(

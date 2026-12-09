@@ -1,4 +1,4 @@
-# MediRelay Sentinel — API Contract (FROZEN v1.1 no-login, 2026-12-07)
+# MediRelay Sentinel — API Contract (FROZEN v1.2, dual data-mode auth, 2026-12-09)
 
 **Status:** Frozen. Changes need a `docs/DECISIONS.md` entry approved by the lead.
 **Source of truth in code:** Pydantic schemas in `backend/app/schemas/` (lead-owned), mirrored in `frontend/src/types/api.ts` (lead-owned). Formulas and enums: `docs/DOMAIN_RULES.md`.
@@ -10,7 +10,7 @@
 
 - Base path `/api/v1` (except `GET /health`). JSON only. Max request body 1 MB (413 `PAYLOAD_TOO_LARGE`).
 - IDs: opaque UUID strings. Dates `YYYY-MM-DD`; timestamps ISO 8601 UTC (`...Z`).
-- **No login (v4, D-044):** there is no authentication, account, token or role. Every read route is public demo data. State-changing demo actions need `APP_MODE=demo` (else 403 `DEMO_ACTIONS_DISABLED`) and are attributed to the static label `Demo Operator — simulated`.
+- **Data-mode access (D-044, D-068):** the synthetic demo remains public and opens without login. Live-data mode requires an approved account, server-side session and role/permission checks. Signup creates a pending account; it does not grant access. Demo actions still require `APP_MODE=demo` and use simulated attribution.
 - Quantities: integers in the medicine's `base_unit`. Rates: numbers rounded to 2 dp.
 - Never returned: password hashes, secrets, stack traces, raw SQL.
 
@@ -22,12 +22,14 @@ type ErrorResponse = { error: { code: ErrorCode; message: string; details: Recor
 
 | HTTP | `code` | When |
 |---|---|---|
+| 401 | `AUTHENTICATION_REQUIRED` / `INVALID_CREDENTIALS` | Missing/expired live-data session or invalid login |
 | 403 | `DEMO_ACTIONS_DISABLED` | A state-changing demo action while `APP_MODE` is not `demo` |
+| 403 | `PERMISSION_DENIED` / `FACILITY_SCOPE_VIOLATION` / `ORGANIZATION_SCOPE_VIOLATION` | Live-data authorization or scope check |
 | 404 | `NOT_FOUND` | Absent record. |
 | 409 | `INVALID_STATE_TRANSITION` / `REVALIDATION_FAILED` / `CONCURRENT_MODIFICATION` / `BATCH_IDENTITY_CONFLICT` | State machine / concurrency / revalidation |
 | 413 | `PAYLOAD_TOO_LARGE` | Body > 1 MB |
 | 422 | `VALIDATION_ERROR` / `PROPOSAL_VALIDATION_FAILED` | Invalid request data / business validation at creation |
-| 429 | `RATE_LIMITED` | Public API state-changing/compute-heavy POST budget or assistant-specific limit (per client IP); public budget is 20 requests per 300 seconds and includes `Retry-After` |
+| 429 | `RATE_LIMITED` | Login, public API state-changing/compute-heavy POST budget or assistant-specific limit; public API budget is 20 requests per 300 seconds and includes `Retry-After` |
 | 500 | `INTERNAL_ERROR` | Unexpected; generic message only |
 
 `REVALIDATION_FAILED` and `PROPOSAL_VALIDATION_FAILED` put `{"reason_codes": [...], "failed_checks": [{"check": str, "reason_code": str, "detail": str}]}` in `details`.
@@ -54,7 +56,7 @@ type AnalyticsMeta = {
 type FacilityRef = { id: UUID; code: string; name: string; facility_type: FacilityType; status: FacilityStatus };
 type MedicineRef = { id: UUID; code: string; name: string; strength: string; dosage_form: string;
                      route: string; base_unit: string; storage_requirement: StorageRequirement };
-type ActorLabel = string;  // static demo attribution, e.g. "Demo Operator — simulated"; never a verified identity (D-044)
+type ActorLabel = string;  // demo attribution; live-data workflow mutations are disabled
 type RiskCounts = { critical: number; high: number; medium: number; low: number; unknown: number };
 ```
 
@@ -62,10 +64,13 @@ All enums (`Role`, `FacilityType`, `BatchStatus`, `TransferStatus`, …) are exa
 
 ---
 
-## 2. Demo boundary (replaces the role matrix, D-044)
+## 2. Data-mode and authorization boundary (D-044, D-068)
 
-- No accounts, login, JWT, roles, RBAC or facility-scoped identity exist. Facility selection is a data filter only.
-- All read endpoints are public and serve only the seeded synthetic dataset.
+- `APP_DATA_MODE=synthetic` serves only synthetic data and keeps the public, no-login demo behavior. Facility selection is a data filter; demo mutations require `APP_MODE=demo`.
+- `APP_DATA_MODE=live` requires an approved user session for operational APIs. The backend enforces account status, assigned roles/permissions and organization/facility scope; frontend route gating is not an authorization boundary.
+- `POST /auth/signup` creates a pending-approval account. An administrator must activate and assign permissions before the account can access live operations.
+- Authentication uses opaque server-side sessions in an HttpOnly cookie, CSRF protection for mutations, password hashing, login throttling, idle/absolute expiry and session revocation. No email verification, MFA or automated password-reset flow is provided.
+- Live-data and synthetic-demo databases/configuration must remain isolated; never seed or reset a live-data database with demo data.
 - State-changing endpoints (simulated approve/reject/cancel/dispatch/receive, procurement order/receive, batch status, scenario runs, demo reset) require `APP_MODE=demo`; otherwise 403 `DEMO_ACTIONS_DISABLED`. Every one requires explicit UI confirmation and is revalidated server-side.
 - All POST/PUT/PATCH/DELETE requests under `/api/v1` share an in-process budget of 20 requests per client IP per 300 seconds. This also covers compute-heavy POST endpoints, so switching mutation routes does not provide a separate budget. The assistant retains its own limit. These controls are per process and are not a production-grade distributed abuse barrier.
 - Audit rows carry `actor_type` (`demo_operator` | `system` | `seed`) and `actor_label`; proposals carry `created_source` and `reviewed_by_label`.
@@ -81,7 +86,8 @@ All enums (`Role`, `FacilityType`, `BatchStatus`, `TransferStatus`, …) are exa
 
 `GET /api/v1/meta` (public)
 ```ts
-{ app_name: "MediRelay Sentinel"; version: string; demo_mode: boolean; app_mode: "demo" | "readonly";
+{ app_name: "MediRelay Sentinel"; version: string; demo_mode: boolean;
+  app_data_mode: "synthetic" | "live"; app_mode: "demo" | "live" | "readonly";
   demo_actions_enabled: boolean; business_date: ISODate;
   business_date_fixed: boolean /* D-027: true when APP_BUSINESS_DATE pins the clock */;
   ai_provider_status: "available" | "not_configured";
@@ -89,9 +95,37 @@ All enums (`Role`, `FacilityType`, `BatchStatus`, `TransferStatus`, …) are exa
   data_notice: string /* "All facilities, medicines and records are synthetic." */ }
 ```
 
-### 3.2 Auth — removed (D-044)
+### 3.2 Authentication and accounts `[D-068]`
 
-There are no auth endpoints. `/api/v1/auth/*` returns 404.
+These endpoints are mounted under `/api/v1/auth`. Signup is available without a session; all
+account/session endpoints except signup and login require an active session. Login sets the opaque
+server-side session cookie and returns the same user/permission envelope as `/me`.
+
+| Method and path | Request / response | Access |
+|---|---|---|
+| `POST /auth/signup` | `{ display_name, email, password, password_confirmation }` → `{ status: "pending_approval", user_id }` | Public; account remains unusable until approved |
+| `POST /auth/login` | `{ email, password }` → `AuthMeResponse`; sets HttpOnly session cookie | Public; throttled |
+| `GET /auth/me` | `AuthMeResponse` | Active session |
+| `GET /auth/csrf` | `{ csrf_token }` | Active session |
+| `POST /auth/logout` | `X-CSRF-Token` → `{ ok: true }` | Active session + CSRF |
+| `POST /auth/change-password` | `{ current_password, new_password }` → `{ ok: true }` | Active session + CSRF |
+| `GET /auth/sessions` | `{ items: AuthSessionOut[] }` | Active session |
+| `DELETE /auth/sessions/{session_id}` | `X-CSRF-Token` → `{ ok: true }` | Own session + CSRF |
+
+`SignupRequest` requires a password of at least 15 characters. Login failures return 401
+`INVALID_CREDENTIALS`; excessive attempts return 429 `RATE_LIMITED`. Signup, login and password
+validation errors use the standard error envelope. Session cookies are HttpOnly, SameSite=Lax,
+and Secure in production. CSRF tokens are sent in the `X-CSRF-Token` header for protected
+state-changing account requests.
+
+```ts
+type AuthUser = {
+  id: UUID; email: string; display_name: string; status: string;
+  must_change_password: boolean; organization_ids: UUID[]; facility_ids: UUID[];
+  roles: string[]; permissions: string[];
+};
+type AuthMeResponse = { user: AuthUser; csrf_token: string };
+```
 
 ### 3.3 Dashboard `[M3 counts, M4/M5 risk fields]`
 

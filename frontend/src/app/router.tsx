@@ -29,7 +29,7 @@ function page<K extends string, M extends Record<K, ComponentType>>(
   };
 }
 
-/** Routes inside the app shell (no login: demo mode, synthetic data). */
+/** Operational routes; LiveAuthGate applies the access policy for the selected data mode. */
 export const appRoutes: RouteObject[] = [
   { index: true, element: <Navigate to="/overview" replace /> },
   { path: 'overview', element: <OverviewPage /> },

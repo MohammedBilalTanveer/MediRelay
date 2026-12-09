@@ -8,6 +8,7 @@ from datetime import date
 from typing import Any
 
 from sqlalchemy import insert, text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.algorithms.enums import ActorType
@@ -40,11 +41,25 @@ def load_seed(session: Session, business_date: date, *, commit: bool = True) -> 
     """
     plan = build_seed_plan(business_date)
     try:
-        session.execute(text(f"TRUNCATE TABLE {', '.join(SEEDED_TABLES)} RESTART IDENTITY"))
+        reset_tables = (table for table in SEEDED_TABLES if table != "facilities")
+        session.execute(text(f"TRUNCATE TABLE {', '.join(reset_tables)} RESTART IDENTITY"))
         for table_name in TABLE_ORDER:
             rows = plan.rows[table_name]
             if rows:
-                session.execute(insert(Base.metadata.tables[table_name]), rows)
+                table = Base.metadata.tables[table_name]
+                if table_name == "facilities":
+                    statement = pg_insert(table).values(rows)
+                    statement = statement.on_conflict_do_update(
+                        index_elements=[table.c.id],
+                        set_={
+                            column: getattr(statement.excluded, column)
+                            for column in rows[0]
+                            if column != "id"
+                        },
+                    )
+                    session.execute(statement)
+                else:
+                    session.execute(insert(table), rows)
         session.execute(
             insert(Base.metadata.tables["audit_logs"]),
             [

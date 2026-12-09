@@ -156,6 +156,41 @@ so no speculative bundle rewrite was made.
 - Focused projection/redistribution/strategy suite: `97 passed` after restoring FEFO baseline.
 - `git diff --check`: passed.
 
+## Dashboard loading follow-up (2026-12-09)
+
+**Source context:** `main` at `34c6526` with the no-login restoration and performance changes
+uncommitted. **Environment:** Windows 11, Python 3.12.5, PostgreSQL 17 in Docker, local
+`medirelay_test`. All measurements below use the disposable `_test` database; no hosted or
+application database was used for performance benchmarking.
+
+The dashboard profile showed redundant stockout forecasting inside procurement and expensive ORM
+entity hydration in `load_pair_inputs()`. The dashboard now passes its computed forecasts into the
+existing procurement helper, while the analytics input loader selects only columns consumed by
+the algorithm. The SQL statement count remains unchanged.
+
+Paired read-only comparison used one warm-up per implementation followed by five interleaved
+samples against the same seeded database. The baseline uses the pre-change loader from `HEAD` and
+recalculates procurement forecasts; the optimized path uses column selection and forecast reuse.
+
+| Path | Median | SQL statements | Response bytes |
+|---|---:|---:|---:|
+| Before (ORM entities + duplicate procurement forecast) | 2.4582 s | 15 | 20,985 |
+| After (selected columns + shared forecast) | 1.2028 s | 15 | 20,985 |
+
+Median latency was 51.1% lower; response bodies were byte-identical across all comparisons.
+Samples were noisy (optimized: 1.9072, 2.3445, 1.2028, 1.1239, 1.1489 seconds), so no p95 or
+production-capacity claim is made.
+
+A separate `benchmark_analytics --pairs 271 --donors 5 --repeats 3 --include-api` run, with its
+own warm-up, measured dashboard 1.7282 s / 15 SQL statements, forecasts 0.7354 s / 7,
+procurement 0.6873 s / 8, inventory 0.0350 s / 2 and expiry 0.7004 s / 7. These timings are
+reported separately from the paired comparison because their sampling methods differ.
+
+Before optimization, direct requests to the running local app database had returned dashboard
+responses in 3.6–4.8 s and facilities responses in 1.5–1.8 s. After the code change, those
+application endpoints were smoke-tested for HTTP 200 only; they were not retimed because
+performance experiments are restricted to the isolated `_test` database.
+
 ## Deliberate deferrals
 
 - FEFO sorting was tested and reverted because 10/50/100-lot microbenchmarks did not improve.

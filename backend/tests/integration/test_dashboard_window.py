@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+import app.algorithms.procurement as procurement_algorithm
 import app.services.dashboard as dashboard_service
 from app.db.session import Database
 from tests.integration.workflow_support import D, client, fid, seeded
@@ -90,6 +91,18 @@ def test_dashboard_loads_pair_inputs_once(
     response = client.get(URL)
     assert response.status_code == 200, response.text
     assert calls == 1
+
+
+def test_dashboard_reuses_forecasts_for_procurement(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def unexpected_reforecast(**_: object) -> None:
+        raise AssertionError("dashboard procurement should reuse the computed forecast")
+
+    monkeypatch.setattr(procurement_algorithm, "forecast_stockout", unexpected_reforecast)
+    response = client.get(URL)
+    assert response.status_code == 200, response.text
 
 
 def test_procurement_actions_match_recommendations(

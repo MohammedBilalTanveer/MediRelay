@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from datetime import date
 
 from sqlalchemy import select
@@ -11,8 +11,12 @@ from sqlalchemy.orm import Session
 
 from app.algorithms.enums import ProcurementRecommendationStatus
 from app.algorithms.forecasting import select_supplier_option
-from app.algorithms.procurement import ProcurementRecommendation, recommend_procurement
-from app.algorithms.types import DomainWarning, Policy
+from app.algorithms.procurement import (
+    ProcurementRecommendation,
+    recommend_procurement,
+    recommend_procurement_from_forecast,
+)
+from app.algorithms.types import DomainWarning, Policy, StockoutForecast
 from app.models import Supplier
 from app.repositories.analytics_inputs import PairInputs, PairKey, load_pair_inputs
 from app.schemas.procurement import ProcurementRecommendationOut, SupplierRef
@@ -110,6 +114,7 @@ def procurement_rows_from_inputs(
     region: str | None = None,
     search: str | None = None,
     facility_regions: dict[uuid.UUID, str] | None = None,
+    stockout_forecasts: Mapping[PairKey, StockoutForecast] | None = None,
 ) -> tuple[list[ProcurementRecommendationOut], list[DomainWarning]]:
     """Calculate procurement rows from an already-loaded request-scoped pair mapping."""
     suppliers = {str(s.id): (s.code, s.name) for s in session.scalars(select(Supplier))}
@@ -150,14 +155,24 @@ def procurement_rows_from_inputs(
         if search_key and search_key not in searchable:
             continue
 
-        result = recommend_procurement(
-            as_of=as_of,
-            batches=pair.batches,
-            consumption=pair.consumption,
-            inbound=pair.inbound,
-            supplier_options=pair.supplier_options,
-            policy=policy,
-        )
+        if stockout_forecasts is None:
+            result = recommend_procurement(
+                as_of=as_of,
+                batches=pair.batches,
+                consumption=pair.consumption,
+                inbound=pair.inbound,
+                supplier_options=pair.supplier_options,
+                policy=policy,
+            )
+        else:
+            result = recommend_procurement_from_forecast(
+                as_of=as_of,
+                batches=pair.batches,
+                inbound=pair.inbound,
+                supplier_options=pair.supplier_options,
+                policy=policy,
+                forecast=stockout_forecasts[(facility_id, medicine_id)],
+            )
         if (
             recommendation_status is not None
             and result.recommendation_status is not recommendation_status

@@ -1,10 +1,24 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { AtSign, BadgeCheck, CircleHelp, UserRound } from 'lucide-react';
 
-import { PageHeader } from '../../components/common/PageHeader';
-import { fieldClass, linkClass } from '../../components/common/DataTable';
-import { login, signup, changePassword } from '../../lib/api/auth';
 import { useAuth } from '../../app/useAuth';
+import { linkClass } from '../../components/common/DataTable';
+import { changePassword, login, signup } from '../../lib/api/auth';
+import {
+  AuthErrorMessage,
+  AuthInfoMessage,
+  AuthLayout,
+  AuthSubmitButton,
+  AuthTextField,
+  PasswordField,
+} from './AuthLayout';
+
+function AuthFormFooter({ children }: { children: ReactNode }) {
+  return (
+    <div className="border-t border-line pt-5 text-center text-sm text-ink-muted">{children}</div>
+  );
+}
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -16,6 +30,7 @@ export function LoginPage() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (pending) return;
     setPending(true);
     setError(null);
     try {
@@ -32,55 +47,49 @@ export function LoginPage() {
   };
 
   return (
-    <main className="mx-auto max-w-md p-6">
-      <PageHeader title="Sign in" description="Use your approved MediRelay account." />
-      <form
-        onSubmit={submit}
-        className="mt-4 space-y-4 rounded-md border border-line bg-surface p-5"
-      >
-        {error ? (
-          <p role="alert" className="text-sm text-critical-ink">
-            {error}
-          </p>
-        ) : null}
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Email
-          <input
-            type="email"
-            autoComplete="username"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className={fieldClass}
-            required
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Password
-          <input
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className={fieldClass}
-            required
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={pending}
-          className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-        >
-          {pending ? 'Signing in…' : 'Sign in'}
-        </button>
-        <p className="text-sm text-ink-muted">
-          No account?{' '}
+    <AuthLayout
+      title="Welcome back"
+      description="Sign in to continue to your MediRelay operations workspace."
+    >
+      <form onSubmit={submit} className="space-y-5" aria-label="Sign in">
+        {error ? <AuthErrorMessage>{error}</AuthErrorMessage> : null}
+        <AuthTextField
+          id="login-email"
+          label="Work email"
+          type="email"
+          icon={AtSign}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="name@organization.org"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          required
+          maxLength={254}
+        />
+        <PasswordField
+          id="login-password"
+          label="Password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          autoComplete="current-password"
+          maxLength={1024}
+        />
+        <div className="flex items-start gap-2 rounded-lg px-0.5 text-xs leading-5 text-ink-muted">
+          <CircleHelp aria-hidden="true" size={15} className="mt-0.5 shrink-0 text-secondary-ink" />
+          <p>Need help accessing your account? Contact your organization administrator.</p>
+        </div>
+        <AuthSubmitButton pending={pending} pendingLabel="Signing in…">
+          Sign in
+        </AuthSubmitButton>
+        <AuthFormFooter>
+          Don’t have an account?{' '}
           <Link to="/signup" className={linkClass}>
-            Request one
+            Request access
           </Link>
-          .
-        </p>
+        </AuthFormFooter>
       </form>
-    </main>
+    </AuthLayout>
   );
 }
 
@@ -92,9 +101,25 @@ export function SignupPage() {
   const [confirmation, setConfirmation] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [passwordTouched, setPasswordTouched] = useState(false);
+  const [confirmationTouched, setConfirmationTouched] = useState(false);
+
+  const passwordError =
+    passwordTouched && password.length > 0 && password.length < 15
+      ? 'Use at least 15 characters.'
+      : undefined;
+  const confirmationError =
+    confirmationTouched && confirmation.length > 0 && confirmation !== password
+      ? 'These passwords do not match.'
+      : undefined;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (pending) return;
+    if (password !== confirmation) {
+      setConfirmationTouched(true);
+      return;
+    }
     setPending(true);
     setError(null);
     try {
@@ -113,90 +138,110 @@ export function SignupPage() {
   };
 
   return (
-    <main className="mx-auto max-w-md p-6">
-      <PageHeader title="Request an account" description="Administrator approval is required." />
-      <form
-        onSubmit={submit}
-        className="mt-4 space-y-4 rounded-md border border-line bg-surface p-5"
-      >
-        {error ? (
-          <p role="alert" className="text-sm text-critical-ink">
-            {error}
-          </p>
-        ) : null}
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Display name
-          <input
-            value={displayName}
-            onChange={(event) => setDisplayName(event.target.value)}
-            className={fieldClass}
-            required
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Email
-          <input
-            type="email"
-            autoComplete="username"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className={fieldClass}
-            required
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Password
-          <input
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className={fieldClass}
-            required
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Confirm password
-          <input
-            type="password"
-            autoComplete="new-password"
-            value={confirmation}
-            onChange={(event) => setConfirmation(event.target.value)}
-            className={fieldClass}
-            required
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={pending}
-          className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-        >
-          {pending ? 'Submitting…' : 'Request account'}
-        </button>
-        <p className="text-sm text-ink-muted">
-          Already approved?{' '}
+    <AuthLayout
+      title="Request an account"
+      description="Create your access request. Your organization administrator will review it."
+      eyebrow="Get started"
+    >
+      <form onSubmit={submit} className="space-y-4" aria-label="Request an account">
+        <AuthInfoMessage>
+          Access to operational data is granted only after an administrator approves your account.
+        </AuthInfoMessage>
+        {error ? <AuthErrorMessage>{error}</AuthErrorMessage> : null}
+        <AuthTextField
+          id="signup-name"
+          label="Full name"
+          type="text"
+          icon={UserRound}
+          autoComplete="name"
+          placeholder="Your name"
+          value={displayName}
+          onChange={(event) => setDisplayName(event.target.value)}
+          required
+          minLength={2}
+          maxLength={100}
+        />
+        <AuthTextField
+          id="signup-email"
+          label="Work email"
+          type="email"
+          icon={AtSign}
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="name@organization.org"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          required
+          maxLength={254}
+        />
+        <PasswordField
+          id="signup-password"
+          label="Create password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          onBlur={() => setPasswordTouched(true)}
+          autoComplete="new-password"
+          hint="Use at least 15 characters."
+          error={passwordError}
+          minLength={15}
+          maxLength={1024}
+        />
+        <PasswordField
+          id="signup-confirm-password"
+          label="Confirm password"
+          value={confirmation}
+          onChange={(event) => setConfirmation(event.target.value)}
+          onBlur={() => setConfirmationTouched(true)}
+          autoComplete="new-password"
+          error={confirmationError}
+          minLength={15}
+          maxLength={1024}
+        />
+        <AuthSubmitButton pending={pending} pendingLabel="Submitting request…">
+          Request account
+        </AuthSubmitButton>
+        <AuthFormFooter>
+          Already have an approved account?{' '}
           <Link to="/login" className={linkClass}>
             Sign in
           </Link>
-          .
-        </p>
+        </AuthFormFooter>
       </form>
-    </main>
+    </AuthLayout>
   );
 }
 
 export function PendingApprovalPage() {
   return (
-    <main className="mx-auto max-w-md p-6">
-      <PageHeader
-        title="Account pending approval"
-        description="An administrator must assign your role and facility scope."
-      />
-      <p className="mt-4 text-sm text-ink-muted">No operational permissions have been granted.</p>
-      <Link to="/login" className={linkClass}>
-        Return to sign in
-      </Link>
-    </main>
+    <AuthLayout
+      title="Request received"
+      description="Your account request was submitted successfully."
+      eyebrow="Awaiting review"
+    >
+      <div className="space-y-5">
+        <div className="grid size-14 place-items-center rounded-2xl border border-success/20 bg-[#f2f7f3] text-success-ink">
+          <BadgeCheck aria-hidden="true" size={28} strokeWidth={1.8} />
+        </div>
+        <AuthInfoMessage tone="success">
+          An organization administrator must approve your account and assign its access before you
+          can use operational features. No email or text notification has been sent.
+        </AuthInfoMessage>
+        <div className="rounded-xl border border-line bg-surface-subtle p-4">
+          <p className="text-sm font-semibold text-ink">What happens next?</p>
+          <p className="mt-1.5 text-sm leading-6 text-ink-muted">
+            Contact your organization administrator for an update. Once approved, return here to
+            sign in.
+          </p>
+        </div>
+        <Link
+          to="/login"
+          className="flex min-h-12 w-full items-center justify-center rounded-xl bg-sidebar px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#23465a] focus-visible:outline-primary"
+        >
+          Return to sign in
+        </Link>
+      </div>
+    </AuthLayout>
   );
 }
 
@@ -205,61 +250,56 @@ export function ChangePasswordPage() {
   const [newPassword, setNewPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [pending, setPending] = useState(false);
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (pending) return;
+    setPending(true);
     setError(null);
     try {
       await changePassword({ current_password: currentPassword, new_password: newPassword });
       setSuccess(true);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Password change failed.');
+    } finally {
+      setPending(false);
     }
   };
+
   return (
-    <main className="mx-auto max-w-md p-6">
-      <PageHeader title="Change password" />
+    <AuthLayout
+      title="Change password"
+      description="Choose a new password to protect your account."
+      eyebrow="Account security"
+    >
       {success ? (
-        <p role="status" className="mt-4 text-sm text-success-ink">
-          Password changed.
-        </p>
+        <AuthInfoMessage tone="success">Password changed.</AuthInfoMessage>
       ) : (
-        <form
-          onSubmit={submit}
-          className="mt-4 space-y-4 rounded-md border border-line bg-surface p-5"
-        >
-          {error ? (
-            <p role="alert" className="text-sm text-critical-ink">
-              {error}
-            </p>
-          ) : null}
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Current password
-            <input
-              type="password"
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(event) => setCurrentPassword(event.target.value)}
-              className={fieldClass}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            New password
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={newPassword}
-              onChange={(event) => setNewPassword(event.target.value)}
-              className={fieldClass}
-            />
-          </label>
-          <button
-            type="submit"
-            className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-white"
-          >
+        <form onSubmit={submit} className="space-y-5" aria-label="Change password">
+          {error ? <AuthErrorMessage>{error}</AuthErrorMessage> : null}
+          <PasswordField
+            id="current-password"
+            label="Current password"
+            value={currentPassword}
+            onChange={(event) => setCurrentPassword(event.target.value)}
+            autoComplete="current-password"
+          />
+          <PasswordField
+            id="new-password"
+            label="New password"
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+            autoComplete="new-password"
+            hint="Use at least 15 characters."
+            minLength={15}
+            maxLength={1024}
+          />
+          <AuthSubmitButton pending={pending} pendingLabel="Updating password…">
             Change password
-          </button>
+          </AuthSubmitButton>
         </form>
       )}
-    </main>
+    </AuthLayout>
   );
 }

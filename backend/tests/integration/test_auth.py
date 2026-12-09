@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Iterator
+from datetime import date
 
 import pytest
 from alembic import command
@@ -13,8 +15,9 @@ from app.api.deps import require_api_access
 from app.core.config import Settings
 from app.db.session import Database
 from app.main import create_app
-from app.models.identity import User
+from app.models.identity import Organization, User, UserFacilityMembership
 from app.models.reference import Facility
+from app.seed.loader import load_seed
 from tests.integration.conftest import alembic_config
 
 APP_PASSWORD = "A very secure account passphrase"
@@ -45,11 +48,12 @@ def auth_client(auth_database: Database, test_database_url: str) -> TestClient:
 def test_signup_pending_then_login_and_logout(
     auth_client: TestClient, auth_database: Database
 ) -> None:
+    email = f"operator-{uuid.uuid4().hex}@example.com"
     signup = auth_client.post(
         "/api/v1/auth/signup",
         json={
             "display_name": "Test Operator",
-            "email": "Operator@Example.com",
+            "email": email.upper(),
             "password": APP_PASSWORD,
             "password_confirmation": APP_PASSWORD,
         },
@@ -59,24 +63,24 @@ def test_signup_pending_then_login_and_logout(
 
     pending_login = auth_client.post(
         "/api/v1/auth/login",
-        json={"email": "operator@example.com", "password": APP_PASSWORD},
+        json={"email": email, "password": APP_PASSWORD},
     )
     assert pending_login.status_code == 401
     assert pending_login.json()["error"]["code"] == "INVALID_CREDENTIALS"
 
     with auth_database.session() as session:
-        user = session.scalar(select(User).where(User.email == "operator@example.com"))
+        user = session.scalar(select(User).where(User.email == email))
         assert user is not None
         user.status = "active"
         session.commit()
 
     login = auth_client.post(
         "/api/v1/auth/login",
-        json={"email": "operator@example.com", "password": APP_PASSWORD},
+        json={"email": email, "password": APP_PASSWORD},
     )
     assert login.status_code == 200
     me = login.json()
-    assert me["user"]["email"] == "operator@example.com"
+    assert me["user"]["email"] == email
     assert me["csrf_token"]
 
     csrf = auth_client.get("/api/v1/auth/csrf")
@@ -95,6 +99,7 @@ def test_live_data_mode_allows_pending_account_signup(
     auth_database: Database,
     test_database_url: str,
 ) -> None:
+    email = f"live-pending-{uuid.uuid4().hex}@example.com"
     settings = Settings(
         _env_file=None,
         app_env="test",
@@ -107,7 +112,7 @@ def test_live_data_mode_allows_pending_account_signup(
         "/api/v1/auth/signup",
         json={
             "display_name": "Live Pending Operator",
-            "email": "live-pending@example.com",
+            "email": email,
             "password": APP_PASSWORD,
             "password_confirmation": APP_PASSWORD,
         },
@@ -193,3 +198,35 @@ def test_facility_reads_are_limited_to_assigned_scope(
         session.delete(session.get(Facility, allowed_id))
         session.delete(session.get(Facility, other_id))
         session.commit()
+
+
+def test_demo_seed_preserves_user_facility_memberships(auth_database: Database) -> None:
+    with auth_database.session() as session:
+        load_seed(session, date(2026, 12, 7))
+        facility = session.scalar(select(Facility))
+        organization = session.scalar(select(Organization))
+        assert facility is not None
+        assert organization is not None
+
+        user = User(
+            id=uuid.uuid4(),
+            email=f"seed-scope-{uuid.uuid4().hex}@example.com",
+            display_name="Seed Scope Test",
+            password_hash="test-only",
+            status="active",
+        )
+        membership = UserFacilityMembership(
+            id=uuid.uuid4(),
+            user_id=user.id,
+            organization_id=organization.id,
+            facility_id=facility.id,
+            status="active",
+        )
+        session.add_all((user, membership))
+        session.commit()
+
+    with auth_database.session() as session:
+        load_seed(session, date(2026, 12, 7))
+        retained = session.get(UserFacilityMembership, membership.id)
+        assert retained is not None
+        assert retained.facility_id == facility.id

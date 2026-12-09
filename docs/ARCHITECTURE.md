@@ -71,7 +71,7 @@ api/v1 ──▶ services ──▶ algorithms (pure)
 - **Policy:** frozen dataclass `algorithms/types.Policy` with `DOMAIN_RULES.md` §19 defaults; `core/policy.py` provides `DEFAULT_POLICY`, the dependency and the serialiser used for every analytics `meta.policy` (D-031).
 - **Feature registry:** `core/features.py` lists implemented algorithm versions and scenario types; `/meta` reports only these (D-032).
 - **Errors:** domain exceptions (`NotFound`, `Forbidden`, `InvalidStateTransition`, `RevalidationFailed`, …) mapped to the contract error shape in one handler. Unexpected errors → generic 500, details logged server-side only.
-- **Demo boundary (no login, D-044):** there is no authentication, user table, JWT or RBAC. Every read is public synthetic demo data; every state change depends on `require_demo_actions` (`core/demo.py`) and returns 403 `DEMO_ACTIONS_DISABLED` unless `APP_MODE=demo`. Attribution is a static label (`Demo Operator — simulated`, `Seed history — simulated`, `System`), never a verified identity. CORS allowlist from `CORS_ORIGINS`, body-size limit and security-header middleware, and process-local per-IP rate limits for public API mutations/computations and Copilot requests.
+- **Data-mode access (D-044, D-068):** synthetic demo reads stay public and no-login; simulated state changes depend on `require_demo_actions` (`core/demo.py`) and return 403 `DEMO_ACTIONS_DISABLED` unless `APP_MODE=demo`. Live-data APIs require approved server-side sessions and enforce role/permission and facility scope. Signup requests remain pending approval. All workflow mutations remain restricted to synthetic demo mode and use static attribution (`Demo Operator — simulated`, `Seed history — simulated`, `System`). CORS allowlist, body-size limit, security headers, CSRF protection and rate limits remain in force.
 - **Concurrency:** approval/dispatch/cancel use `SELECT … FOR UPDATE` on the transfer row then batch rows ordered by id; `SET LOCAL lock_timeout`. DB check constraints are the last line of defence.
 
 ## 2. Frontend (`frontend/`)
@@ -100,7 +100,7 @@ frontend/src/
 
 ## 3. Data model (PostgreSQL 17, Alembic)
 
-UUID primary keys, `created_at`/`updated_at` timestamptz where relevant, integer quantities with `CHECK (>= 0)`, enum values via `CHECK` constraints. Columns marked ➕ are additions to plan §6 (see `DECISIONS.md` D-009, D-018). Users/roles were dropped by the forward migration `0003_remove_auth` (D-044); earlier migrations are unchanged.
+UUID primary keys, `created_at`/`updated_at` timestamptz where relevant, integer quantities with `CHECK (>= 0)`, enum values via `CHECK` constraints. Columns marked ➕ are additions to plan §6 (see `DECISIONS.md` D-009, D-018). Migration `0003_remove_auth` remains historical; `0004_identity_sessions` restores identity, membership, role/permission and server-side session tables for live-data mode (D-068).
 
 | Table | Key columns / constraints |
 |---|---|

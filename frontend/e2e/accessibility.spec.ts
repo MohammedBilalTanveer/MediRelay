@@ -3,6 +3,9 @@ import { expect, test } from '@playwright/test';
 
 /** Automated WCAG 2.2 A/AA scan of every top-level page; serious/critical findings fail. */
 const ROUTES = [
+  '/login',
+  '/signup',
+  '/account-pending-approval',
   '/overview',
   '/digital-twin',
   '/facilities',

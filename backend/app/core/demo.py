@@ -1,8 +1,7 @@
-"""No-login demo boundary (IMPLEMENTATION_PLAN §13, DECISIONS D-044).
+"""Synthetic demo mutation boundary (IMPLEMENTATION_PLAN §13, DECISIONS D-044).
 
-There are no accounts. State-changing demo actions (simulated approvals, dispatch, receipt,
-demo reset) run only when `APP_MODE=demo`, against the seeded synthetic dataset, and are
-attributed to a static label, never to a verified person.
+Synthetic demo actions run only when `APP_DATA_MODE=synthetic` and `APP_MODE=demo`. They use
+static attribution; live-data API authentication is handled separately.
 """
 
 from __future__ import annotations
@@ -22,7 +21,7 @@ class DemoActionsDisabledError(ForbiddenError):
 
 
 def require_demo_actions(request: Request) -> None:
-    """Dependency for every state-changing endpoint: 403 DEMO_ACTIONS_DISABLED unless demo."""
+    """Allow simulated mutations only for the synthetic demo running in demo mode."""
     settings: Settings = request.app.state.settings
     if settings.app_data_mode != "synthetic":
         raise DemoActionsDisabledError(

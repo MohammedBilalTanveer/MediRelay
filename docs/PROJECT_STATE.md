@@ -7,6 +7,9 @@ _Updated: 2026-12-09._
 
 ## Verification provenance
 
+- Current checkout: `main` at `34c6526` (`add login/sigup feature`) with the committed auth
+  implementation restored and uncommitted auth UI, seed-reset, dashboard-optimization and
+  documentation updates. No commit, push or deployment was made for these updates.
 - Final modularization commit: `7c0c12430a8e42dd2a1941b150aa00bae34cde85` (`update code quality`);
 - Modularization starting `main` head: `326d24cb27bd92b981e202b1430c409f90b45875` (`update Docs`);
   efficiency commit `172393a` and code-quality commit `9579739` are already committed ancestors.
@@ -22,7 +25,50 @@ _Updated: 2026-12-09._
   Efficiency work was verified on `9579739` and integrated in commit `172393a`. Neither hosted run
   was rerun after these local efficiency/documentation updates.
 
-## Latest local remediation verification
+## Restored authentication and retained dashboard optimization (2026-12-09)
+
+The login/signup implementation was already committed in `34c6526`; its later working-tree
+removal was undone without discarding the dashboard/query optimization or other current edits.
+The synthetic demo remains public and no-login; live-data mode uses the committed approved-account,
+server-side-session and permission checks described by D-068. The local application database is
+configured as synthetic `medirelay` on `127.0.0.1:5433`; it was upgraded forward from
+`0003_remove_auth` to `0004_identity_sessions`. No data was reset or reseeded, and no hosted/live
+database was touched.
+
+| Area | Command / evidence | Result |
+|---|---|---|
+| Auth/backend regression | `.venv\Scripts\python -m pytest tests/integration/test_auth.py tests/unit/test_passwords.py tests/unit/test_config_modes.py -q` (`backend\`) | Passed: 19 tests |
+| Local synthetic database | `.venv\Scripts\python -m alembic upgrade head`; `.venv\Scripts\python -m alembic current` (`backend\`) | Upgraded `0003_remove_auth` → `0004_identity_sessions`; current revision is head |
+| Frontend type check | `npm run typecheck` (`frontend\`) | Passed |
+| Frontend unit/component tests | `npm run test -- --maxWorkers=2` (`frontend\`) | Passed: 166 tests in 20 files |
+| Initial default-worker frontend run | `npm run test` (`frontend\`) | 164 passed, 2 timed out at 5 seconds; both timed-out test files passed on focused rerun and the full two-worker run passed |
+| Full backend suite, static checks and OpenAPI freshness | Not rerun after restoring auth | Not verified for this combined worktree |
+| Frontend lint/build and Playwright | Not rerun after restoring auth | Not verified for this combined worktree |
+| Database changes | Local synthetic `medirelay` only | Forward migration applied; no reset/seed; no hosted/live database changes |
+
+Dashboard optimization measurements and the 503-test backend run were recorded on the preceding
+no-login worktree, not after the auth restoration. They remain historical evidence in
+`docs/PERFORMANCE_BASELINE.md`; they are not reported as current checks. No hosted CI or production
+deployment verification has been run for this worktree.
+
+## Auth UI and demo-reset regression verification (2026-12-09)
+
+Source context: `main` at `34c65269b574617248447c877212df50099c2414` with uncommitted auth UI,
+seed-reset, dashboard and documentation changes. The seed reset now refreshes seeded operational
+tables without truncating stable facilities, preserving user facility memberships.
+
+| Area | Command / evidence | Result |
+|---|---|---|
+| Auth and demo-reset integration | `.venv\Scripts\python -m pytest tests/integration/test_auth.py tests/integration/test_api_m7.py::test_demo_reset_restores_seed_and_audits -q` (`backend\`) | Passed: 6 tests, including a regression check that reseeding preserves facility membership |
+| Seed reset lint / format | `.venv\Scripts\python -m ruff check app/seed/loader.py tests/integration/test_auth.py`; `.venv\Scripts\python -m ruff format --check app/seed/loader.py tests/integration/test_auth.py` (`backend\`) | Passed; both files already formatted |
+| Golden-flow browser E2E | `npm exec playwright test e2e/golden-flow.spec.ts` (`frontend\`) | Passed: 5 tests; its before/after demo reset succeeded |
+| Frontend typecheck, lint, build and component suite | Previously run during this UI task on 2026-12-09 | Passed; component suite: 175 tests in 21 files |
+| Full Playwright suite | Earlier run during this UI task on 2026-12-09 | 30 passed, 1 failed at demo-reset setup, 4 did not run; the reset failure is covered by the successful targeted integration and golden-flow reruns above. Full suite not rerun. |
+
+The browser E2E used the local synthetic demo database and reset it before and after the golden
+flow. No hosted/live database was touched. No commit, push or deployment was made.
+
+## Earlier local remediation verification (before the current auth restoration)
 
 | Area | Command (working directory) | Result |
 |---|---|---|
@@ -102,8 +148,9 @@ for 17 pages; automated layout coverage included 1920×1080, 1600×900, 1366×76
 
 ## Feature and data boundaries
 
-- No-login boundary: no auth routes or identity-based authorization; simulated mutations are gated
-  by demo mode.
+- Synthetic demo boundary: no login is required and simulated mutations are gated by demo mode.
+- Live-data boundary: approved accounts and identity-based authorization are required; the local
+  database still needs the forward identity/session migration before live-data use.
 - Synthetic data: seed builder and PostgreSQL integration tests ran in the full backend suite.
   Production startup, hosted database persistence across restarts, and a fresh deployment were
   not exercised during this verification phase.

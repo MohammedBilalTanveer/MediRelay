@@ -2,9 +2,11 @@
 
 Testing is a release gate (plan §15). Never report a command as passing unless it ran; record exact command + exit code.
 
-Verification results below are dated and tied to the working tree based on `main` commit
-`249bef92aaa54d011a4456835b019dd4ebfaf054`. That tree contained uncommitted changes; see
-`docs/PROJECT_STATE.md` for the exact local suite results and hosted CI history.
+Current verification is tied to `main` commit `34c6526` with uncommitted dashboard/documentation
+updates. The committed live-data authentication is present; the synthetic demo remains no-login.
+The local synthetic application database has been migrated forward to
+`0004_identity_sessions` without reset or reseed; see `docs/PROJECT_STATE.md` for exact current
+results and historical CI context.
 
 ## 1. Exact commands
 
@@ -69,7 +71,7 @@ Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.
 | 19 | Procurement does not double-count stock/inbound; expiry loss added | PR4–PR6 | `test_procurement.py` |
 | 20 | Invalid state transitions; repeated transition | T1, PW1 | `tests/integration/test_transfer_workflow.py` |
 | 21 | Approval creates reservations exactly once; reject/cancel releases | T3–T5, T8 | `test_transfer_workflow.py` |
-| 22 | Unauthorised approval; self-approval; facility scope | §2 matrix, T3 | `tests/integration/test_permissions.py` |
+| 22 | Synthetic demo uses simulated actions; live-data mode enforces authenticated roles and facility scope | D-044, D-068, T3 | `test_auth.py`, `test_api_foundation.py`, `test_workflow_concurrency.py`, frontend workflow E2E |
 | 23 | Concurrent approvals cannot over-allocate (real PostgreSQL, two sessions) | T3, T8 | `tests/integration/test_workflow_concurrency.py` |
 | 24 | Dispatch/receipt update ledger exactly once; batch identity preserved | T6, T7, I1, I2 | `test_transfer_workflow.py` |
 | 25 | Scenario deterministic + live inventory unchanged | SC6 | `test_scenario.py`, `tests/integration/test_api_simulations.py` |
@@ -78,14 +80,14 @@ Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.
 | 28 | Seed reconciles: on_hand = Σ movements, reserved = Σ active reservations | I2, T8 | `tests/integration/test_seed_scenarios.py`, `tests/unit/test_seed_builder.py` |
 
 ## 3. API integration tests (M3+)
-Status codes and schemas for every mounted route; no credentials needed for any read; auth routes absent (404); 403 `DEMO_ACTIONS_DISABLED` for state changes when `APP_MODE=readonly`; 404 unknown IDs; 422 invalid filters/bodies; error shape conformance; pagination bounds.
+Status codes and schemas for every mounted route; synthetic demo reads need no credentials; live-data operations require an approved session and permission; signup stays pending until approved; login/session/CSRF/password flows are covered by `tests/integration/test_auth.py`; 403 `DEMO_ACTIONS_DISABLED` for state changes when `APP_MODE=readonly`; 404 unknown IDs; 422 invalid filters/bodies; error shape conformance; pagination bounds.
 
 ## 4. Frontend tests (M3+)
 Loading/empty/error/stale/success states per data page; filters change query params and fetched results; tables render backend values verbatim; forms show associated validation errors; consequential actions require confirmation; assistant shows evidence and provider-unavailable fallback; scenario page shows "simulation only" label; 3D fallback without WebGL; keyboard navigation and accessible names.
 
 ## 5. E2E (Playwright, M11) — implemented in `frontend/e2e/`
 Planned scenarios and where they are covered:
-1. `/` opens Overview directly (no login) → critical forecast → forecast detail — `golden-flow.spec.ts`.
+1. Synthetic mode: `/` opens Overview directly without login → critical forecast → forecast detail — `golden-flow.spec.ts`. Live mode: login and approval-gated signup flows are implemented; end-to-end live-mode coverage remains outstanding.
 2. Redistribution options from the forecast → create transfer proposal — `golden-flow.spec.ts`.
 3. Simulated approve → reservation + audit — `golden-flow.spec.ts` (audit rows asserted on Audit Trail).
 4. Dispatch + receive (simulated) → status received — `golden-flow.spec.ts`; ledger effects are asserted in `tests/integration/test_transfer_workflow.py`.
@@ -97,10 +99,10 @@ Planned scenarios and where they are covered:
 Also: Copilot answers with an honest mode label (rule-based or AI) — `golden-flow.spec.ts`;
 axe WCAG 2.2 A/AA scan of all 17 pages, failing on serious/critical — `accessibility.spec.ts`;
 no page-level horizontal overflow on 24 routes at 1920×1080, 1600×900, 1366×768, 1024×768, 768×1024, 390×844 — `layout.spec.ts`.
-The browser E2E, axe and layout suites were not run locally on the changed working tree: ports
-8000 and 5173 were already occupied by processes whose ownership and database target were unknown.
-They were left untouched to avoid using or resetting an unknown database. Keyboard/focus behavior
-has not been manually reviewed.
+The interrupted local E2E attempt used a separate API on port 8001 and Vite on port 5174, explicitly
+configured to use only `medirelay_test`; the existing processes on ports 8000 and 5173 were left
+untouched. The run was stopped before a final result; its last output showed 17 axe scans passed.
+This is not a full E2E/accessibility pass. Manual keyboard/focus behavior has not been reviewed.
 
 Hosted CI run `48087877629` on 2026-12-08 (commit
 `249bef92aaa54d011a4456835b019dd4ebfaf054`) executed the suite but failed overall: 24 passed, 2
@@ -170,6 +172,13 @@ statements from 25 to 15 in the directly comparable no-warm-up five-repeat run. 
 and frontend measurements are in `docs/PERFORMANCE_BASELINE.md`; these remain local synthetic
 benchmarks, not production capacity claims.
 
+Current dashboard follow-up (2026-12-09; `main` at `34c6526` with uncommitted changes): on the same
+`medirelay_test` dataset, a five-sample interleaved comparison measured median 2.4582 s before vs
+1.2028 s after selected-column loading and procurement forecast reuse. Both paths executed 15 SQL
+statements and returned identical 20,985-byte responses. The complete backend suite after these
+changes passed 503 tests in 497.72 seconds; details and per-endpoint results are in
+`docs/PERFORMANCE_BASELINE.md`.
+
 ## 8. Modularization verification
 
 After the seed, scenario, redistribution, procurement workflow and simulation refactors:
@@ -180,3 +189,7 @@ After the seed, scenario, redistribution, procurement workflow and simulation re
 - Backend Ruff, Ruff format, Mypy and OpenAPI freshness passed.
 - Frontend typecheck, ESLint, Prettier, 166 Vitest tests and production build passed.
 - Playwright passed 28 tests, including 17 axe scans and six responsive viewport checks.
+
+The above modularization results are historical. The latest local backend suite passed 503 tests
+after the dashboard loading follow-up. The current E2E attempt was stopped before a final result;
+its overall accessibility/layout/workflow outcome remains unverified.

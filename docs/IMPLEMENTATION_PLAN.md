@@ -7,12 +7,16 @@ the final submission-upgrade requirements. Follow it together with `docs/DOMAIN_
 `docs/API_CONTRACT.md` and `docs/DECISIONS.md`. Current verification evidence is maintained in
 `docs/PROJECT_STATE.md` and `docs/TEST_MATRIX.md`.
 
-- **Latest repository commit:** `7c0c124` (`update code quality`);
+- **Final modularization commit:** `7c0c124` (`update code quality`);
+- **Current checkout:** `main` at `34c6526`; the committed live-data authentication is restored in
+  the working tree alongside uncommitted dashboard-load optimizations. The synthetic demo remains
+  no-login; see D-068 and `docs/PROJECT_STATE.md` for current verification and exact results.
 - **Modularization starting commit:** `326d24c` (`update Docs`);
   latest application source: `172393a` (`implement optimization efficiency`);
   code-quality source: `9579739`.
 - **Latest hosted CI:** [run 48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
-  on the latest repository commit; completed successfully on 2026-12-08.
+  completed successfully on 2026-12-08 for `aef5749`; it does not cover the current `34c6526`
+  checkout or its uncommitted auth-restoration worktree.
 
 | Verification area | Latest evidence |
 |---|---|
@@ -21,7 +25,9 @@ the final submission-upgrade requirements. Follow it together with `docs/DOMAIN_
 | Playwright/accessibility | Passed: 28 tests; 17 axe page scans; responsive layout at six viewport sizes |
 | Dependency/secret scans | Passed: Python audit, npm audit (0 vulnerabilities), tracked environment-file check, and Gitleaks (no leaks) |
 | Pull request dependency review | Skipped because the successful run was triggered by a push |
-| Manual/release verification still outstanding | Keyboard-only/screen-reader review, production deployment smoke test and restart-persistence check, read-only API latency/SQL benchmark |
+| Restored live-data authentication and retained dashboard optimization | 19 focused backend auth tests, frontend typecheck and all 166 frontend tests passed; the full backend suite and release checks remain outstanding |
+| Isolated Playwright/accessibility rerun | Stopped before final summary; the last output showed 17 axe scans passed, but the complete E2E result is unverified |
+| Manual/release verification still outstanding | Keyboard-only/screen-reader review, production deployment smoke test and restart-persistence check |
 
 Hosted browser testing used a disposable PostgreSQL database and synthetic seed. Automated axe
 and responsive checks do not replace manual assistive-technology testing. No production database
@@ -66,6 +72,15 @@ PostgreSQL API timings/query counts, frontend chunk sizes, traced Python allocat
 | 9. Runtime instrumentation | Deferred | Not needed for the measured local bottleneck set and would add logging overhead |
 | 10. CI regression checks | Deferred | Stable baselines exist, but no brittle host-dependent thresholds added |
 | 11. Documentation/final verification | Complete | Performance baseline, project state, test and implementation status reconciled |
+
+### Dashboard loading follow-up (2026-12-09)
+
+The measured dashboard path was doing a second stockout forecast for each procurement pair and
+hydrating full ORM entities when only a subset of columns was needed. Procurement now consumes the
+dashboard's already-computed compatible forecast, and `load_pair_inputs()` selects only the fields
+used by the algorithms. On the isolated `medirelay_test` database, five interleaved before/after
+samples measured 2.4582 s vs 1.2028 s median (51.1% lower); SQL count stayed at 15 and the complete
+20,985-byte response was identical. The full backend suite passed 503 tests after these changes.
 
 ## Modularization status (2026-12-09)
 
@@ -217,7 +232,7 @@ above is the current execution record; the frozen domain/API contracts and decis
 details where they are more specific.
 
 - **Document status:** Canonical implementation specification
-- **Product type:** No-login, synthetic-data hackathon prototype
+- **Product type:** Synthetic-data operations demo with a separate authenticated live-data mode (D-044, D-068)
 - **Frontend:** React + TypeScript + Vite
 - **Backend:** Python + FastAPI
 - **Database:** PostgreSQL
@@ -227,6 +242,11 @@ details where they are more specific.
 > **Authority rule:** This is the single implementation plan. `DOMAIN_RULES.md`, `API_CONTRACT.md`
 > and `DECISIONS.md` remain authoritative for their specific contracts and decisions. Preserve
 > verified repository work; this plan does not authorise a blind restart.
+
+The no-login statements in the historical v4/M3 plan below describe synthetic-demo behavior under
+D-044. D-068 supersedes that boundary for the separately configured live-data mode: approved
+accounts and backend authorization are required there. The current implementation and endpoint
+contract are documented in `docs/API_CONTRACT.md`.
 
 ---
 
@@ -238,8 +258,8 @@ The application must demonstrate working decision logic, not merely display attr
 
 ### 0.1 Product decisions
 
-1. **No login or authentication UI.** The application opens directly into the Overview page. No registration, passwords, JWT, user table, RBAC, protected routes, sign-in/sign-out controls or fake login.
-2. **Synthetic data only.** Do not use real patient data, real hospital credentials or sensitive operational data. This is a demonstration prototype, not a production hospital system.
+1. **Mode-specific access.** Synthetic demo opens directly into Overview without login. Live-data mode requires an approved account, server-side session, role/permission checks and facility scope. Signup requests approval; it does not grant access. See D-068 and `docs/API_CONTRACT.md`.
+2. **Synthetic demo by default.** Do not use real patient data, real hospital credentials or sensitive operational data in the public demo. Keep live-data configuration and its database isolated from synthetic demo data.
 3. **Simulated approvals only.** Proposal review, approval and rejection are demo operations. Label them clearly as simulated. Never claim a physical transfer, purchase or hospital authorisation occurred.
 4. **Python is the source of truth for calculations.** The LLM may interpret user questions and explain verified results. It must not independently invent quantities, stock availability, transfer feasibility or procurement requirements.
 5. **Backend-driven interface.** All KPI values, charts, tables and recommendations must come from backend APIs or explicitly labelled synthetic/demo data. No disconnected hardcoded dashboard metrics.
@@ -251,7 +271,7 @@ The application must demonstrate working decision logic, not merely display attr
 
 ### 0.2 Explicit non-goals
 
-Do not build a patient-facing medicine marketplace, diagnosis or treatment system, electronic medical record, real procurement gateway, real shipment booking system, real-time hospital integration, production identity system or autonomous medicine transfer execution. These are outside the hackathon prototype scope.
+Do not build a patient-facing medicine marketplace, diagnosis or treatment system, electronic medical record, real procurement gateway, real shipment booking system, real-time hospital integration, external identity provider/SSO, MFA, automated password reset or autonomous medicine transfer execution. These are outside the current scope.
 
 ### 0.3 Priority definitions
 
@@ -275,9 +295,9 @@ The following work has been reported as started or completed. Treat this as an a
 | Frontend/backend foundation (M1) | Run and verify both applications |
 | WA-1 forecasting engine | Audit algorithms, edge cases and tests; preserve good code |
 | M2 schema, seed and analytics inputs | Verify relationships, constraints and deterministic seed output |
-| M3 backend no-login boundary and read APIs | Verify no auth/RBAC remains; preserve valid read APIs |
+| M3 synthetic-demo boundary and read APIs | Verify public no-login synthetic access; preserve live-mode auth and valid read APIs |
 | WA-2 expiry engine | Audit FEFO logic, expiry calculations and tests |
-| M3 frontend shell and pages | Verify direct `/overview` entry, no login UI and current page quality |
+| M3 frontend shell and pages | Verify direct `/overview` entry in synthetic mode, live-mode login gate and current page quality |
 | Gates, docs and local M3 commit | Inspect actual Git status/history and update documentation |
 
 ### 1.1 First actions
@@ -292,7 +312,7 @@ Before source edits:
 - Run existing tests and record the baseline results.
 - Start the frontend and backend, if possible, and record current failures.
 - Capture the current routes and list pages that exist.
-- Search for authentication-related references and enumerate what must be removed.
+- Audit authentication references against D-068; preserve live-mode auth and keep synthetic demo access public.
 - Identify oversized files/assets that threaten the 10 MB repository limit.
 
 Create `docs/PROJECT_STATE.md` with:
@@ -382,7 +402,7 @@ Use Inter or a similarly readable sans-serif. Use consistent spacing, compact bu
 - Consistent page header with title, short description, filters and primary action.
 - Contextual detail drawer or side panel for selected facility, medicine or proposal.
 - Responsive tablet/mobile navigation.
-- No login/profile/account controls implying real authentication.
+- No login/profile/account controls in the synthetic demo implying identity verification.
 
 ### 3.4 Navigation
 
@@ -575,7 +595,9 @@ backend/
   requirements.txt
 ```
 
-There must be no authentication, JWT, RBAC or users module. Avoid creating a fake security model just to fill the structure.
+Synthetic demo use does not require authentication. Live-data mode retains the approved account,
+server-side session and role/scope authorization implemented under D-068; do not replace it with a
+fake frontend-only security model.
 
 Use clean separation:
 
@@ -937,7 +959,9 @@ The demo scenario selector must load or run real backend scenarios, not alter fr
 
 ## 12. Security, safety and responsible prototype behaviour
 
-Because the app has no login, do not claim it is secure for real hospital deployment. Its security posture is limited to safe demo engineering and synthetic data.
+The synthetic demo is public and must not be presented as secure for real hospital deployment.
+Live-data mode requires approved sessions and backend authorization, but still does not make the
+prototype a certified hospital system.
 
 Required controls:
 
@@ -1128,7 +1152,8 @@ There are 13 milestones, M0 through M12. The status of existing work must be ver
 
 ### M1 — Architecture, contracts and design-system freeze
 
-**Tasks:** Maintain the no-login decision, frozen API/domain contracts, inventory semantics,
+**Tasks:** Maintain the synthetic-demo no-login boundary, live-data auth boundary, frozen
+API/domain contracts, inventory semantics,
 architecture, design constraints, decision log and environment configuration. Reuse the repository's
 existing authoritative files; do not create duplicate `DATA_DICTIONARY.md`, `DECISION_LOG.md` or
 `UI_SPEC.md` documents.
@@ -1149,15 +1174,18 @@ Change schema/migrations only when an approved contract change requires it.
 
 **Gate:** Fresh database can migrate and seed successfully; repeated seed yields reproducible data; integrity checks pass.
 
-### M3 — No-login foundation and professional app shell
+### M3 — Synthetic-demo foundation and professional app shell
 
-**Backend:** Keep the no-login/no-auth boundary; preserve valid read APIs for health, dashboard,
-facilities, medicines and inventory; return consistent errors.
+**Backend:** Keep synthetic demo reads public and no-login; preserve live-data authentication and
+authorization; preserve valid read APIs for health, dashboard, facilities, medicines and inventory;
+return consistent errors.
 
-**Frontend:** Keep `/` redirecting to `/overview` without a login screen or protected routes; maintain
-the professional shell and backend-connected operational pages.
+**Frontend:** In synthetic mode, keep `/` redirecting to `/overview` without a login screen. In
+live-data mode, require sign-in before operational pages; maintain the professional shell and
+backend-connected pages.
 
-**Gate:** App starts locally, opens without login, APIs respond, no authentication remnants remain, overview does not rely on fabricated KPIs.
+**Gate:** App starts locally, synthetic mode opens without login, live mode enforces authenticated
+access, APIs respond, and the overview does not rely on fabricated KPIs.
 
 ### M4 — Stockout forecasting
 
@@ -1187,7 +1215,8 @@ the professional shell and backend-connected operational pages.
 
 **Tasks:** Proposal states; review details; simulated approve/reject; reservations/commitments; activity event creation; transaction rollback tests; demo labels.
 
-**Gate:** State changes are atomic and auditable; no login is required; UI never implies a real shipment occurred.
+**Gate:** Synthetic-mode state changes are atomic and auditable; no login is required for the
+synthetic demo; UI never implies a real shipment occurred.
 
 ### M9 — Network Command Center, operational pages and Digital Twin
 
