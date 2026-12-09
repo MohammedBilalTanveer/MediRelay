@@ -3,14 +3,18 @@
 This file records executed checks, not inferred capability. Synthetic demo business date remains
 fixed at 2026-12-07.
 
-_Updated: 2026-12-09._
+_Updated: 2026-12-10._
 
 ## Verification provenance
 
-- Current checkout: `main` at `f7d584d` (`fix CI failure by removing old rules`) with uncommitted
-  authenticated-access, account UI, tests and documentation updates. Authenticated operational
-  access is required in both synthetic and live data modes under D-070. No commit, push or
-  deployment was made for these updates.
+- Current base: `main` at `df87e15` (`updated CI to run CI / Playwright workflows and accessibility`),
+  also present at `origin/main`, with uncommitted E2E, contrast, rate-limit test-mode and
+  documentation updates. Authenticated operational access is required in both synthetic and live
+  data modes under D-070. This verification pass created no commit, push or deployment.
+- The committed CI workflow invokes `scripts.provision_e2e_admin`, but that provisioning module is
+  still untracked and absent from `df87e15`; hosted E2E will need the current worktree changes
+  committed and pushed before that workflow can provision its test actors. No hosted run for
+  `df87e15` was verified in this pass.
 - The authentication implementation was already committed in `34c6526` before its uncommitted
   removal; the current work preserves the later dashboard and other changes while restoring the
   auth feature.
@@ -27,41 +31,37 @@ _Updated: 2026-12-09._
   `e914d0b2d624aa761e4fd4189e69caffe5699cf1`, [run 48133586439](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48133586439).
 - Code-quality remediation was verified on the local worktree based on `aef5749` during 2026-12-09.
   Efficiency work was verified on `9579739` and integrated in commit `172393a`. Neither hosted run
-  was rerun after these local efficiency/documentation updates. Hosted results do not verify the
-  current `f7d584d` worktree.
+  was rerun after these local efficiency/documentation updates. These historical hosted results do
+  not verify current base `df87e15` or its uncommitted changes.
 
-## Current continuation verification (2026-12-09)
+## Current continuation verification (2026-12-10)
 
-Source context: `main` at `f7d584d` plus uncommitted changes. Operational routes and APIs require
-an active server-side session in both data modes; health, minimal metadata, signup and login remain
-public. Demo mutations remain simulated and gated by `APP_MODE=demo`. The test suite reset/migrated
-only the isolated `medirelay_test` database; no application or production database was touched. No
-commit, push or deployment was performed.
+Source context: `main` at `df87e15` plus the uncommitted changes described here. Operational routes
+and APIs require an active server-side session in both data modes; health, minimal metadata, signup
+and login remain public. Demo mutations remain simulated and gated by `APP_MODE=demo`. This pass
+used only a fresh disposable `medirelay_e2e_test` database on localhost port 5434; the unrelated
+PostgreSQL process on port 5433 and all application/production databases were left untouched.
 
 | Area | Command / evidence | Result |
 |---|---|---|
-| Full backend suite | `.venv\Scripts\python -m pytest -q` (`backend\`; `TEST_DATABASE_URL` temporarily pointed to `127.0.0.1:5434/medirelay_test`) | Passed: 544 passed, 0 skipped, 444.32 s; PostgreSQL integration tests ran |
-| Backend lint / format / type check | Full Ruff check/format and Mypy on the current app worktree; targeted Ruff check/format after test and migration fixes | Passed; 206 files formatted in the full check, no Mypy issues in 159 source files, and all 6 touched test/migration files pass targeted Ruff |
-| OpenAPI snapshot freshness | `.venv\Scripts\python -m scripts.export_openapi --check` (`backend\`) | Passed; generated snapshot is current |
-| Migration graph and PostgreSQL migration regression | `.venv\Scripts\python -m alembic heads`; `pytest tests/integration/test_database_baseline.py::test_alembic_upgrade_and_downgrade -q` (`backend\`) | Passed; `0005_access_control_hardening` is head; downgrade-to-base and upgrade-to-head passed on the isolated `_test` database |
-| Frontend type check / lint / format | `npm run typecheck`; `npm run lint`; `npm run format:check -- src/features/overview/analytics.test.tsx src/features/procurement/proposals.test.tsx src/features/transfers/workflow.test.tsx` (`frontend\`) | Passed; Prettier checked the repository and the specified fixtures |
-| Frontend tests | `npm exec -- vitest run --maxWorkers=2` (`frontend\`) | Passed: 189 tests in 25 files |
-| Frontend production build | `npm run build` (`frontend\`) | Passed; Vite warns that the main (1,173.42 kB) and Digital Twin (1,040.79 kB) chunks exceed its 500 kB advisory threshold |
-| PostgreSQL / migration verification | Full backend suite and migration baseline test | Passed against `medirelay_test` using localhost port 5434 because a separate PostgreSQL process already occupied configured port 5433; only the isolated test database was migrated |
-| Focused frontend contract regression | `npm run test -- --maxWorkers=2 src/features/overview/analytics.test.tsx src/features/procurement/proposals.test.tsx src/features/transfers/workflow.test.tsx src/types/api.contract.test.ts` (`frontend\`) | Passed: 58 tests across 4 files |
-| Browser axe and responsive spot-check | Local `/login` and `/signup`, axe WCAG 2.2 A/AA tags at 390×844, 768×1024 and 1280×960 | Zero axe violations on both routes at all three viewports; no horizontal overflow. Axe marked `color-contrast` incomplete at 768×1024 and 1280×960. This is not a full application E2E run. |
-| Full Playwright suite | Not run | Blocked: API was not running and `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` were not configured |
-| Accessibility environment | Browser spot-check | Windows host; Code Chromium 1.149.0, Chrome 150.0.7871.250; no screen-reader test was run |
+| Earlier full backend suite (historical) | `.venv\Scripts\python -m pytest -q` against `medirelay_test` | On the prior 2026-12-09 worktree, 544 passed and 0 skipped; not rerun after the current rate-limit changes |
+| Backend regression after current changes | `.venv\Scripts\python -m pytest tests\unit\test_api_foundation.py -q` (`backend\`) | Passed: 25 tests, including the 20-request default and expanded budget only in synthetic demo test mode |
+| Backend lint / format / type check | Targeted Ruff check/format for `main.py`, `rate_limit.py`, `test_api_foundation.py`, and `provision_e2e_admin.py`; `.venv\Scripts\python -m mypy app` | Passed; all four files pass Ruff, and Mypy reports no issues in 159 app source files |
+| OpenAPI and migration checks (historical) | `scripts.export_openapi --check`; Alembic heads and downgrade/upgrade regression | Passed in the prior 2026-12-09 verification; not rerun because this pass did not change schemas or API contracts |
+| Frontend type check / lint / format | `npm run typecheck`; `npm run lint`; `npm run format:check` (`frontend\`) | Passed on the current worktree |
+| Frontend tests | `.\node_modules\.bin\vitest.cmd run --maxWorkers=2` (`frontend\`) | Passed: 189 tests in 25 files |
+| Frontend production build | `npm run build` (`frontend\`) | Passed; Vite reports advisory chunk warnings for the main (1,173.42 kB) and Digital Twin (1,040.79 kB) bundles |
+| Full Playwright E2E | `.\node_modules\.bin\playwright.cmd test --config=playwright.local.config.ts` (`frontend\`; temporary local Chromium override) | Passed: all 37 tests in 7.4 minutes. Axe reported zero violations across 22 routes; responsive checks passed for 29 pages at each of six viewports. |
+| E2E environment and cleanup | Fresh `medirelay_e2e_test` database on localhost:5434; two temporary test-only system admins; synthetic seed | Migrations, seed, provisioning, API, Vite and Playwright all ran locally. The container, credentials and authenticated state were removed afterward; port 5433 was not touched. |
+| Browser and accessibility provenance | Playwright 1.65.2 with cached Chromium 159.0.8154.6; Microsoft Edge was unavailable locally | Project Playwright configuration was left unchanged; CI continues to install/use Edge. User reports manual keyboard, screen-reader, contrast and production verification are complete; those reports were not independently verified here. |
 
-The Docker engine became available for verification. The configured host port 5433 was already
-occupied by a separate local PostgreSQL process, so the isolated Compose test database was run on
-127.0.0.1:5434 without changing the Compose file or touching that process. The full backend suite
-and migration regression passed against `medirelay_test`; no application, hosted or production
-database was migrated. The prior browser spot-check served the public auth screens, but API proxy
-requests returned HTTP 502 because no backend was listening. Therefore the profile/account and
-protected operational routes were not scanned. See `docs/ACCESSIBILITY_AUDIT.md` for the precise
-scope and limitations of the axe results. No commit, push or deployment was made; this verification
-used the uncommitted `main` worktree at `f7d584d` on 2026-12-09.
+The current full E2E run covers the public auth pages, account and protected operational routes, the
+simulated transfer/procurement lifecycles, and layout checks. The earlier 2026-12-09 public-auth
+spot-check had a smaller scope and its `color-contrast` result was marked incomplete at some sizes;
+the later authenticated axe run reported no violations, but automated results are not a WCAG
+certification. See [ACCESSIBILITY_AUDIT.md](./ACCESSIBILITY_AUDIT.md) for scope and provenance.
+This verification did not create a commit, push or deployment; its base was `df87e15` on
+2026-12-10.
 
 ## Restored authentication and retained dashboard optimization (2026-12-09)
 

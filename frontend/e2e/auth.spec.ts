@@ -39,8 +39,9 @@ test('signup submits a real account request and explains pending approval', asyn
   await page.getByRole('button', { name: 'Request account' }).click();
 
   await expect(page.getByRole('heading', { name: 'Request received' })).toBeVisible();
-  await expect(page.getByText(/administrator must approve your account/i)).toBeVisible();
-  await expect(page.getByText(/no email or text notification has been sent/i)).toBeVisible();
+  const status = page.getByRole('status');
+  await expect(status).toContainText(/administrator will review its access/i);
+  await expect(status).toContainText(/no email or text notification has been sent/i);
   await expect(page.getByRole('link', { name: 'Return to sign in' })).toHaveAttribute(
     'href',
     '/login',

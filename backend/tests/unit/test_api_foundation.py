@@ -11,7 +11,11 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from app.api.deps import DemoActions, require_api_access, require_permission
-from app.api.rate_limit import PUBLIC_MUTATION_LIMIT, SlidingWindowRateLimiter
+from app.api.rate_limit import (
+    PUBLIC_MUTATION_LIMIT,
+    TEST_PUBLIC_MUTATION_LIMIT,
+    SlidingWindowRateLimiter,
+)
 from app.core.config import Settings
 from app.core.errors import ConflictError, RateLimitedError, register_error_handlers
 from app.main import create_app
@@ -316,7 +320,7 @@ def test_demo_guard_blocks_live_data(
 def test_public_api_mutation_budget_is_shared_across_routes(
     make_settings: Callable[..., Settings],
 ) -> None:
-    app = _app(make_settings())
+    app = _app(make_settings(app_env="development"))
 
     @app.get("/api/v1/__test/read")
     def read() -> dict[str, bool]:
@@ -345,6 +349,20 @@ def test_public_api_mutation_budget_is_shared_across_routes(
         "limit": PUBLIC_MUTATION_LIMIT,
         "window_seconds": 300,
     }
+
+
+def test_test_environment_has_an_expanded_mutation_budget(
+    make_settings: Callable[..., Settings],
+) -> None:
+    test_app = _app(make_settings(app_env="test"))
+    development_app = _app(make_settings(app_env="development"))
+    production_app = _app(make_settings(app_env="production"))
+    live_test_app = _app(make_settings(app_env="test", app_data_mode="live", app_mode="readonly"))
+
+    assert test_app.state.public_mutation_rate_limiter.max_requests == TEST_PUBLIC_MUTATION_LIMIT
+    assert development_app.state.public_mutation_rate_limiter.max_requests == PUBLIC_MUTATION_LIMIT
+    assert production_app.state.public_mutation_rate_limiter.max_requests == PUBLIC_MUTATION_LIMIT
+    assert live_test_app.state.public_mutation_rate_limiter.max_requests == PUBLIC_MUTATION_LIMIT
 
 
 def test_rate_limiter_reaps_expired_client_keys() -> None:

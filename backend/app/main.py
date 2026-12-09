@@ -15,6 +15,7 @@ from app.api import health
 from app.api.rate_limit import (
     PUBLIC_MUTATION_LIMIT,
     PUBLIC_MUTATION_WINDOW_SECONDS,
+    TEST_PUBLIC_MUTATION_LIMIT,
     PublicMutationRateLimitMiddleware,
     SlidingWindowRateLimiter,
 )
@@ -59,7 +60,15 @@ def create_app(
     app.state.clock = clock or build_clock(settings)
     app.state.policy = policy or DEFAULT_POLICY
     app.state.public_mutation_rate_limiter = SlidingWindowRateLimiter(
-        max_requests=PUBLIC_MUTATION_LIMIT,
+        max_requests=(
+            TEST_PUBLIC_MUTATION_LIMIT
+            if (
+                settings.app_env == "test"
+                and settings.app_data_mode == "synthetic"
+                and settings.app_mode == "demo"
+            )
+            else PUBLIC_MUTATION_LIMIT
+        ),
         window_seconds=PUBLIC_MUTATION_WINDOW_SECONDS,
     )
     app.state.auth_login_rate_limiter = SlidingWindowRateLimiter(

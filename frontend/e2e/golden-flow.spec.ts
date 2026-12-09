@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { confirmDialog, resetDemo } from './helpers';
 
@@ -15,6 +15,21 @@ async function selectByText(select: Locator, text: string | RegExp): Promise<voi
   const value = await select.locator('option', { hasText: text }).first().getAttribute('value');
   expect(value, `no option matching ${String(text)}`).toBeTruthy();
   await select.selectOption(value ?? '');
+}
+
+async function signInAsReviewer(page: Page): Promise<void> {
+  const email = process.env.E2E_REVIEWER_EMAIL;
+  const password = process.env.E2E_REVIEWER_PASSWORD;
+  expect(email, 'E2E_REVIEWER_EMAIL must be set').toBeTruthy();
+  expect(password, 'E2E_REVIEWER_PASSWORD must be set').toBeTruthy();
+
+  const response = await page
+    .context()
+    .request.post(new URL('/api/v1/auth/login', page.url()).toString(), {
+      data: { email, password },
+    });
+  expect(response.ok(), `reviewer sign-in failed with HTTP ${response.status()}`).toBe(true);
+  await page.reload();
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -50,6 +65,7 @@ test('forecast to received transfer, recorded in the audit trail', async ({ page
   const proposalCode = ((await title.textContent()) ?? '').replace(/^Transfer /, '').trim();
   expect(proposalCode).not.toBe('');
 
+  await signInAsReviewer(page);
   for (const action of ['Approve (simulated)', 'Dispatch (simulated)', 'Receive (simulated)']) {
     await page.getByRole('button', { name: action }).click();
     await confirmDialog(page, action);
@@ -108,6 +124,7 @@ test('procurement recommendation follows the simulated proposal lifecycle', asyn
   await confirmDialog(page, 'Create proposal (simulated)');
   await expect(page).toHaveURL(/\/procurement\/proposals\/[^/?]+$/);
 
+  await signInAsReviewer(page);
   await page.getByRole('button', { name: 'Approve (simulated)' }).click();
   await confirmDialog(page, 'Approve (simulated)');
   await page.getByRole('button', { name: 'Mark ordered (simulated)' }).click();

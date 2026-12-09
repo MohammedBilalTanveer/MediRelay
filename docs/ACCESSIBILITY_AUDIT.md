@@ -2,20 +2,26 @@
 
 ## Scope and provenance
 
-- **Executed:** 2026-12-09
-- **Source context:** `main` at `f7d584d` with uncommitted changes
-- **Routes scanned:** `/login` and `/signup` only
-- **Automated tool:** axe-core 4.14.1, WCAG 2.0 A/AA, WCAG 2.1 A/AA, WCAG 2.2 A/AA tags
-- **Browser:** Code Chromium 1.149.0; user agent reports Chrome 150.0.7871.250 on Windows NT 10.0
-- **Viewports:** 390×844, 768×1024, 1280×960
+- **Initial auth-page spot-check:** 2026-12-09, `main` at `f7d584d`; `/login` and `/signup` at
+  390×844, 768×1024 and 1280×960.
+- **Full follow-up:** 2026-12-10, base `df87e15` plus uncommitted changes; all 37 Playwright tests
+  passed, including authenticated axe scans and responsive checks.
+- **Automated tool:** axe-core 4.14.1 with WCAG 2.0 A/AA, WCAG 2.1 A/AA and WCAG 2.2 A/AA tags.
+- **Full-run browser:** Playwright 1.65.2 with cached Chromium 159.0.8154.6 on Windows. Microsoft
+  Edge was not installed locally, so a temporary Chromium config was used and removed afterward;
+  the repository's Edge-based Playwright config remains unchanged.
+- **Full-run routes:** 22 pages for axe scans; 29 top-level and representative detail routes for
+  layout checks at 1920×1080, 1600×900, 1366×768, 1024×768, 768×1024 and 390×844.
+- **Environment:** fresh disposable synthetic `_test` database, local API and Vite. The database
+  container was removed after testing; no application or production database was touched.
 
-The public auth screens rendered in the Vite development server. The API was not running; requests
-through the frontend API proxy returned HTTP 502. No authenticated session was available, so this
-audit does not cover the account page, protected operational pages, or end-to-end authentication.
+The initial spot-check ran Vite without the API, so protected routes were not available then.
+The later full run used a temporary authenticated creator/reviewer setup and covered the account
+page and protected operational routes.
 
 ## Automated findings
 
-Each route was scanned at all three viewports (six scans total). No axe violations were reported.
+The final Playwright axe run recorded no violations on any of its 22 routes.
 
 | Impact | Violations | Affected nodes |
 |---|---:|---:|
@@ -24,27 +30,21 @@ Each route was scanned at all three viewports (six scans total). No axe violatio
 | Moderate | 0 | 0 |
 | Minor | 0 | 0 |
 
-`color-contrast` was reported as **incomplete**, not passed or failed, for both routes at 768×1024
-and 1280×960. No incomplete item was reported at 390×844. Automated contrast analysis therefore
-does not establish that all text and controls meet contrast requirements; manual contrast review
-remains outstanding.
-
-The document width did not exceed the viewport width at any tested size. At 390×844 the measured
-document widths were 390 px for login and 380 px for signup; at 768×1024 they were 758 px for both;
-at 1280×960 they were 1280 px for both. The smaller document width than viewport at 768 px is not
-horizontal overflow.
+The six responsive checks passed for all 29 routes at each tested viewport. The earlier auth-only
+spot-check had reported `color-contrast` as **incomplete** at 768×1024 and 1280×960. The full test
+logs violation totals but do not report axe's `incomplete` items, so zero violations alone do not
+establish that every contrast case was automatically evaluated. An account-page eyebrow contrast
+finding from the first full run was corrected; the final run reported zero violations.
 
 ## Manual and unverified checks
 
-- No screen reader was used during this audit.
-- A complete keyboard-only interaction review was not performed.
-- Manual color-contrast verification remains outstanding because axe marked the check incomplete.
-- The supplied brief reports that its author previously performed manual keyboard, screen-reader
-  and contrast checks, but this audit has no raw results or environment details to independently
-  verify those reports.
-- Full Playwright accessibility and responsive suites were not run. They require a running API,
-  isolated `_test` database, and active administrator credentials in `E2E_ADMIN_EMAIL` and
-  `E2E_ADMIN_PASSWORD`.
+- The user reports completing manual keyboard, screen-reader and contrast reviews. Those results
+  are user-reported and were not independently reproduced here; no raw results or environment
+  details were provided.
+- Playwright includes keyboard interaction and responsive checks, but these do not substitute for
+  a manual screen-reader review.
+- The user also reports completing production verification. It was not independently performed
+  during this task; no production system was accessed.
 
-These results apply only to the two public authentication pages and the specified local browser
-environment. They are not a WCAG conformance claim or certification.
+These results describe the specified automated tests and user-reported manual checks. They are not
+a WCAG conformance claim or certification.

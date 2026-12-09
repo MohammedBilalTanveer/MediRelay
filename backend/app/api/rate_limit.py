@@ -14,6 +14,7 @@ from app.core.errors import error_body
 
 PUBLIC_MUTATION_LIMIT = 20
 PUBLIC_MUTATION_WINDOW_SECONDS = 300
+TEST_PUBLIC_MUTATION_LIMIT = 10_000
 
 
 class SlidingWindowRateLimiter:
@@ -71,7 +72,7 @@ class SlidingWindowRateLimiter:
 
 
 class PublicMutationRateLimitMiddleware:
-    """Share one per-client budget across every public API POST route."""
+    """Apply one per-client budget across API mutation requests."""
 
     def __init__(self, app: ASGIApp, limiter: SlidingWindowRateLimiter) -> None:
         self.app = app
@@ -91,12 +92,12 @@ class PublicMutationRateLimitMiddleware:
                         "RATE_LIMITED",
                         "Too many state-changing or compute-heavy requests; try again later.",
                         {
-                            "limit": PUBLIC_MUTATION_LIMIT,
-                            "window_seconds": PUBLIC_MUTATION_WINDOW_SECONDS,
+                            "limit": self.limiter.max_requests,
+                            "window_seconds": int(self.limiter.window_seconds),
                         },
                     ),
                     status_code=429,
-                    headers={"Retry-After": str(PUBLIC_MUTATION_WINDOW_SECONDS)},
+                    headers={"Retry-After": str(int(self.limiter.window_seconds))},
                 )
                 await response(scope, receive, send)
                 return

@@ -1,23 +1,24 @@
-# MediRelay Sentinel — Test Plan (v1.2, updated 2026-12-09)
+# MediRelay Sentinel — Test Plan (v1.3, updated 2026-12-10)
 
 Testing is a release gate (plan §15). Never report a command as passing unless it ran; record exact command + exit code.
 
-Current verification is tied to `main` commit `f7d584d` with uncommitted auth/access-control and
-documentation updates. D-070 requires authenticated access to operational routes and APIs in both
-synthetic and live data modes. The frontend and backend API were not both running during the final
-browser spot-check; full Playwright execution requires an active administrator account and a
-reachable isolated `_test` database. Exact current checks and blockers are recorded in
-`docs/PROJECT_STATE.md`.
+Current verification is tied to `main` commit `df87e15` plus uncommitted E2E, contrast, test-mode
+rate-limit and documentation changes. D-070 requires authenticated access to operational routes
+and APIs in both synthetic and live data modes. The full Playwright suite now passes locally against
+a disposable synthetic `_test` database. The user's manual keyboard, screen-reader, contrast and
+production checks are recorded as user-reported, not independently verified. Exact command results
+and provenance are in `docs/PROJECT_STATE.md`.
 
-Continuation verification executed 2026-12-09 on the uncommitted `f7d584d` worktree: backend
-`pytest -q` passed 544 tests with no skips in 444.32 seconds against the isolated `medirelay_test`
-database. The host's configured port 5433 was occupied, so this run used localhost port 5434
-without changing Compose configuration or stopping the other PostgreSQL process. Migration
-0005 downgrade/upgrade passed. Ruff, format, Mypy (159 source files) and OpenAPI freshness passed;
-the touched backend tests and migration also passed targeted Ruff checks after the final test fixes.
-Frontend typecheck, lint, formatting, 189 Vitest tests and production build passed. The full
-Playwright run and manual assistive-technology review remain outstanding; exact results are in
-`docs/PROJECT_STATE.md`.
+The workflow on `df87e15` references the E2E provisioning module, which remains uncommitted in the
+current worktree. The local E2E pass does not verify hosted CI; publish the provisioning module and
+associated changes before relying on that workflow.
+
+On 2026-12-10, frontend typecheck, lint, formatting, all 189 Vitest tests and production build
+passed. The full Playwright suite passed 37/37 tests, including axe scans of 22 routes and
+responsive checks at six viewports. Local Microsoft Edge was unavailable, so the run used cached
+Playwright Chromium with a temporary local config; CI's Edge config was not changed. The previous
+full backend suite (544 passed, 0 skipped) is historical from the 2026-12-09 worktree; the current
+rate-limit change was checked with 25 focused backend unit tests plus Ruff and Mypy.
 
 ## 1. Exact commands
 
@@ -46,6 +47,11 @@ Windows paths shown (`.venv/Scripts/python`); on macOS/Linux use `.venv/bin/pyth
 
 Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.env.example`; Compose normally publishes host `127.0.0.1:5433`, and the database name must end in `_test` or the run fails). If that host port is occupied, use a free localhost port and override `TEST_DATABASE_URL` for the test process; do not stop an unrelated database service. Migration tests downgrade/upgrade the schema with Alembic. If the DB is unreachable, integration tests are **skipped with an explicit reason**, never silently passed — and a skipped run is reported as "not run".
 
+The API mutation limiter uses 20 requests per 300 seconds by default. Only synthetic demo test mode
+(`APP_ENV=test`, `APP_DATA_MODE=synthetic`, `APP_MODE=demo`) has a 10,000-request budget so full
+multi-step E2E flows can complete; live-data test mode retains the default. The dedicated backend
+rate-limit tests verify this boundary.
+
 ### `frontend/`
 | Purpose | Command |
 |---|---|
@@ -55,7 +61,7 @@ Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.
 | Format check | `npm run format:check` (Prettier) |
 | Unit/component tests | `npm run test` (Vitest, single run) |
 | Build | `npm run build` |
-| E2E + axe + layout (needs API on :8000, Vite on :5173, isolated `_test` DB, and an active system administrator via `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD`; uses installed Microsoft Edge) | `npm run test:e2e` (Playwright; persists authenticated state and resets demo data before/after the golden flow) |
+| E2E + axe + layout (needs API on :8000, Vite on :5173, isolated `_test` DB, and temporary creator/reviewer credentials via `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` and `E2E_REVIEWER_EMAIL` / `E2E_REVIEWER_PASSWORD`; CI provisions both with `python -m scripts.provision_e2e_admin`; configured CI browser is Microsoft Edge) | `npm run test:e2e` (Playwright; persists authenticated state and resets demo data before/after the golden flow) |
 
 ## 2. Required edge-case matrix (master prompt §12 + plan §15)
 

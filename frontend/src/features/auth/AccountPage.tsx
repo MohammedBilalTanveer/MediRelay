@@ -52,9 +52,7 @@ export function AccountPage() {
     <div className="mx-auto max-w-4xl space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.12em] text-secondary-ink uppercase">
-            Account
-          </p>
+          <p className="text-xs font-semibold tracking-[0.12em] text-ink uppercase">Account</p>
           <h1 className="mt-1 text-2xl font-semibold text-ink">Profile and access</h1>
           <p className="mt-1 text-sm text-ink-muted">
             Review your account details, assigned scope, and active sessions.
