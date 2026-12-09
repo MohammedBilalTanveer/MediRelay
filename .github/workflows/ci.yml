@@ -110,9 +110,11 @@ jobs:
     env:
       APP_ENV: test
       APP_MODE: demo
+      APP_DATA_MODE: synthetic
       APP_BUSINESS_DATE: "2026-12-07"
       DATABASE_URL: postgresql+psycopg://medirelay:ci-only-password@localhost:5432/medirelay_test
       CORS_ORIGINS: http://localhost:5173
+      SESSION_COOKIE_NAME: medirelay_session
     steps:
       - uses: actions/checkout@v4.2.2
       - uses: actions/setup-python@v5.6.0
@@ -138,6 +140,21 @@ jobs:
       - name: Seed synthetic CI data
         working-directory: backend
         run: python -m scripts.seed_demo_data
+      - name: Provision temporary E2E operators
+        working-directory: backend
+        shell: bash
+        run: |
+          export E2E_ADMIN_EMAIL=e2e-admin@example.invalid
+          export E2E_ADMIN_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(24))')"
+          export E2E_REVIEWER_EMAIL=e2e-reviewer@example.invalid
+          export E2E_REVIEWER_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(24))')"
+          echo "::add-mask::$E2E_ADMIN_PASSWORD"
+          echo "::add-mask::$E2E_REVIEWER_PASSWORD"
+          echo "E2E_ADMIN_EMAIL=$E2E_ADMIN_EMAIL" >> "$GITHUB_ENV"
+          echo "E2E_ADMIN_PASSWORD=$E2E_ADMIN_PASSWORD" >> "$GITHUB_ENV"
+          echo "E2E_REVIEWER_EMAIL=$E2E_REVIEWER_EMAIL" >> "$GITHUB_ENV"
+          echo "E2E_REVIEWER_PASSWORD=$E2E_REVIEWER_PASSWORD" >> "$GITHUB_ENV"
+          python -m scripts.provision_e2e_admin
       - name: Start API and frontend
         shell: bash
         run: |
