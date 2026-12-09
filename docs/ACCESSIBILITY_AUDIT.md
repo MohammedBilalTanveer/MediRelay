@@ -1,27 +1,18 @@
-# Accessibility audit — authenticated application work
+# Accessibility audit — authenticated application
 
-## Scope and provenance
+## Latest automated evidence
 
-- **Initial auth-page spot-check:** 2026-12-09, `main` at `f7d584d`; `/login` and `/signup` at
-  390×844, 768×1024 and 1280×960.
-- **Full follow-up:** 2026-12-10, base `df87e15` plus uncommitted changes; all 37 Playwright tests
-  passed, including authenticated axe scans and responsive checks.
-- **Automated tool:** axe-core 4.14.1 with WCAG 2.0 A/AA, WCAG 2.1 A/AA and WCAG 2.2 A/AA tags.
-- **Full-run browser:** Playwright 1.65.2 with cached Chromium 159.0.8154.6 on Windows. Microsoft
-  Edge was not installed locally, so a temporary Chromium config was used and removed afterward;
-  the repository's Edge-based Playwright config remains unchanged.
-- **Full-run routes:** 22 pages for axe scans; 29 top-level and representative detail routes for
-  layout checks at 1920×1080, 1600×900, 1366×768, 1024×768, 768×1024 and 390×844.
-- **Environment:** fresh disposable synthetic `_test` database, local API and Vite. The database
-  container was removed after testing; no application or production database was touched.
+- **Hosted CI:** [run 48395025785](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48395025785),
+  commit `125caa01c6b45b140cd4ccdf0fef6d0c3be11063` (`125caa0`), push event on 2026-12-09.
+- **Runner/browser:** GitHub Actions Linux; Microsoft Edge 158.0.4370.61 (Chromium-based).
+- **Tools:** Playwright 1.65.2 and axe-core 4.14.1 from the frontend lockfile.
+- **Automated scope:** 22 authenticated/public routes scanned using WCAG 2.0 A/AA, WCAG 2.1 A/AA
+  and WCAG 2.2 A/AA tags. Responsive layout checked for 29 top-level/representative detail routes
+  at 1920×1080, 1600×900, 1366×768, 1024×768, 768×1024 and 390×844.
+- **Environment:** CI used a disposable PostgreSQL database, synthetic seed and temporary test
+  creator/reviewer identities. This run did not access a hosted application database.
 
-The initial spot-check ran Vite without the API, so protected routes were not available then.
-The later full run used a temporary authenticated creator/reviewer setup and covered the account
-page and protected operational routes.
-
-## Automated findings
-
-The final Playwright axe run recorded no violations on any of its 22 routes.
+The Playwright job passed all **37 tests** in 7.1 minutes. Axe reported zero violations:
 
 | Impact | Violations | Affected nodes |
 |---|---:|---:|
@@ -30,21 +21,31 @@ The final Playwright axe run recorded no violations on any of its 22 routes.
 | Moderate | 0 | 0 |
 | Minor | 0 | 0 |
 
-The six responsive checks passed for all 29 routes at each tested viewport. The earlier auth-only
-spot-check had reported `color-contrast` as **incomplete** at 768×1024 and 1280×960. The full test
-logs violation totals but do not report axe's `incomplete` items, so zero violations alone do not
-establish that every contrast case was automatically evaluated. An account-page eyebrow contrast
-finding from the first full run was corrected; the final run reported zero violations.
+Responsive checks passed for all 29 routes at each of the six tested viewports. The test output
+reports violations by impact but does not report axe `incomplete` items; zero violations therefore
+does not prove every contrast case was automatically evaluated.
 
 ## Manual and unverified checks
 
-- The user reports completing manual keyboard, screen-reader and contrast reviews. Those results
-  are user-reported and were not independently reproduced here; no raw results or environment
-  details were provided.
-- Playwright includes keyboard interaction and responsive checks, but these do not substitute for
-  a manual screen-reader review.
-- The user also reports completing production verification. It was not independently performed
-  during this task; no production system was accessed.
+- The project owner reports that manual keyboard, screen-reader and contrast reviews are complete.
+  These are owner-reported and were not independently reproduced for this audit.
+- The project owner also reports that the live hosted smoke test is complete. It is separate from
+  CI; the exact route-by-route checklist was not retained, and this audit did not repeat it.
+- Automated scans do not replace manual assistive-technology testing. These results are not a WCAG
+  conformance claim or certification.
 
-These results describe the specified automated tests and user-reported manual checks. They are not
-a WCAG conformance claim or certification.
+## Historical full local run (2026-12-10; pre-125caa0)
+
+Before commit `125caa0`, a local run against `df87e15` plus uncommitted changes passed all 37
+Playwright tests in 7.4 minutes. It scanned 22 routes with axe and checked 29 routes at six
+viewports. The run used Playwright 1.65.2 with cached Chromium 159.0.8154.6 on Windows, a
+disposable synthetic `_test` database on localhost port 5434, and temporary creator/reviewer
+identities. It is historical local evidence; the current hosted run above is the latest
+authoritative CI result.
+
+## Historical local spot-check
+
+On 2026-12-09, an auth-only local scan of `/login` and `/signup` at 390×844, 768×1024 and 1280×960
+reported zero violations and no horizontal overflow. Axe marked `color-contrast` **incomplete** for
+both pages at the two larger viewports. That scan predates the full hosted CI run and covered no
+authenticated operational pages.

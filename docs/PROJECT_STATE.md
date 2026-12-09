@@ -5,63 +5,74 @@ fixed at 2026-12-07.
 
 _Updated: 2026-12-10._
 
-## Verification provenance
+## Current snapshot and verification provenance
 
-- Current base: `main` at `df87e15` (`updated CI to run CI / Playwright workflows and accessibility`),
-  also present at `origin/main`, with uncommitted E2E, contrast, rate-limit test-mode and
-  documentation updates. Authenticated operational access is required in both synthetic and live
-  data modes under D-070. This verification pass created no commit, push or deployment.
-- The committed CI workflow invokes `scripts.provision_e2e_admin`, but that provisioning module is
-  still untracked and absent from `df87e15`; hosted E2E will need the current worktree changes
-  committed and pushed before that workflow can provision its test actors. No hosted run for
-  `df87e15` was verified in this pass.
-- The authentication implementation was already committed in `34c6526` before its uncommitted
-  removal; the current work preserves the later dashboard and other changes while restoring the
-  auth feature.
-- Final modularization commit: `7c0c12430a8e42dd2a1941b150aa00bae34cde85` (`update code quality`);
-- Modularization starting `main` head: `326d24cb27bd92b981e202b1430c409f90b45875` (`update Docs`);
-  efficiency commit `172393a` and code-quality commit `9579739` are already committed ancestors.
-- Efficiency source commit: `9579739589d5ebbe5e62617ba6d96f99ecbad502`.
-- Earlier audit baseline: `aef57493e72e0be372e62f5b9f7fc56c5c29d806`
-  (documentation-only).
-- Latest hosted CI: [run 48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
-  completed successfully for `aef5749` on 2026-12-08. Backend, frontend, Playwright/accessibility,
-  and dependency/secret-scan jobs passed; pull-request dependency review was skipped for the push.
-- The latest application-source revision covered by the preceding successful hosted run is
-  `e914d0b2d624aa761e4fd4189e69caffe5699cf1`, [run 48133586439](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48133586439).
-- Code-quality remediation was verified on the local worktree based on `aef5749` during 2026-12-09.
-  Efficiency work was verified on `9579739` and integrated in commit `172393a`. Neither hosted run
-  was rerun after these local efficiency/documentation updates. These historical hosted results do
-  not verify current base `df87e15` or its uncommitted changes.
+- **Audit date:** 2026-12-10. The checkout was clean at the start of this work: branch `main`,
+  HEAD `125caa01c6b45b140cd4ccdf0fef6d0c3be11063` (`125caa0`), matching `origin/main`. This audit's
+  documentation and lazy-loading changes are uncommitted and are not covered by that hosted run.
+- **Latest hosted CI:** [run 48395025785](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48395025785)
+  succeeded for the exact HEAD commit on a `push` event (2026-12-09). Backend: 545 tests passed in
+  288.54 seconds; frontend: 189 tests across 25 test files; Playwright: 37 passed in 7.1 minutes.
+- **Accessibility and layout in that run:** axe-core 4.14.1 scanned 22 routes with zero reported
+  critical, serious, moderate or minor violations. Responsive checks covered 29 routes at six
+  viewports: 1920×1080, 1600×900, 1366×768, 1024×768, 768×1024 and 390×844. Hosted browser:
+  Microsoft Edge 158.0.4370.61 on GitHub Actions Linux.
+- **Quality and supply-chain jobs:** backend OpenAPI freshness, Ruff, Mypy and tests passed;
+  frontend ESLint, TypeScript, Prettier, tests and build passed; Python and npm audits reported no
+  known vulnerabilities; tracked environment-file and Gitleaks checks passed. Pull-request
+  dependency review was skipped because this was a push, not a pull request.
+- **Manual/hosted status:** the project owner confirms the live hosted smoke test and manual
+  keyboard, screen-reader and contrast reviews are complete. This is owner-reported manual
+  verification, separate from CI; the exact route-by-route smoke-test checklist was not retained.
+  It was not independently repeated during this audit.
+- **Boundaries:** no hosted settings, production data, credentials, deployment or push were
+  changed. Automated checks do not establish clinical validity, production capacity, regulatory
+  compliance or WCAG conformance.
 
-## Current continuation verification (2026-12-10)
+## Current local verification (2026-12-10)
 
-Source context: `main` at `df87e15` plus the uncommitted changes described here. Operational routes
-and APIs require an active server-side session in both data modes; health, minimal metadata, signup
-and login remain public. Demo mutations remain simulated and gated by `APP_MODE=demo`. This pass
-used only a fresh disposable `medirelay_e2e_test` database on localhost port 5434; the unrelated
-PostgreSQL process on port 5433 and all application/production databases were left untouched.
+Source context: `main` at `125caa0` plus this audit's uncommitted changes. The local build and
+targeted source checks below were executed on 2026-12-10. The hosted CI figures above verify only
+the committed `125caa0` snapshot.
 
 | Area | Command / evidence | Result |
 |---|---|---|
-| Earlier full backend suite (historical) | `.venv\Scripts\python -m pytest -q` against `medirelay_test` | On the prior 2026-12-09 worktree, 544 passed and 0 skipped; not rerun after the current rate-limit changes |
-| Backend regression after current changes | `.venv\Scripts\python -m pytest tests\unit\test_api_foundation.py -q` (`backend\`) | Passed: 25 tests, including the 20-request default and expanded budget only in synthetic demo test mode |
-| Backend lint / format / type check | Targeted Ruff check/format for `main.py`, `rate_limit.py`, `test_api_foundation.py`, and `provision_e2e_admin.py`; `.venv\Scripts\python -m mypy app` | Passed; all four files pass Ruff, and Mypy reports no issues in 159 app source files |
-| OpenAPI and migration checks (historical) | `scripts.export_openapi --check`; Alembic heads and downgrade/upgrade regression | Passed in the prior 2026-12-09 verification; not rerun because this pass did not change schemas or API contracts |
-| Frontend type check / lint / format | `npm run typecheck`; `npm run lint`; `npm run format:check` (`frontend\`) | Passed on the current worktree |
-| Frontend tests | `.\node_modules\.bin\vitest.cmd run --maxWorkers=2` (`frontend\`) | Passed: 189 tests in 25 files |
-| Frontend production build | `npm run build` (`frontend\`) | Passed; Vite reports advisory chunk warnings for the main (1,173.42 kB) and Digital Twin (1,040.79 kB) bundles |
-| Full Playwright E2E | `.\node_modules\.bin\playwright.cmd test --config=playwright.local.config.ts` (`frontend\`; temporary local Chromium override) | Passed: all 37 tests in 7.4 minutes. Axe reported zero violations across 22 routes; responsive checks passed for 29 pages at each of six viewports. |
-| E2E environment and cleanup | Fresh `medirelay_e2e_test` database on localhost:5434; two temporary test-only system admins; synthetic seed | Migrations, seed, provisioning, API, Vite and Playwright all ran locally. The container, credentials and authenticated state were removed afterward; port 5433 was not touched. |
-| Browser and accessibility provenance | Playwright 1.65.2 with cached Chromium 159.0.8154.6; Microsoft Edge was unavailable locally | Project Playwright configuration was left unchanged; CI continues to install/use Edge. User reports manual keyboard, screen-reader, contrast and production verification are complete; those reports were not independently verified here. |
+| Frontend production build | `npm run build` (`frontend\`) | Passed on 2026-12-10: 3,610 modules; main `index` 697.64 kB / 189.07 kB gzip, down from 1,173.42 kB / 322.88 kB; `OverviewPage` is a 28.80 kB / 8.14 kB gzip async chunk. `TwinScene` remains isolated at 1,040.83 kB / 283.42 kB gzip. Vite still warns that both `index` and `TwinScene` exceed 500 kB. |
+| Frontend typecheck / lint / format | `npm run typecheck`; `npm run lint`; `npm run format:check` (`frontend\`) | All passed on 2026-12-10. |
+| Frontend unit/component tests | Initial `npm run test` (`frontend\`) | 183 passed and 6 timed out at the default worker load; no assertions failed. |
+| Frontend unit/component rerun | `.\node_modules\.bin\vitest.cmd run --maxWorkers=2` (`frontend\`) | Passed on 2026-12-10: 189 tests in 25 files. |
+| Hosted backend and E2E suites | CI run 48395025785 for exact starting HEAD | Backend 545 passed; Playwright 37 passed. These checks cover `125caa0`, not this worktree. |
+| Diff whitespace check | `git diff --check` (repository root) | Passed on 2026-12-10. |
+| Submission check | `bash scripts/verify_submission.sh` (Git Bash, repository root) | Passed on 2026-12-10: tracked files total 3,031,868 bytes (<10 MB); no tracked file >500 kB, forbidden paths or secret patterns; local and remote branches contain only `main`; Git object store 6.82 MiB. |
 
-The current full E2E run covers the public auth pages, account and protected operational routes, the
-simulated transfer/procurement lifecycles, and layout checks. The earlier 2026-12-09 public-auth
-spot-check had a smaller scope and its `color-contrast` result was marked incomplete at some sizes;
-the later authenticated axe run reported no violations, but automated results are not a WCAG
-certification. See [ACCESSIBILITY_AUDIT.md](./ACCESSIBILITY_AUDIT.md) for scope and provenance.
-This verification did not create a commit, push or deployment; its base was `df87e15` on
-2026-12-10.
+The live deployment uses synthetic data and simulated workflow actions. Operational APIs require
+an active server-side session, permission and scope checks in both configured data modes; public
+health, metadata, signup and login remain exceptions. See [TEST_MATRIX.md](./TEST_MATRIX.md),
+[TEST_PLAN.md](./TEST_PLAN.md) and [ACCESSIBILITY_AUDIT.md](./ACCESSIBILITY_AUDIT.md) for detailed
+evidence and limitations.
+
+## Historical local continuation verification (2026-12-10; pre-125caa0)
+
+The following local run was against `df87e15` plus uncommitted changes before commit `125caa0`.
+It remains useful history but is not the current hosted CI evidence. It used a disposable
+`medirelay_e2e_test` database on localhost port 5434; the unrelated PostgreSQL process on port 5433
+and application/production databases were left untouched.
+
+| Area | Command / evidence | Historical result |
+|---|---|---|
+| Full backend suite | `.venv\Scripts\python -m pytest -q` against `medirelay_test` | 544 passed, 0 skipped on 2026-12-09; not rerun after later changes |
+| Backend regression after rate-limit changes | `.venv\Scripts\python -m pytest tests\unit\test_api_foundation.py -q` (`backend\`) | 25 passed, including default 20-request and synthetic demo test budget cases |
+| Backend quality | Targeted Ruff check/format and `.venv\Scripts\python -m mypy app` | Passed; Mypy reported no issues in 159 app source files |
+| OpenAPI and migration checks | `scripts.export_openapi --check`; Alembic heads and downgrade/upgrade regression | Passed in the prior verification; schemas were not changed in that pass |
+| Frontend type check / lint / format | `npm run typecheck`; `npm run lint`; `npm run format:check` (`frontend\`) | Passed |
+| Frontend tests / build | Vitest with two workers; `npm run build` | 189 tests in 25 files passed; build passed with large main and Digital Twin chunks |
+| Full local Playwright E2E | Playwright with temporary local Chromium override | 37 passed in 7.4 minutes; 22 axe routes and 29 responsive routes at six viewports |
+| Local E2E environment | Disposable `medirelay_e2e_test`, two temporary test-only administrators | Cleaned up after testing; no production DB touched |
+
+These historical automated accessibility results are not a WCAG certification. The earlier auth-only
+spot-check had `color-contrast` marked incomplete at some sizes; the authenticated run reported zero
+violations but did not report axe `incomplete` items. See
+[ACCESSIBILITY_AUDIT.md](./ACCESSIBILITY_AUDIT.md) for details.
 
 ## Restored authentication and retained dashboard optimization (2026-12-09)
 

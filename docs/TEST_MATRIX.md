@@ -6,46 +6,41 @@ evidence of a pass.
 
 ## Verification provenance
 
-Current checkout is `main` at `f7d584d` with uncommitted authenticated-access, account UI, test and
-documentation updates. D-070 requires sessions for operational access in both synthetic and live
-data modes. The auth implementation was already committed in `34c6526`; this work restores and
-extends it without dropping the later dashboard changes. The modularization work is committed at
-`7c0c124`, after starting at `326d24c`;
-efficiency commit `172393a` and code-quality commit `9579739` are ancestors.
-The earlier audit baseline was `aef57493e72e0be372e62f5b9f7fc56c5c29d806`
-(documentation-only). Hosted CI [run 48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
-completed successfully on 2026-12-08 for that commit; its backend, frontend, Playwright/accessibility,
-and dependency/secret-scan jobs passed. The pull-request dependency review was skipped because the
-run was triggered by a push. The latest application-source revision covered by the preceding
-successful hosted run is `e914d0b2d624aa761e4fd4189e69caffe5699cf1`, run
-[48133586439](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48133586439).
-Those hosted runs predate the current `f7d584d` worktree and do not verify D-070 changes.
+The audit started on 2026-12-10 from a clean `main` checkout at
+`125caa01c6b45b140cd4ccdf0fef6d0c3be11063` (`125caa0`), matching `origin/main`. The latest hosted
+CI [run 48395025785](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48395025785)
+completed successfully for that exact commit on a push event on 2026-12-09. It recorded 545 backend
+tests, 189 frontend tests across 25 files and 37 Playwright tests. Axe scanned 22 routes with zero
+reported violations; responsive checks covered 29 routes at six viewports. Backend/frontend
+quality checks and Python/npm dependency, environment-file and Gitleaks scans passed.
 
-Code-quality commit `9579739` and efficiency commit `172393a` are already committed. This
-modularization work starts from `326d24c` and is reported separately below; neither hosted CI run
-covers the modularization edits.
+The pull-request dependency-review job was skipped because the event was a push; it was not a
+failed scan. This hosted run does not cover the uncommitted changes made during the current
+documentation/efficiency audit. The project owner reports that the live hosted smoke test and
+manual keyboard, screen-reader and contrast reviews are complete; those are manual owner-reported
+results, separate from CI, and their detailed route checklist was not retained.
 
 | Requirement | Implementation / test evidence | Latest evidence | Remaining gap |
 |---|---|---|---|
-| P1.1 Public mutation safety | `backend/app/api/rate_limit.py`; `backend/tests/unit/test_api_foundation.py`; API/workflow integration tests | On 2026-12-09, full current backend suite: 544 passed, including PostgreSQL mutation/workflow integration, on the uncommitted `f7d584d` worktree | No separate production abuse exercise |
-| D-070/D-071 Authentication and account lifecycle | `backend/app/core/sessions.py`; `backend/app/core/permissions.py`; `backend/app/api/v1/admin_users.py`; `backend/tests/integration/test_auth.py`; `frontend/src/features/admin/AdminUsersPage.test.tsx` | On 2026-12-09, full backend suite passed 544 tests including PostgreSQL auth/admin lifecycle and migration checks; frontend suite passed 189 tests and the focused fixture/contract selection passed 58 | Full current Playwright run and manual screen-reader/keyboard review remain outstanding |
-| P1.2 Continuous integration | `.github/workflows/ci.yml` | Latest hosted run `48141471247` passed backend, frontend, Playwright/accessibility and dependency/secret jobs | Pull request dependency review was skipped because the run was a push |
-| P1.3 Forecast and stock calculations | Demand, forecast, projection and expiry unit tests; API integration and frontend analytics tests | On 2026-12-09, current backend suite: 544 passed including PostgreSQL API integration; frontend suite: 189 passed | No production workload or latency claim |
-| P1.4 Simulated transfer correctness | `backend/tests/integration/test_api_m6.py`, `test_api_m7.py`, `test_workflow_concurrency.py`; `frontend/e2e/golden-flow.spec.ts` | On 2026-12-09, full backend run on uncommitted `f7d584d`: 544 passed including PostgreSQL transfer/concurrency tests; full frontend tests passed 189 | Current full Playwright suite remains outstanding |
-| P1.5 Crisis Lab isolation | `backend/tests/unit/test_scenario.py`; `backend/tests/integration/test_api_simulations.py`; golden-flow E2E | Current backend suite passed 544 tests, including PostgreSQL simulation integration | Current E2E and hosted production database verification remain outstanding |
-| P1.6 Synthetic seed/bootstrap | `backend/app/seed/loader.py`; `backend/scripts/seed_demo_data.py`; `backend/scripts/bootstrap_admin.py`; seed and auth tests | On 2026-12-09, current full backend suite passed 544 tests; migration 0005 downgrade/upgrade integration passed | Fresh deployment and existing-data restart persistence remain unverified |
-| P2.1 Traceable test matrix | This document; `docs/TEST_PLAN.md`; `docs/PROJECT_STATE.md` | Updated 2026-12-09 with explicit dates, commit context and pass/fail/not-run distinctions | Keep evidence synchronized after future runs |
-| P2.2 WCAG 2.2 A/AA and responsive layout | `frontend/e2e/accessibility.spec.ts`; `frontend/e2e/layout.spec.ts`; `frontend/e2e/auth.spec.ts` | Current `f7d584d` worktree: local axe spot-check of `/login` and `/signup` had zero violations at 390×844, 768×1024 and 1280×960; no horizontal overflow | Full Playwright scans were blocked by missing API/E2E admin credentials; axe marked color contrast incomplete at larger viewports; manual keyboard/screen-reader review not independently verified |
-| P2.3 Procurement and recall/quarantine E2E | `frontend/e2e/golden-flow.spec.ts`; supporting API cases in `backend/tests/integration/test_api_m6.py` and `test_api_m7.py` | Current backend run: 544 passed, including PostgreSQL workflow tests, on 2026-12-09; prior Playwright results are historical | Current Playwright and manual production workflow review not performed |
-| P2.4 Reproducible performance | `backend/scripts/benchmark_analytics.py`; `docs/PERFORMANCE_BASELINE.md`; `docs/TEST_PLAN.md` | Prior no-login worktree on `medirelay_test`, five interleaved dashboard samples: 2.4582 s before vs 1.2028 s after; 15 SQL queries and identical response bytes | Benchmark not rerun after auth restoration; production/load testing and manual browser performance tracing remain unverified |
-| P2.5 Procurement filtering/pagination | `backend/app/api/v1/procurement.py`; `backend/app/services/procurement.py`; `backend/tests/integration/test_api_m6.py`; frontend procurement tests | Current backend run: 544 passed including PostgreSQL procurement assertions; current frontend suite: 189 passed | Production API latency was not benchmarked |
-| P2.6 Combined pending-approval KPI | `backend/app/api/v1/dashboard.py`; `backend/tests/integration/test_api_read.py`; frontend shell/overview tests | Current backend run: 544 passed including PostgreSQL dashboard assertions; current frontend suite: 189 passed | No production workload or latency measurements |
-| P2.7 Filters and FEFO detail | Forecast, expiry, inventory and procurement APIs/services; integration read/M6 tests; frontend feature tests | Current backend run: 544 passed including PostgreSQL filter assertions; current frontend suite: 189 passed; FEFO shares the usable-lot projection logic | Remaining filters are documented in the prior results |
-| P2.8 Dependency and secret hygiene | `.github/workflows/ci.yml`; dependency lockfiles; environment-file checks | Hosted scan on `aef5749`: Python and npm audits, tracked environment-file check, and Gitleaks passed | Local scans have not been rerun on uncommitted edits; pull-request dependency review not exercised on the push event |
-| README architecture and forecasting disclosure | `README.md`; `docs/ARCHITECTURE.md`; `docs/ASSUMPTIONS_AND_LIMITATIONS.md` | Architecture diagram and deterministic-forecast disclosure updated/reviewed 2026-12-09 | Revalidate after structural or deployment changes |
-| Modularization refactor | Seed, scenario, redistribution, procurement workflow and simulation packages | Starting commit `326d24c`; 502 backend tests, 166 frontend tests and 28 Playwright tests passed locally after extraction; seed digest unchanged | Remaining large frontend routes and test-module splits are assessed but not split solely for size |
+| P1.1 Public mutation safety | `backend/app/api/rate_limit.py`; `backend/tests/unit/test_api_foundation.py`; API/workflow integration tests | CI 48395025785: full backend suite passed 545 tests, including PostgreSQL integration | No separate production abuse exercise; limiter is process-local |
+| D-070/D-071 Authentication and account lifecycle | `backend/app/core/sessions.py`; `backend/app/core/permissions.py`; `backend/app/api/v1/admin_users.py`; `backend/tests/integration/test_auth.py`; admin UI tests | CI 48395025785: backend 545 and frontend 189 passed; Playwright auth/accessibility checks included | Owner reports manual accessibility review complete; not independently reproduced |
+| P1.2 Continuous integration | `.github/workflows/ci.yml` | CI 48395025785 succeeded on exact `125caa0` push; backend, frontend, Playwright and dependency/secret jobs passed | PR dependency review skipped on push; not a failed check |
+| P1.3 Forecast and stock calculations | Demand, forecast, projection and expiry tests; API integration and frontend analytics tests | CI 48395025785: backend 545, frontend 189 passed | No production workload, clinical accuracy or latency claim |
+| P1.4 Simulated transfer correctness | `backend/tests/integration/test_api_m6.py`, `test_api_m7.py`, `test_workflow_concurrency.py`; `frontend/e2e/golden-flow.spec.ts` | CI 48395025785: backend 545 and all 37 Playwright tests passed; creator/reviewer identities remain separate | Actions are simulated; no physical shipment validation |
+| P1.5 Crisis Lab isolation | `backend/tests/unit/test_scenario.py`; `backend/tests/integration/test_api_simulations.py`; golden-flow E2E | CI 48395025785: backend 545 and 37 Playwright tests passed | No hosted production database isolation test |
+| P1.6 Synthetic seed/bootstrap | `backend/app/seed/loader.py`; `backend/scripts/seed_demo_data.py`; `backend/scripts/bootstrap_admin.py`; seed/auth tests | CI 48395025785: migrations, synthetic seed and temporary test operators succeeded; backend 545 passed | Owner reports a live smoke test complete; exact deployment assertions not retained |
+| P2.1 Traceable test matrix | This document; `docs/TEST_PLAN.md`; `docs/PROJECT_STATE.md` | Reconciled on 2026-12-10 against clean starting HEAD `125caa0` and CI run 48395025785 | Keep evidence synchronized after future runs |
+| P2.2 WCAG 2.2 A/AA and responsive layout | `frontend/e2e/accessibility.spec.ts`; `frontend/e2e/layout.spec.ts`; `frontend/e2e/auth.spec.ts` | CI 48395025785: 22 axe routes, zero reported violations; 29 responsive routes × six viewports passed | Axe `incomplete` items are not reported by the test summary; owner reports manual keyboard/screen-reader/contrast review complete |
+| P2.3 Procurement and recall/quarantine E2E | `frontend/e2e/golden-flow.spec.ts`; API cases in `backend/tests/integration/test_api_m6.py` and `test_api_m7.py` | CI 48395025785: all 37 Playwright tests passed, including golden workflows | Hosted smoke test is owner-reported separately from CI |
+| P2.4 Reproducible performance | `backend/scripts/benchmark_analytics.py`; `docs/PERFORMANCE_BASELINE.md`; `docs/TEST_PLAN.md` | Historical synthetic backend benchmarks remain labelled by source/host; current frontend build was measured locally on 2026-12-10 | No production/load testing or browser runtime trace |
+| P2.5 Procurement filtering/pagination | `backend/app/api/v1/procurement.py`; `backend/app/services/procurement.py`; integration and frontend procurement tests | CI 48395025785: backend 545 and frontend 189 passed | Production API latency was not benchmarked |
+| P2.6 Combined pending-approval KPI | `backend/app/api/v1/dashboard.py`; `backend/tests/integration/test_api_read.py`; frontend shell/overview tests | CI 48395025785: backend 545 and frontend 189 passed | No production workload or latency measurements |
+| P2.7 Filters and FEFO detail | Forecast, expiry, inventory and procurement API/service modules; integration and frontend feature tests | Implemented in source/contract (`fefo_position` included); CI 48395025785 backend 545 and frontend 189 passed | No remaining contract gap identified |
+| P2.8 Dependency and secret hygiene | `.github/workflows/ci.yml`; dependency lockfiles; environment-file checks | CI 48395025785: Python/npm audits, tracked environment-file check and Gitleaks passed | PR dependency review requires a pull-request event |
+| README architecture and forecasting disclosure | `README.md`; `docs/ARCHITECTURE.md`; `docs/ASSUMPTIONS_AND_LIMITATIONS.md` | Reconciled against source, seed and tests in this audit | No clinical or production-readiness claim |
+| Modularization refactor | Seed, scenario, redistribution, procurement workflow and simulation packages | Historical local tests and current CI 48395025785 (545 backend, 189 frontend, 37 Playwright) passed | No remaining split is justified solely by file size |
 
-## Current authentication and accessibility evidence (2026-12-09)
+## Historical local authentication and accessibility evidence (2026-12-09; pre-125caa0)
 
 Source context: `main` at `f7d584d` plus uncommitted changes, executed 2026-12-09. Full backend
 suite: 544 passed, 0 skipped, in 444.32 seconds against isolated `medirelay_test` on localhost

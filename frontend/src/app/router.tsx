@@ -3,7 +3,6 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 
 import { LoadingState } from '../components/common/QueryState';
 import { AppShell } from '../components/layout/AppShell';
-import { OverviewPage } from '../features/overview/OverviewPage';
 import { NotFoundPage } from './NotFoundPage';
 import { RouteErrorPage } from './RouteErrorPage';
 import {
@@ -15,8 +14,7 @@ import {
 import { LiveAuthGate } from './LiveAuthGate';
 
 /**
- * Route-level code splitting: every page except the landing Overview is loaded on demand,
- * so the first paint does not download charts, tables and the 3D twin for every screen.
+ * Route-level code splitting keeps operational pages, charts and the 3D twin out of the initial bundle.
  * The router resolves `lazy` before rendering, so pages never flash an empty shell.
  */
 function page<K extends string, M extends Record<K, ComponentType>>(
@@ -32,7 +30,10 @@ function page<K extends string, M extends Record<K, ComponentType>>(
 /** Operational routes; LiveAuthGate applies the access policy for the selected data mode. */
 export const appRoutes: RouteObject[] = [
   { index: true, element: <Navigate to="/overview" replace /> },
-  { path: 'overview', element: <OverviewPage /> },
+  {
+    path: 'overview',
+    lazy: page(() => import('../features/overview/OverviewPage'), 'OverviewPage'),
+  },
   {
     path: 'digital-twin',
     lazy: page(() => import('../features/digital-twin/DigitalTwinPage'), 'DigitalTwinPage'),

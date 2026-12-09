@@ -146,6 +146,27 @@ Frontend production output remained unchanged: main 1,123.96 kB / 313.29 kB gzip
 1,040.79 kB / 283.38 kB gzip. Route lazy-loading and Digital Twin isolation are already intact,
 so no speculative bundle rewrite was made.
 
+## Overview route-splitting follow-up (2026-12-10)
+
+**Source context:** `main` at `125caa0` plus the current uncommitted router change.
+**Command:** `npm run build` (`frontend/`); Vite 8.4.1; 3,610 transformed modules.
+
+The Overview route was the one major page still eagerly imported by the router. It now uses the
+existing route-level lazy loader, matching the other operational pages. The Overview module and
+its chart dependencies are emitted separately from the initial entry. Compared with the build
+captured before this change:
+
+| Chunk | Before minified / gzip | After minified / gzip | Entry reduction |
+|---|---:|---:|---:|
+| Main `index` | 1,173.42 kB / 322.88 kB | 697.64 kB / 189.07 kB | 475.78 kB / 133.81 kB (40.6% / 41.4%) |
+| Overview page | Eagerly included in `index` | 28.80 kB / 8.14 kB | Loaded when Overview is requested |
+| Digital Twin `TwinScene` | 1,040.79 kB / 283.39 kB | 1,040.83 kB / 283.42 kB | Still route-isolated; effectively unchanged |
+
+The production build passed. Vite still warns that both the initial `index` chunk and `TwinScene`
+exceed the 500 kB warning threshold. The change is limited to loading the Overview page on demand;
+it does not alter its route, data, authorization or rendered behavior. Bundle sizes are build
+artifacts, not browser runtime or network performance measurements.
+
 ## Final verification
 
 - Backend unit suite: `339 passed`.

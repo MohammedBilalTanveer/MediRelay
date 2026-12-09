@@ -1,4 +1,4 @@
-# MediRelay Sentinel — Verified Architecture (2026-12-09)
+# MediRelay Sentinel — Verified Architecture (2026-12-10)
 
 Modular monolith: one React app, one FastAPI app, one PostgreSQL database. No microservices,
 queues, Redis, vector DBs or agent frameworks.
@@ -98,7 +98,8 @@ frontend/src/
   in CI; the API client validates successful JSON responses against it before returning data.
 - The frontend never computes authoritative quantities, risk, dates or routes; it formats backend values.
 - Fixtures live only under `src/test/` or `*.test.tsx`; production code never imports them.
-- Routes lazy-loaded; `digital-twin` loads Three.js only on that route.
+- Operational page modules, including Overview, are loaded on demand through route-level imports;
+  the Digital Twin scene separately lazy-loads Three.js when that route is opened.
 
 ## 3. Data model (PostgreSQL 17, Alembic)
 

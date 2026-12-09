@@ -1,24 +1,30 @@
-# MediRelay Sentinel — Test Plan (v1.3, updated 2026-12-10)
+# MediRelay Sentinel — Test Plan (v1.4, updated 2026-12-10)
 
 Testing is a release gate (plan §15). Never report a command as passing unless it ran; record exact command + exit code.
 
-Current verification is tied to `main` commit `df87e15` plus uncommitted E2E, contrast, test-mode
-rate-limit and documentation changes. D-070 requires authenticated access to operational routes
-and APIs in both synthetic and live data modes. The full Playwright suite now passes locally against
-a disposable synthetic `_test` database. The user's manual keyboard, screen-reader, contrast and
-production checks are recorded as user-reported, not independently verified. Exact command results
-and provenance are in `docs/PROJECT_STATE.md`.
+The audited starting checkout was clean `main` at `125caa01c6b45b140cd4ccdf0fef6d0c3be11063`
+(`125caa0`); changes from this documentation/efficiency pass are uncommitted and are not covered by
+the hosted run. The latest hosted CI,
+[run 48395025785](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48395025785),
+passed on that exact commit on a push event (2026-12-09): backend 545 passed in 288.54 seconds;
+frontend 189 passed across 25 files; Playwright 37 passed in 7.1 minutes. Axe reported zero
+violations on 22 routes; responsive checks passed for 29 routes at six viewports. Python/npm
+dependency audits, environment-file checks and Gitleaks passed. The pull-request dependency review
+was skipped because this was a push.
 
-The workflow on `df87e15` references the E2E provisioning module, which remains uncommitted in the
-current worktree. The local E2E pass does not verify hosted CI; publish the provisioning module and
-associated changes before relying on that workflow.
+The project owner reports the live hosted smoke test and manual keyboard, screen-reader and contrast
+reviews complete; those reports are manual, owner-attributed and not CI evidence. The exact
+route-by-route smoke checklist was not retained. No production capacity, clinical validity,
+independent penetration test or WCAG certification is established by these checks. Current
+verification and provenance are tracked in `docs/PROJECT_STATE.md`.
 
-On 2026-12-10, frontend typecheck, lint, formatting, all 189 Vitest tests and production build
-passed. The full Playwright suite passed 37/37 tests, including axe scans of 22 routes and
-responsive checks at six viewports. Local Microsoft Edge was unavailable, so the run used cached
-Playwright Chromium with a temporary local config; CI's Edge config was not changed. The previous
-full backend suite (544 passed, 0 skipped) is historical from the 2026-12-09 worktree; the current
-rate-limit change was checked with 25 focused backend unit tests plus Ruff and Mypy.
+## CI automated verification
+
+The hosted run above checks OpenAPI freshness, backend Ruff/Mypy/tests, frontend ESLint/TypeScript/
+Prettier/Vitest/build, Playwright workflows/accessibility/responsive layout, dependency audits,
+tracked environment files and Gitleaks. It used disposable CI PostgreSQL and synthetic data; it did
+not verify production database behavior. The PR-only dependency-review job requires a pull-request
+event and was skipped on this push.
 
 ## 1. Exact commands
 
@@ -111,8 +117,8 @@ Loading/empty/error/stale/success states per data page; filters change query par
 Planned scenarios and where they are covered:
 1. Both data modes: unauthenticated operational requests redirect to login; active administrators
    can sign in and continue to the requested page. Signup requests remain pending until approved.
-   The workflow E2E uses an active administrator's persisted storage state; live-mode deployment
-   coverage remains outstanding.
+   The workflow E2E uses separate temporary creator/reviewer identities and synthetic demo data;
+   the deployed live-data mode is not exercised by this CI job.
 2. Redistribution options from the forecast → create transfer proposal — `golden-flow.spec.ts`.
 3. Simulated approve → reservation + audit — `golden-flow.spec.ts` (audit rows asserted on Audit Trail).
 4. Dispatch + receive (simulated) → status received — `golden-flow.spec.ts`; ledger effects are asserted in `tests/integration/test_transfer_workflow.py`.
@@ -123,19 +129,15 @@ Planned scenarios and where they are covered:
 7. Procurement recommendation → simulated proposal, approval, order and receipt — `golden-flow.spec.ts`.
 Also: Copilot answers with an honest mode label (rule-based or AI) — `golden-flow.spec.ts`;
 axe WCAG 2.2 A/AA scan of 22 routes, failing on serious/critical — `accessibility.spec.ts`;
-no page-level horizontal overflow on 24 routes at 1920×1080, 1600×900, 1366×768, 1024×768, 768×1024, 390×844 — `layout.spec.ts`.
-The interrupted historical local E2E attempt used a separate API on port 8001 and Vite on port
-5174, explicitly configured to use only `medirelay_test`; the run was stopped before a final result
-and is not a full E2E/accessibility pass. On 2026-12-09, an independent local browser spot-check
-scanned only `/login` and `/signup`: zero axe violations at 390×844, 768×1024 and 1280×960, with
-`color-contrast` incomplete at the two larger viewports. It does not replace the full suite or
-manual keyboard/screen-reader review; see `docs/ACCESSIBILITY_AUDIT.md`.
+no page-level horizontal overflow on 29 routes at 1920×1080, 1600×900, 1366×768, 1024×768,
+768×1024 and 390×844 — `layout.spec.ts`.
 
-Hosted CI run `48087877629` on 2026-12-08 (commit
-`249bef92aaa54d011a4456835b019dd4ebfaf054`) executed the suite but failed overall: 24 passed, 2
-failed and 2 did not run. The 17 axe page scans passed; the procurement received-state assertion
-failed, and `/system` had 6 px of horizontal overflow at 768×1024. The local working-tree changes
-address these failures, but no later hosted run or local E2E run verifies them.
+The latest hosted run for the audited starting HEAD,
+[CI 48395025785](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48395025785),
+passed all 37 Playwright tests, including the scans and responsive checks above. Earlier interrupted
+local attempts and failed hosted runs are historical and do not describe the latest result. The
+owner-reported manual accessibility review and hosted smoke test are separate from CI; see
+`docs/ACCESSIBILITY_AUDIT.md`.
 
 ## 6. Milestone quality gate
 Backend tests, frontend tests, typecheck, lint/format pass; app starts with documented commands; no hard-coded operational metrics; no unhandled console errors; no secrets; size check passes (final release).

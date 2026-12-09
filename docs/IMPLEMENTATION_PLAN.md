@@ -7,44 +7,37 @@ the final submission-upgrade requirements. Follow it together with `docs/DOMAIN_
 `docs/API_CONTRACT.md` and `docs/DECISIONS.md`. Current verification evidence is maintained in
 `docs/PROJECT_STATE.md` and `docs/TEST_MATRIX.md`.
 
-- **Final modularization commit:** `7c0c124` (`update code quality`);
-- **Current checkout:** `main` at `f7d584d` with uncommitted authentication/access-control,
-  account UI, tests and documentation changes. The implementation uses authenticated operational
-  access in both data modes (D-070) and one active role per account (D-071); isolated test-database
-  migrations were exercised, but no application/production database migration, commit, push or
-  deployment was performed during the current continuation.
-- **Modularization starting commit:** `326d24c` (`update Docs`);
-  latest application source: `172393a` (`implement optimization efficiency`);
-  code-quality source: `9579739`.
-- **Latest hosted CI:** [run 48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
-  completed successfully on 2026-12-08 for `aef5749`; it does not cover the current `f7d584d`
-  worktree or its uncommitted authentication/access-control changes.
+**Updated 2026-12-10.** The current audit started from a clean `main` at
+`125caa01c6b45b140cd4ccdf0fef6d0c3be11063` (`125caa0`), matching `origin/main`. The current
+documentation and frontend route-splitting edits are uncommitted and are not covered by the hosted
+run below. No commit, push, deployment or production database operation was made for this audit.
 
-### Continuation verification (2026-12-09)
+- **Latest hosted CI:** [run 48395025785](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48395025785)
+  succeeded on the exact starting commit on a push event (2026-12-09): backend 545 passed,
+  frontend 189 passed across 25 files, and Playwright 37 passed. Axe reported zero violations on
+  22 routes; responsive checks passed on 29 routes at six viewport sizes. Dependency audits,
+  environment-file checks and Gitleaks passed. The PR-only dependency-review job was skipped.
+- **Owner-reported manual checks:** hosted smoke test and keyboard, screen-reader and contrast
+  review are reported complete by the project owner. They were not independently repeated; the
+  exact smoke-test route checklist was not retained.
+- **Current local change:** the Overview route is now lazy-loaded like the other operational
+  pages. The local build and frontend checks are recorded in `docs/PROJECT_STATE.md`; they do not
+  upgrade the hosted CI evidence to include this worktree.
 
-On `main` at `f7d584d` with uncommitted changes, backend `pytest -q` passed 544 tests with no
-skips in 444.32 seconds against isolated `medirelay_test`. Port 5433 was occupied by a separate
-local PostgreSQL process, so the test container was reached on port 5434; that process and all
-application/production databases were left untouched. Migration 0005 downgrade/upgrade passed.
-Backend Ruff check/format, Mypy (159 source files) and OpenAPI freshness passed. Frontend
-typecheck, lint, formatting, all 189 Vitest tests and production build passed. Full Playwright
-verification remains unrun because an API and active E2E administrator credentials were not
-available. Exact evidence is in `docs/PROJECT_STATE.md` and `docs/TEST_MATRIX.md`.
-
-| Verification area | Hosted CI evidence (2026-12-08; historical base only) |
+| Verification area | Latest hosted CI evidence (2026-12-09; exact `125caa0`) |
 |---|---|
-| Backend CI | Passed: Ruff lint/format, Mypy, and the complete unit + PostgreSQL test suite |
-| Frontend CI | Passed: ESLint, TypeScript, Prettier, Vitest, and production build |
-| Playwright/accessibility | Passed: 28 tests; 17 axe page scans; responsive layout at six viewport sizes |
-| Dependency/secret scans | Passed: Python audit, npm audit (0 vulnerabilities), tracked environment-file check, and Gitleaks (no leaks) |
-| Pull request dependency review | Skipped because the successful run was triggered by a push |
-| Authentication in both data modes | Implemented in the current worktree; targeted unit/component checks and integration availability are recorded in `docs/PROJECT_STATE.md` |
-| Accessibility | Automated axe scan reports are recorded in `docs/ACCESSIBILITY_AUDIT.md`; manual assistive-technology review remains separately identified |
-| Manual/release verification still outstanding | Screen-reader testing and production deployment/restart verification are not implied by local checks |
+| Backend CI | Passed: 545 tests, Ruff, Mypy, OpenAPI freshness |
+| Frontend CI | Passed: 189 tests across 25 files, ESLint, TypeScript, Prettier and production build |
+| Playwright/accessibility | Passed: 37 tests; 22 axe routes with zero reported violations; 29 responsive routes at six viewports |
+| Dependency/secret scans | Python/npm audits, tracked environment-file check and Gitleaks passed |
+| Pull request dependency review | Skipped because this successful run was triggered by a push |
+| Authentication in both data modes | Implemented; automated coverage passed in the hosted backend/frontend/E2E suites |
+| Accessibility | Automated and manual provenance is recorded in `docs/ACCESSIBILITY_AUDIT.md`; owner reports manual keyboard, screen-reader and contrast reviews complete |
+| Production boundaries | Owner reports hosted smoke testing complete; no production capacity, clinical validity or WCAG certification is implied |
 
 Hosted browser testing used a disposable PostgreSQL database and synthetic seed. Automated axe
-and responsive checks do not replace manual assistive-technology testing. No production database
-was accessed or reset.
+and responsive checks do not replace manual assistive-technology testing. The current audit did not
+access or reset a production database.
 
 ## Code-quality remediation status (2026-12-09)
 
@@ -134,14 +127,14 @@ Responsibility-based modularization is implemented for the five primary backend 
 | P1.5 Crisis Lab isolation | Backend integration and hosted browser scenario checks passed | `backend/app/services/simulations.py`, simulation tests and E2E | No production database verification |
 | P1.6 Synthetic seed/bootstrap | CI migrations and synthetic seeding plus backend seed tests passed | `backend/app/seed/`, seed CLI/tests, `render.yaml` | Fresh production deployment and existing-data restart persistence remain unverified |
 | P2.1 Traceable test matrix | Updated | `docs/TEST_MATRIX.md`, `docs/TEST_PLAN.md`, `docs/PROJECT_STATE.md` | Maintain dates, commit context and explicit statuses with future runs |
-| P2.2 WCAG 2.2 AA | 17 hosted axe scans and six responsive viewports passed | Frontend E2E/accessibility/UI | Manual keyboard-only and screen-reader review remains |
-| P2.3 Workflow E2E | All 28 hosted Playwright tests passed | `frontend/e2e/golden-flow.spec.ts` | Manual production workflow review remains |
+| P2.2 WCAG 2.2 A/AA | 22 hosted axe routes reported zero violations; responsive checks passed on 29 routes at six viewports | Frontend E2E/accessibility/UI | Owner reports manual keyboard, screen-reader and contrast review complete; exact manual route checklist was not retained |
+| P2.3 Workflow E2E | All 37 hosted Playwright tests passed in CI 48395025785 | `frontend/e2e/golden-flow.spec.ts` | Owner reports hosted smoke test complete; it is separate from CI |
 | P2.4 Reproducible performance benchmarks | Pure, traced-memory, local PostgreSQL API/SQL and frontend build benchmarks measured locally | `backend/scripts/benchmark_analytics.py`, `docs/PERFORMANCE_BASELINE.md`, `docs/TEST_PLAN.md` | Production/load testing not run; synthetic benchmark results are not service-level targets |
 | P2.5 Procurement pagination | Implemented and covered by backend tests | Procurement API/service/repository and tests | Local procurement API benchmark measured 0.6838 s median / 8 SQL statements; no production claim |
 | P2.6 Backend combined approval KPI | Implemented and covered by backend/frontend suites | Dashboard schema/service and frontend shell/KPI | Production latency/workload verification not run |
-| P2.7 High-value filters/FEFO detail | Partially implemented; tests pass for current behavior | Procurement, forecast, expiry and inventory API/UI | Some UI filters and Inventory FEFO position still require contract support; see `docs/PROJECT_STATE.md` |
+| P2.7 High-value filters/FEFO detail | Implemented and covered; generated contract includes `fefo_position` | Procurement, forecast, expiry and inventory API/UI | No remaining contract gap identified |
 | P2.8 Dependency/secret hygiene | Hosted scans passed on latest commit | CI, manifests/lockfiles, repository verification | Pull-request-only dependency review remains unverified |
-| Repository-wide quality audit | Targeted maintainability refactor and quality gates completed | Backend services, algorithms, assistant and documentation | Separate security review and repository submission script not run in this phase |
+| Repository-wide quality audit | Targeted maintainability refactor and quality gates completed | Backend services, algorithms, assistant and documentation | Submission script passed on 2026-12-10; a separate security review was not part of this phase |
 | README architecture | Updated | `README.md` | Diagram and explanation match current service boundaries; forecasting disclosure retained |
 
 Execution order: repository audit; seed/bootstrap and P1 correctness; P2 backend/API and frontend

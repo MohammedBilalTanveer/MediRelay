@@ -3,6 +3,9 @@
 *Predict. Simulate. Optimise. Prevent.* — a medicine-supply decision-support prototype for a
 **Regional Healthcare Supply Coordinator** (PromptWars × TCU: The Last-Mile Healthcare Crisis).
 
+[Live application](https://medi-relay-three.vercel.app/) ·
+[GitHub repository](https://github.com/MohammedBilalTanveer/MediRelay)
+
 > **The default demo uses synthetic data.** Facilities, regions, routes, suppliers, batches and
 > consumption are fictional. It is not an EMR, clinical decision system or live dispatch system
 > and gives no clinical advice. Operational access requires an approved account in both synthetic
@@ -10,22 +13,31 @@
 
 ## What it does
 
-| Problem | Feature | Where |
-|---|---|---|
-| Unexpected shortages | Stockout forecasting on *usable* stock (expired, recalled, quarantined and damaged batches excluded) with dated confirmed inbound and data-quality flags | Stockout Forecasts, forecast detail |
-| Poor visibility | Network overview with global region/facility/period filters, consumption trend, facility stock health, batch inventory with a detail drawer | Overview, Facilities, Inventory |
-| Expiry wastage | Chronological FEFO projection of residual stock at expiry | Expiry Intelligence |
-| Inefficient distribution | Constraint-checked redistribution (donor protected reserve, reservations, expiry, cold chain, route availability) and single/multi-donor/procurement strategy comparison | Redistribution |
-| Delayed procurement | Lead-time, pack-size and MOQ-aware order recommendations with a per-row calculation breakdown | Procurement |
-| Accountability | Simulated approval workflow (transfers + procurement), append-only audit trail, demo reset | Approvals, Audit Trail |
-| Account access | Both data modes require approved server-side sessions and backend permission/scope checks; signup requests remain pending until an administrator acts | Sign in, account profile, session management, Admin Users |
-| Data quality | Demand anomaly detection, forecast backtest (MAE/WAPE), resource-equity view | Intelligence group |
-| Disruptions | Isolated what-if Crisis Simulation Lab (demand surge, supplier delay, facility outage, batch recall, route disruption) that never mutates live data; follow-up proposals are revalidated against live data | Crisis Lab |
-| Situational awareness | Procedural 3D Digital Twin (lazy-loaded) with a 2D schematic fallback and an accessible facility table | Digital Twin |
-| Q&A | Read-only AI Copilot: nine allowlisted backend tools, evidence and links for every answer, deterministic rule-based fallback when no AI key is configured | AI Copilot |
+| Challenge | Capability | Source and test evidence | Visible in |
+|---|---|---|---|
+| Predict medicine stockouts | Forecast usable stock, dated confirmed inbound and data-quality limits. The calculation is a deterministic, recency-weighted demand baseline plus backend stock projection—not trained ML. | `backend/app/algorithms/forecasting.py`, `projection.py`; `backend/tests/unit/test_forecasting.py`, `test_projection.py` | Stockout Forecasts and forecast detail |
+| Improve network visibility | Scoped facility, inventory, dashboard and consumption-trend reads. | `backend/app/api/v1/dashboard.py`, `facilities.py`, `inventory.py`, `consumption.py`; `backend/tests/integration/test_api_read.py`, `test_dashboard_window.py` | Overview, Facilities, Inventory |
+| Reduce expiry waste | FEFO ordering and residual-stock projection; expired, recalled, quarantined and damaged stock is excluded from usable stock. | `backend/app/algorithms/expiry.py`, `projection.py`; `backend/tests/unit/test_expiry.py`, `test_projection.py` | Expiry Intelligence |
+| Redistribute safely | Constrained donor ranking/allocation checks reserves, reservations, usable batches, expiry at arrival, recipient absorbability, route and cold-chain support. High on-hand stock alone does not make a donor eligible. | `backend/app/algorithms/redistribution.py` and `redistribution_*.py`; `backend/tests/unit/test_redistribution.py`, `tests/integration/test_api_m6.py::test_cold_chain_and_expiry_rescue_s3` | Redistribution and recipient options |
+| Plan procurement | Deterministic recommendations account for stock, inbound, demand, lead time, pack size and minimum order quantity. | `backend/app/algorithms/procurement.py`, `backend/app/services/procurement.py`; `backend/tests/integration/test_api_m6.py`, `test_api_m7.py` | Procurement and proposals |
+| Explain evidence | Optional LLM explains results from allowlisted read-only backend tools; rule-based fallback works without an AI key. It does not calculate stock or approve transactions. | `backend/app/services/assistant/`, `backend/app/api/v1/assistant.py`; `backend/tests/integration/test_assistant.py`, `tests/unit/test_assistant_fallback.py` | AI Copilot |
+| Preserve accountability | Simulated transfer/procurement lifecycles, reservations, inventory ledger and append-only audit trail. Creator and reviewer identities remain distinct for separation of duties. | `backend/app/services/transfers/`, `procurement_workflow/`, `audit.py`; `backend/tests/integration/test_api_m7.py`, `test_workflow_concurrency.py`; `frontend/e2e/golden-flow.spec.ts` | Transfers, Approvals and Audit Trail |
+| Plan for disruption | Scenario snapshots simulate demand surges, supplier delays, facility outages, recalls and route disruptions without mutating the live demo ledger; follow-up proposals are revalidated. | `backend/app/algorithms/scenario*.py`, `backend/app/services/simulations/`; `backend/tests/integration/test_api_simulations.py` | Crisis Lab |
+| Control operational access | Opaque server-side sessions, backend permission/scope checks and pending signup approval apply in both data modes. | `backend/app/api/deps.py`, `backend/app/core/sessions.py`, `backend/tests/integration/test_auth.py`, `frontend/e2e/auth.spec.ts` | Sign in, account and Admin Users |
 
 Every quantity is computed by the FastAPI backend; the React app only displays API data.
 Units are never summed across different medicines.
+
+### Example: cold-chain and expiry-aware redistribution
+
+The pinned synthetic S3 Oxytocin case in
+`backend/tests/integration/test_api_m6.py::test_cold_chain_and_expiry_rescue_s3` forecasts a
+stockout at `NV-DH02` on **2026-12-13**. `NV-RH01` is a feasible donor with a **240-unit total
+candidate transfer**. Its near-expiry batch has 400 units available but only **190 absorbable**
+before the expiry/receiving buffer, so 190 units are counted as rescued from expiry. These values
+describe different things: 190 is the absorbable/rescued quantity from that batch, while 240 is the
+candidate total across the selected batches. The same test rejects Oxytocin candidates for
+`NV-CHC05`, which lacks cold-chain storage.
 
 ## Demo data
 
@@ -140,9 +152,19 @@ authentication tables; keep live and synthetic databases separate.
 
 1. **Backend + database on Render.** Push the repository, then in Render choose
    *New → Blueprint* and select it. [`render.yaml`](render.yaml) creates a free PostgreSQL 17
-   database and the `medirelay-sentinel-api` web service. When prompted, set `CORS_ORIGINS` to
-   your frontend URL (e.g. `https://your-app.vercel.app`); leave the AI variables empty unless you
-   want Claude answers. On every start the service runs `alembic upgrade head`, then
+   database and the `medirelay-sentinel-api` web service. In the **Render backend** environment,
+   set both origin values to the exact deployed Vercel frontend origin:
+   ```text
+   CORS_ORIGINS=https://medi-relay-three.vercel.app
+   CSRF_TRUSTED_ORIGINS=https://medi-relay-three.vercel.app
+   ```
+   Include the scheme and hostname only—no trailing slash, `/api`, page path or wildcard. These
+   values should match for this single-frontend deployment. If additional approved frontend
+   origins are added later, list exact origins separated by commas. CORS controls browser
+   cross-origin access; it is not authentication or a substitute for backend authorization.
+   `CSRF_TRUSTED_ORIGINS` is used for trusted origins on cookie-authenticated unsafe requests.
+   Leave the optional AI variables empty unless you want Claude answers. On every start the
+   service runs `alembic upgrade head`, then
    `python -m scripts.seed_demo_data --if-empty` (loads the synthetic data
    **only into an empty database**, never overwriting), then starts uvicorn. Health check:
    `/health`.
@@ -153,9 +175,9 @@ authentication tables; keep live and synthetic databases separate.
    requests remain pending until an authorized administrator reviews them in **Admin Users**.
 3. **Frontend on Vercel.** Set the project root to `frontend/` (framework: Vite). If your Render
    service URL differs from the currently configured `https://medirelay.onrender.com`, edit the
-   two rewrite destinations in [`frontend/vercel.json`](frontend/vercel.json). Verify the live
-   hostname in the Render dashboard before publishing; the browser then calls `/api` on the same
-   origin and Vercel proxies it to Render.
+   `/api` and `/health` rewrite destinations in [`frontend/vercel.json`](frontend/vercel.json).
+   Verify the live hostname in the Render dashboard before publishing; the browser calls `/api`
+   on the Vercel origin and Vercel proxies it to Render.
 4. **Refreshing hosted data.** "Reset demo data" is disabled when `APP_ENV=production`. To reload
    the seed after a seed change, open the Render service *Shell* and run
    `python -m scripts.seed_demo_data` (replaces synthetic demo tables; run only when an intentional
@@ -163,6 +185,16 @@ authentication tables; keep live and synthetic databases separate.
    `APP_DATA_MODE=synthetic` and `APP_MODE=demo`.
 
 The free Render plan sleeps when idle, so the first request after a pause can take ~1 minute.
+
+### Deployment checklist
+
+- [ ] Confirm the Render API and PostgreSQL service are healthy.
+- [ ] Set `CORS_ORIGINS` and `CSRF_TRUSTED_ORIGINS` in Render to the exact Vercel origin shown above.
+- [ ] Confirm neither origin value contains a path, trailing slash or wildcard.
+- [ ] Confirm `frontend/vercel.json` points `/api` and `/health` to the intended Render service.
+- [ ] Keep the demo on synthetic data; do not add real hospital or patient-system integrations.
+- [ ] Keep `ALLOW_ADMIN_BOOTSTRAP=false` except for the one-time bootstrap command.
+- [ ] Do not commit credentials, API keys or temporary administrator passwords.
 
 ### Optional AI provider
 
@@ -176,6 +208,16 @@ LLM_MODEL=            # empty = claude-opus-5-5
 The model can only call read-only tools; numbers in its answers are checked against tool
 outputs and flagged when unverified (D-056/D-057).
 
+## Limitations
+
+Forecasts are deterministic consumption-based estimates, not trained ML or clinical validation.
+The Copilot is optional and may explain only results returned by backend read-only tools. The
+default deployment uses fictional data; workflow approvals, dispatch, receipt and procurement are
+simulated, not verified real-world authorisations or actions. Signup remains pending until an
+administrator approves it. The account model intentionally has no email verification, OTP, MFA,
+SSO or self-service password recovery. This project is not certified for healthcare regulatory
+compliance or production clinical use.
+
 ## Checks
 
 Backend (from `backend/`): `.venv\Scripts\python -m pytest -q` ·
@@ -183,10 +225,11 @@ Backend (from `backend/`): `.venv\Scripts\python -m pytest -q` ·
 `.venv\Scripts\python -m mypy app`
 
 Frontend (from `frontend/`): `npm run typecheck` · `npm run lint` · `npm run format:check` ·
-`npm run test` · `npm run build` · `npm run test:e2e` (Playwright golden flow + axe WCAG 2.2 A/AA
-scan of every page; needs the API and dev server running, uses the installed Microsoft Edge, and
-requires an active system-admin account in `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` and resets
-the synthetic demo data before and after because workflow tests mutate it)
+`npm run test` · `npm run build` · `npm run test:e2e`. Playwright exercises the golden workflow,
+axe WCAG 2.2 A/AA scans and responsive layouts. It needs the API, frontend and a disposable
+`_test` database; workflow checks use separate creator and reviewer identities
+(`E2E_ADMIN_*` and `E2E_REVIEWER_*`) to preserve separation of duties. CI provisions both only in
+its disposable test database. Local E2E resets synthetic demo data before and after workflow tests.
 
 Submission hygiene: `bash scripts/verify_submission.sh`.
 
