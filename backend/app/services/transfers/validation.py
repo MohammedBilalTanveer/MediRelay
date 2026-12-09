@@ -1,19 +1,34 @@
-"""Live-data and persisted-proposal validation for simulated transfers."""
+"""Live-data and persisted-proposal validation for simulated transfers (DOMAIN_RULES T2/T3).
+
+This module loads the current donor/recipient state, re-runs the redistribution engine for the
+named donor and applies the pure item checks from `app.algorithms.transfer_checks`.
+"""
 
 from __future__ import annotations
 
 import dataclasses
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.algorithms.enums import BatchStatus, CandidateStatus, ReasonCode
-from app.algorithms.redistribution import DonorInput, find_redistribution_options
+from app.algorithms.enums import CandidateStatus, ReasonCode
+from app.algorithms.redistribution import (
+    DonorCandidate,
+    DonorInput,
+    PairData,
+    RedistributionResult,
+    find_redistribution_options,
+)
+from app.algorithms.transfer_checks import (
+    FailedCheck,
+    check_transfer_items,
+    check_transfer_total,
+)
 from app.algorithms.types import Policy
 from app.core.errors import BusinessValidationError, NotFoundError
 from app.models import Facility, InventoryBatch, Medicine, TransferProposal, TransportRoute
@@ -26,15 +41,7 @@ from app.services.redistribution_mappers import (
     route_info,
 )
 
-
-@dataclass(frozen=True, slots=True)
-class FailedCheck:
-    check: str
-    reason_code: ReasonCode
-    detail: str
-
-    def as_dict(self) -> dict[str, str]:
-        return {"check": self.check, "reason_code": self.reason_code.value, "detail": self.detail}
+__all__ = ["FailedCheck", "TransferValidation", "validate_stored_transfer", "validate_transfer"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +66,66 @@ class TransferValidation:
             "reason_codes": self.reason_codes,
             "failed_checks": [f.as_dict() for f in self.failed],
         }
+
+
+def _with_released(donor_pair: PairData, released: Mapping[uuid.UUID, int] | None) -> PairData:
+    """Add back units already reserved by this proposal (approved-state revalidation)."""
+    if not released:
+        return donor_pair
+    return dataclasses.replace(
+        donor_pair,
+        batches=tuple(
+            dataclasses.replace(
+                batch, reserved=max(0, batch.reserved - released[uuid.UUID(batch.batch_id)])
+            )
+            if uuid.UUID(batch.batch_id) in released
+            else batch
+            for batch in donor_pair.batches
+        ),
+    )
+
+
+def _candidate_checks(
+    result: RedistributionResult, candidate: DonorCandidate | None
+) -> list[FailedCheck]:
+    """Recipient-level blockers, or why the engine rejected this donor."""
+    if candidate is None:
+        return [
+            FailedCheck(
+                "recipient_gap", code, "The recipient has no addressable shortage or no data."
+            )
+            for code in result.reason_codes
+        ]
+    if candidate.status is CandidateStatus.REJECTED:
+        return [
+            FailedCheck("donor_candidate", code, "The donor is not feasible for this transfer.")
+            for code in candidate.reason_codes
+        ]
+    return []
+
+
+def _unknown_batch_check(
+    session: Session, medicine_id: uuid.UUID
+) -> Callable[[uuid.UUID], FailedCheck]:
+    def describe(batch_id: uuid.UUID) -> FailedCheck:
+        row = session.get(InventoryBatch, batch_id)
+        if row is None:
+            return FailedCheck(
+                "batch_exists", ReasonCode.NO_ELIGIBLE_BATCH, f"Batch {batch_id} not found."
+            )
+        if row.medicine_id != medicine_id:
+            return FailedCheck(
+                "medicine_match",
+                ReasonCode.MEDICINE_PRESENTATION_MISMATCH,
+                f"Batch {row.batch_number} belongs to a different medicine record (M3).",
+            )
+        return FailedCheck(
+            "batch_belongs_to_donor",
+            ReasonCode.NO_ELIGIBLE_BATCH,
+            f"Batch {row.batch_number} is not held by the donor.",
+        )
+
+    return describe
 
 
 def validate_transfer(
@@ -95,19 +162,7 @@ def validate_transfer(
     inputs = load_pair_inputs(
         session, as_of, facility_ids=[donor_id, recipient_id], medicine_ids=[medicine_id]
     )
-    donor_pair = pair_data(inputs.get((donor_id, medicine_id)))
-    if released:
-        donor_pair = dataclasses.replace(
-            donor_pair,
-            batches=tuple(
-                dataclasses.replace(
-                    batch, reserved=max(0, batch.reserved - released[uuid.UUID(batch.batch_id)])
-                )
-                if uuid.UUID(batch.batch_id) in released
-                else batch
-                for batch in donor_pair.batches
-            ),
-        )
+    donor_pair = _with_released(pair_data(inputs.get((donor_id, medicine_id))), released)
     route = session.scalars(
         select(TransportRoute).where(
             TransportRoute.from_facility_id == donor_id,
@@ -123,128 +178,39 @@ def validate_transfer(
         policy=policy,
         horizon_days=horizon_days,
     )
-
-    failed: list[FailedCheck] = []
-
-    def fail(check: str, code: ReasonCode, detail: str) -> None:
-        failed.append(FailedCheck(check, code, detail))
-
     candidate = result.candidates[0] if result.candidates else None
+
+    failed = _candidate_checks(result, candidate)
+    item_failures, total = check_transfer_items(
+        items,
+        donor_batches={batch.batch_id: batch for batch in donor_pair.batches},
+        candidate=candidate,
+        as_of=as_of,
+        receiving_buffer_days=policy.receiving_buffer_days,
+        unknown_batch=_unknown_batch_check(session, medicine_id),
+    )
+    failed.extend(item_failures)
+    if candidate is not None and candidate.status is CandidateStatus.FEASIBLE:
+        total_failure = check_transfer_total(total, candidate)
+        if total_failure is not None:
+            failed.append(total_failure)
+
     if candidate is None:
-        for code in result.reason_codes:
-            fail("recipient_gap", code, "The recipient has no addressable shortage or no data.")
-    elif candidate.status is CandidateStatus.REJECTED:
-        for code in candidate.reason_codes:
-            fail("donor_candidate", code, "The donor is not feasible for this transfer.")
-
-    states = {batch.batch_id: batch for batch in donor_pair.batches}
-    allocations = {batch.batch_id: batch for batch in candidate.batches} if candidate else {}
-    feasible = candidate is not None and candidate.status is CandidateStatus.FEASIBLE
-    arrival = candidate.estimated_arrival_date if candidate else None
-    seen: set[uuid.UUID] = set()
-    total = 0
-    for batch_id, quantity in items:
-        total += quantity
-        if batch_id in seen:
-            fail("duplicate_item", ReasonCode.NO_ELIGIBLE_BATCH, f"Batch {batch_id} listed twice.")
-            continue
-        seen.add(batch_id)
-        state = states.get(str(batch_id))
-        if state is None:
-            row = session.get(InventoryBatch, batch_id)
-            if row is None:
-                fail("batch_exists", ReasonCode.NO_ELIGIBLE_BATCH, f"Batch {batch_id} not found.")
-            elif row.medicine_id != medicine_id:
-                fail(
-                    "medicine_match",
-                    ReasonCode.MEDICINE_PRESENTATION_MISMATCH,
-                    f"Batch {row.batch_number} belongs to a different medicine record (M3).",
-                )
-            else:
-                fail(
-                    "batch_belongs_to_donor",
-                    ReasonCode.NO_ELIGIBLE_BATCH,
-                    f"Batch {row.batch_number} is not held by the donor.",
-                )
-            continue
-        label = state.batch_number
-        if state.status is not BatchStatus.AVAILABLE:
-            fail(
-                "batch_status",
-                ReasonCode(f"BATCH_{state.status.value.upper()}"),
-                f"Batch {label} is {state.status.value} (B5).",
-            )
-        elif state.expires_on is None or state.expires_on <= as_of:
-            fail("batch_expiry", ReasonCode.BATCH_EXPIRED, f"Batch {label} is expired (B1).")
-        elif state.available == 0:
-            fail(
-                "batch_available",
-                ReasonCode.STOCK_ALREADY_RESERVED,
-                f"Batch {label} is fully reserved.",
-            )
-        elif arrival is not None and state.expires_on <= arrival + timedelta(
-            days=policy.receiving_buffer_days
-        ):
-            fail(
-                "batch_shelf_life",
-                ReasonCode.BATCH_EXPIRES_BEFORE_ARRIVAL,
-                f"Batch {label} expires before arrival plus the receiving buffer (B4).",
-            )
-        else:
-            if quantity > state.available:
-                fail(
-                    "item_quantity",
-                    ReasonCode.INSUFFICIENT_TRANSFERABLE_QUANTITY,
-                    f"Batch {label}: {quantity} requested, {state.available} available.",
-                )
-            allocation = allocations.get(str(batch_id))
-            if feasible and allocation is None:
-                fail(
-                    "batch_allocation",
-                    ReasonCode.INSUFFICIENT_TRANSFERABLE_QUANTITY,
-                    f"Batch {label} is not part of the engine allocation for this donor.",
-                )
-            elif allocation is not None and quantity > allocation.absorbable_units:
-                fail(
-                    "item_absorbable",
-                    ReasonCode.RECIPIENT_CANNOT_CONSUME_BEFORE_EXPIRY,
-                    f"Batch {label}: recipient can absorb {allocation.absorbable_units} units "
-                    "before expiry.",
-                )
-    if candidate is not None and feasible:
-        if total > candidate.donor_surplus:
-            fail(
-                "donor_surplus",
-                ReasonCode.DONOR_PROTECTED_STOCK_BREACH,
-                f"{total} units exceed the donor surplus of {candidate.donor_surplus} (Q7).",
-            )
-        elif total > candidate.transfer_quantity:
-            fail(
-                "transfer_quantity",
-                ReasonCode.INSUFFICIENT_TRANSFERABLE_QUANTITY,
-                f"{total} units exceed the maximum transferable quantity "
-                f"{candidate.transfer_quantity} (recipient gap, absorbable units, donor safety).",
-            )
-
-    candidate_json: dict[str, Any] | None = None
-    summary = ""
-    if candidate is not None:
-        facility_map = {str(facility.id): facility for facility in facilities.values()}
-        out = candidate_out(candidate, facility_map)
-        candidate_json = out.model_dump(mode="json")
-        summary = (
-            f"Transfer {total} {medicine.base_unit} of {medicine.name} from {donor.name} to "
-            f"{recipient.name}; estimated arrival {candidate.estimated_arrival_date}. Donor "
-            f"retains {candidate.donor_usable_available_before - total} usable available units "
-            f"against a protected quantity of {candidate.donor_protected_quantity}; recipient "
-            f"gap over the horizon is {result.recipient.recipient_gap} units."
-        )
+        return TransferValidation(tuple(failed), None, None, None, None, "")
+    facility_map = {str(facility.id): facility for facility in facilities.values()}
+    summary = (
+        f"Transfer {total} {medicine.base_unit} of {medicine.name} from {donor.name} to "
+        f"{recipient.name}; estimated arrival {candidate.estimated_arrival_date}. Donor "
+        f"retains {candidate.donor_usable_available_before - total} usable available units "
+        f"against a protected quantity of {candidate.donor_protected_quantity}; recipient "
+        f"gap over the horizon is {result.recipient.recipient_gap} units."
+    )
     return TransferValidation(
         failed=tuple(failed),
-        candidate=candidate_json,
-        route_id=uuid.UUID(candidate.route.route_id) if candidate and candidate.route else None,
-        transport_days=candidate.estimated_transport_days if candidate else None,
-        arrival_date=arrival,
+        candidate=candidate_out(candidate, facility_map).model_dump(mode="json"),
+        route_id=uuid.UUID(candidate.route.route_id) if candidate.route else None,
+        transport_days=candidate.estimated_transport_days,
+        arrival_date=candidate.estimated_arrival_date,
         summary=summary,
     )
 

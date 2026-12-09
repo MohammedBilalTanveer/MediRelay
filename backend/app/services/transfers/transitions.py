@@ -20,6 +20,7 @@ from app.algorithms.enums import (
     ReservationStatus,
     TransferStatus,
 )
+from app.algorithms.transfer_checks import FailedCheck, dispatch_item_check
 from app.algorithms.types import Policy
 from app.core.actors import ActorContext, require_independent_reviewer
 from app.core.clock import Clock
@@ -38,7 +39,6 @@ from app.services.audit import write_audit
 from app.services.locking import lock_batches, write_transaction
 from app.services.transfers.constants import RESERVATION_ENTITY_TYPE, TRANSFER_ENTITY_TYPE
 from app.services.transfers.validation import (
-    FailedCheck,
     TransferValidation,
     validate_stored_transfer,
 )
@@ -113,6 +113,41 @@ def _movement(
             created_at=clock.now(),
         )
     )
+
+
+def _dispatch_failures(
+    p: TransferProposal,
+    batches: dict[uuid.UUID, InventoryBatch],
+    reservations: dict[uuid.UUID, StockReservation],
+    as_of: date,
+) -> list[FailedCheck]:
+    """T6/T8: every item batch still usable, reserved exactly once and holding its units."""
+    failed: list[FailedCheck] = []
+    for item in p.items:
+        batch = batches[item.inventory_batch_id]
+        reservation = reservations.get(item.inventory_batch_id)
+        check = dispatch_item_check(
+            batch_number=batch.batch_number,
+            status=BatchStatus(batch.status),
+            expires_on=batch.expires_on,
+            on_hand=batch.on_hand_quantity,
+            reserved=batch.reserved_quantity,
+            item_quantity=item.quantity,
+            reservation_quantity=reservation.quantity if reservation is not None else None,
+            as_of=as_of,
+        )
+        if check is not None:
+            failed.append(check)
+    unexpected = reservations.keys() - {item.inventory_batch_id for item in p.items}
+    failed.extend(
+        FailedCheck(
+            "reservation_unexpected",
+            ReasonCode.STOCK_ALREADY_RESERVED,
+            f"An active reservation on batch {batch_id} is not part of this proposal (T8).",
+        )
+        for batch_id in sorted(unexpected, key=str)
+    )
+    return failed
 
 
 # --- transitions -------------------------------------------------------------------------
@@ -241,12 +276,15 @@ def cancel_transfer(
         before = _state(p)
         released: list[StockReservation] = []
         if p.status == TransferStatus.APPROVED.value:
-            lock_batches(session, facility_id=p.donor_facility_id, medicine_id=p.medicine_id)
             now = clock.now()
+            batches = {
+                b.id: b
+                for b in lock_batches(
+                    session, facility_id=p.donor_facility_id, medicine_id=p.medicine_id
+                )
+            }
             for r in _active_reservations(session, p.id):
-                batch = session.get(InventoryBatch, r.inventory_batch_id)
-                assert batch is not None  # noqa: S101 - FK guarantees it
-                batch.reserved_quantity -= r.quantity
+                batches[r.inventory_batch_id].reserved_quantity -= r.quantity
                 r.status = ReservationStatus.RELEASED.value
                 r.released_at = now
                 released.append(r)
@@ -297,36 +335,7 @@ def dispatch_transfer(
             )
         }
         reservations = {r.inventory_batch_id: r for r in _active_reservations(session, p.id)}
-        failed: list[FailedCheck] = []
-        for item in p.items:
-            batch = batches[item.inventory_batch_id]
-            if batch.status != BatchStatus.AVAILABLE.value:
-                failed.append(
-                    FailedCheck(
-                        "batch_status",
-                        ReasonCode(f"BATCH_{batch.status.upper()}"),
-                        f"Batch {batch.batch_number} is {batch.status}.",
-                    )
-                )
-            elif batch.expires_on <= as_of:
-                failed.append(
-                    FailedCheck(
-                        "batch_expiry",
-                        ReasonCode.BATCH_EXPIRED,
-                        f"Batch {batch.batch_number} is expired.",
-                    )
-                )
-            elif (
-                item.inventory_batch_id not in reservations
-                or batch.on_hand_quantity < item.quantity
-            ):
-                failed.append(
-                    FailedCheck(
-                        "reservation",
-                        ReasonCode.STOCK_ALREADY_RESERVED,
-                        f"Batch {batch.batch_number} no longer holds the reserved units.",
-                    )
-                )
+        failed = _dispatch_failures(p, batches, reservations, as_of)
         if failed:
             v = TransferValidation(tuple(failed), None, None, None, None, "")
             raise ConflictError(
@@ -335,7 +344,8 @@ def dispatch_transfer(
                 details=v.error_details(),
             )
         route = session.get(TransportRoute, p.route_id)
-        assert route is not None  # noqa: S101 - FK guarantees it
+        if route is None:
+            raise ConflictError("The proposal's transport route no longer exists.")
         before = _state(p)
         now = clock.now()
         for item in p.items:

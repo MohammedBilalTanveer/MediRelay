@@ -452,6 +452,51 @@ def test_batch_blocked_after_approval_blocks_dispatch(
     assert_invariants(seeded)
 
 
+def test_dispatch_rejects_a_reservation_that_no_longer_matches_the_item(
+    client: TestClient, seeded: Database, fid: dict[str, uuid.UUID], mid: dict[str, uuid.UUID]
+) -> None:
+    """T8 defence in depth: a reservation altered outside the workflow must block dispatch."""
+    detail, _ = create_s1(client, fid, mid)
+    tid = detail["id"]
+    act(client, tid, "approve")
+    before = pair_totals(seeded, "NV-DH02", "AMX-500-CAP")
+    with seeded.session() as session:
+        session.execute(
+            text(
+                "UPDATE stock_reservations SET quantity = quantity - 1 "
+                "WHERE transfer_proposal_id = :tid AND status = 'active'"
+            ),
+            {"tid": tid},
+        )
+        session.commit()
+
+    error = conflict(client, f"{T}/{tid}/dispatch-simulated", code="REVALIDATION_FAILED")
+    checks = [c["check"] for c in error["details"]["failed_checks"]]
+    assert checks and set(checks) == {"reservation_quantity"}
+    assert error["details"]["reason_codes"] == ["STOCK_ALREADY_RESERVED"]
+
+    after = get(client, f"{T}/{tid}")
+    assert after["status"] == "approved"
+    assert "TRANSFER_DISPATCHED_SIMULATED" not in actions(after)
+    assert pair_totals(seeded, "NV-DH02", "AMX-500-CAP") == before
+    with seeded.session() as session:
+        movements = session.scalars(
+            select(InventoryMovement).where(InventoryMovement.reference_id == uuid.UUID(tid))
+        ).all()
+        assert movements == []
+        # Restore the reservation so the module's invariant checks stay meaningful.
+        session.execute(
+            text(
+                "UPDATE stock_reservations SET quantity = quantity + 1 "
+                "WHERE transfer_proposal_id = :tid AND status = 'active'"
+            ),
+            {"tid": tid},
+        )
+        session.commit()
+    act(client, tid, "cancel", {"reason": "Reservation tampering test"})
+    assert_invariants(seeded)
+
+
 def test_unknown_ids_are_404(client: TestClient) -> None:
     ghost = uuid.uuid4()
     assert client.get(f"{T}/{ghost}").status_code == 404
