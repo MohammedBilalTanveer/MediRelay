@@ -7,6 +7,7 @@ _Updated: 2026-12-09._
 
 ## Verification provenance
 
+- Final modularization commit: `7c0c12430a8e42dd2a1941b150aa00bae34cde85` (`update code quality`);
 - Modularization starting `main` head: `326d24cb27bd92b981e202b1430c409f90b45875` (`update Docs`);
   efficiency commit `172393a` and code-quality commit `9579739` are already committed ancestors.
 - Efficiency source commit: `9579739589d5ebbe5e62617ba6d96f99ecbad502`.

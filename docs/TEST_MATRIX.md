@@ -6,8 +6,9 @@ evidence of a pass.
 
 ## Verification provenance
 
-Latest `main` is `172393a` (`implement optimization efficiency`), after application commit
-`9579739`. The earlier audit baseline was `aef57493e72e0be372e62f5b9f7fc56c5c29d806`
+Latest `main` is `7c0c124` (`update code quality`) after modularization started at
+`326d24c`; efficiency commit `172393a` and code-quality commit `9579739` are ancestors.
+The earlier audit baseline was `aef57493e72e0be372e62f5b9f7fc56c5c29d806`
 (documentation-only). Hosted CI [run 48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
 completed successfully on 2026-12-08 for that commit; its backend, frontend, Playwright/accessibility,
 and dependency/secret-scan jobs passed. The pull-request dependency review was skipped because the

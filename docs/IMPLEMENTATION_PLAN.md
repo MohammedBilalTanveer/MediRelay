@@ -7,7 +7,8 @@ the final submission-upgrade requirements. Follow it together with `docs/DOMAIN_
 `docs/API_CONTRACT.md` and `docs/DECISIONS.md`. Current verification evidence is maintained in
 `docs/PROJECT_STATE.md` and `docs/TEST_MATRIX.md`.
 
-- **Latest repository commit at modularization start:** `326d24c` (`update Docs`);
+- **Latest repository commit:** `7c0c124` (`update code quality`);
+- **Modularization starting commit:** `326d24c` (`update Docs`);
   latest application source: `172393a` (`implement optimization efficiency`);
   code-quality source: `9579739`.
 - **Latest hosted CI:** [run 48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
