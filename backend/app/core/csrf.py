@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hmac
+
 from fastapi import Request
 
 from app.core.config import Settings
@@ -28,5 +30,5 @@ def validate_csrf(
         if normalized_origin not in trusted:
             raise CsrfValidationError("The request origin is not trusted.")
     token = request.headers.get("x-csrf-token")
-    if not token or secure_hash(token) != session_record.hashed_csrf_token:
+    if not token or not hmac.compare_digest(secure_hash(token), session_record.hashed_csrf_token):
         raise CsrfValidationError("A valid CSRF token is required.")

@@ -260,6 +260,27 @@ def test_security_headers_present(client: TestClient) -> None:
     assert headers["x-content-type-options"] == "nosniff"
     assert headers["x-frame-options"] == "DENY"
     assert headers["referrer-policy"] == "no-referrer"
+    assert "cache-control" not in headers
+    assert "content-security-policy" not in headers
+
+
+def test_api_responses_are_not_cached_and_load_nothing(client: TestClient) -> None:
+    for response in (
+        client.get("/api/v1/meta"),
+        client.get("/api/v1/auth/me"),
+        client.get("/api/v1/does-not-exist"),
+    ):
+        assert response.headers["cache-control"] == "no-store"
+        assert (
+            response.headers["content-security-policy"]
+            == "default-src 'none'; frame-ancestors 'none'"
+        )
+
+
+def test_development_api_docs_keep_their_own_page_policy(client: TestClient) -> None:
+    docs = client.get("/api/docs")
+    assert docs.status_code == 200
+    assert "content-security-policy" not in docs.headers
 
 
 def test_hsts_is_enabled_only_for_production(

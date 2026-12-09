@@ -10,8 +10,9 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from app.api.client_identity import UNKNOWN_CLIENT, request_client_ip
 from app.api.deps import AuthenticatedContextDep, DbSession, require_session_cookie
-from app.api.rate_limit import SlidingWindowRateLimiter
+from app.api.rate_limit import app_rate_limiter
 from app.core.config import Settings
 from app.core.csrf import validate_csrf
 from app.core.errors import (
@@ -43,8 +44,13 @@ def _settings(request: Request) -> Settings:
     return settings
 
 
+def _session_ip(request: Request) -> str | None:
+    client_ip = request_client_ip(request)
+    return None if client_ip == UNKNOWN_CLIENT else client_ip
+
+
 def _client_reference(request: Request) -> str:
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = request_client_ip(request)
     return hashlib.sha256(client_ip.encode("utf-8")).hexdigest()[:16]
 
 
@@ -111,10 +117,8 @@ def login(
     request: Request,
     response: Response,
 ) -> AuthMeResponse:
-    limiter = request.app.state.auth_login_rate_limiter
-    if not isinstance(limiter, SlidingWindowRateLimiter):
-        raise RuntimeError("Authentication rate limiter is not initialized")
-    client_ip = request.client.host if request.client else "unknown"
+    limiter = app_rate_limiter(request, "auth_login_rate_limiter")
+    client_ip = request_client_ip(request)
     email_digest = hashlib.sha256(normalize_email(body.email).encode("utf-8")).hexdigest()
     if not limiter.allow(f"{client_ip}:{email_digest}"):
         settings = _settings(request)
@@ -134,7 +138,7 @@ def login(
             code="INVALID_CREDENTIALS",
         )
     settings = _settings(request)
-    ip_metadata = request.client.host if request.client else None
+    ip_metadata = _session_ip(request)
     user_agent = request.headers.get("user-agent")
     raw_session_id, raw_csrf_token, _ = create_session(
         db,
@@ -233,7 +237,7 @@ def change_account_password(
     for record in db.scalars(select(SessionModel).where(SessionModel.user_id == context.user.id)):
         revoke_session(db, record)
     settings = _settings(request)
-    ip_metadata = request.client.host if request.client else None
+    ip_metadata = _session_ip(request)
     user_agent = request.headers.get("user-agent")
     raw_session_id, raw_csrf_token, _ = create_session(
         db,

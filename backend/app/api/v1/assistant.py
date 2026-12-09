@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request
 
+from app.api.client_identity import request_client_ip
 from app.api.deps import (
     ApiAccess,
     ClockDep,
@@ -12,7 +13,7 @@ from app.api.deps import (
     accessible_facility_ids,
     require_permission,
 )
-from app.api.rate_limit import SlidingWindowRateLimiter
+from app.api.rate_limit import app_rate_limiter
 from app.core.config import Settings
 from app.core.errors import PermissionDeniedError, RateLimitedError
 from app.schemas.assistant import AssistantChatRequest, AssistantChatResponse, AssistantStatus
@@ -23,15 +24,6 @@ router = APIRouter(
     tags=["assistant"],
     dependencies=[require_permission("dashboard.read_network")],
 )
-
-
-def _limiter(request: Request) -> SlidingWindowRateLimiter:
-    limiter = getattr(request.app.state, "assistant_rate_limiter", None)
-    if limiter is None:
-        limiter = SlidingWindowRateLimiter()
-        request.app.state.assistant_rate_limiter = limiter
-    assert isinstance(limiter, SlidingWindowRateLimiter)  # noqa: S101
-    return limiter
 
 
 @router.get("/status", response_model=AssistantStatus)
@@ -49,11 +41,14 @@ def assistant_chat(
     policy: PolicyDep,
     access: ApiAccess,
 ) -> AssistantChatResponse:
-    client_ip = request.client.host if request.client else "unknown"
-    if not _limiter(request).allow(client_ip):
+    limiter = app_rate_limiter(request, "assistant_rate_limiter")
+    if not limiter.allow(request_client_ip(request)):
         raise RateLimitedError(
             "Too many assistant requests; try again in a few minutes.",
-            details={"limit": 20, "window_seconds": 300},
+            details={
+                "limit": limiter.max_requests,
+                "window_seconds": int(limiter.window_seconds),
+            },
         )
     settings: Settings = request.app.state.settings
     factory = getattr(request.app.state, "assistant_client_factory", None)

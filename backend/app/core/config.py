@@ -50,6 +50,8 @@ class Settings(BaseSettings):
 
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
     max_request_body_bytes: int = Field(default=1_048_576, ge=1024)
+    # Reverse proxies in front of the app whose X-Forwarded-For entry is trusted (D-076).
+    trusted_proxy_hops: int = Field(default=0, ge=0, le=3)
 
     # Optional AI Copilot (M10). Empty values mean deterministic fallback mode.
     llm_provider: str = ""

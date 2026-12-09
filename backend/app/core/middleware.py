@@ -88,6 +88,20 @@ _SECURITY_HEADERS: list[tuple[bytes, bytes]] = [
     (b"referrer-policy", b"no-referrer"),
 ]
 
+# JSON API responses carry account, session and operational data: never cache them, and give any
+# response a browser renders directly a policy that loads nothing (D-078). The development-only
+# Swagger UI at /api/docs needs its own scripts and is left out.
+_API_PREFIX = "/api/"
+_API_DOCS_PATH = "/api/docs"
+_API_HEADERS: list[tuple[bytes, bytes]] = [
+    (b"cache-control", b"no-store"),
+    (b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'"),
+]
+
+
+def _is_api_path(path: str) -> bool:
+    return path.startswith(_API_PREFIX) and not path.startswith(_API_DOCS_PATH)
+
 
 class SecurityHeadersMiddleware:
     def __init__(self, app: ASGIApp, *, enable_hsts: bool = False) -> None:
@@ -99,11 +113,13 @@ class SecurityHeadersMiddleware:
             await self.app(scope, receive, send)
             return
 
+        defaults = _SECURITY_HEADERS + (_API_HEADERS if _is_api_path(scope.get("path", "")) else [])
+
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
                 headers = list(message.get("headers", []))
                 existing = {name.lower() for name, _ in headers}
-                headers.extend(h for h in _SECURITY_HEADERS if h[0] not in existing)
+                headers.extend(h for h in defaults if h[0] not in existing)
                 if self.enable_hsts and b"strict-transport-security" not in existing:
                     headers.append((b"strict-transport-security", b"max-age=31536000"))
                 message["headers"] = headers

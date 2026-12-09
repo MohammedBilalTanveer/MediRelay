@@ -13,6 +13,8 @@ from app import __version__
 from app.algorithms.types import Policy
 from app.api import health
 from app.api.rate_limit import (
+    ASSISTANT_CHAT_LIMIT,
+    ASSISTANT_CHAT_WINDOW_SECONDS,
     PUBLIC_MUTATION_LIMIT,
     PUBLIC_MUTATION_WINDOW_SECONDS,
     TEST_PUBLIC_MUTATION_LIMIT,
@@ -75,6 +77,10 @@ def create_app(
         max_requests=settings.auth_login_limit,
         window_seconds=settings.auth_login_window_seconds,
     )
+    app.state.assistant_rate_limiter = SlidingWindowRateLimiter(
+        max_requests=ASSISTANT_CHAT_LIMIT,
+        window_seconds=ASSISTANT_CHAT_WINDOW_SECONDS,
+    )
 
     # Middleware order: last added runs first.
     app.add_middleware(
@@ -87,6 +93,7 @@ def create_app(
     app.add_middleware(
         PublicMutationRateLimitMiddleware,
         limiter=app.state.public_mutation_rate_limiter,
+        trusted_proxy_hops=settings.trusted_proxy_hops,
     )
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_body_bytes)
     app.add_middleware(
