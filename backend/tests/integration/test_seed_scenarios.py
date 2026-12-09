@@ -135,14 +135,14 @@ def test_seed_is_idempotent_and_deterministic(seeded_db: Database) -> None:
     assert summary.counts["audit_logs"] == _scalar(seeded_db, "SELECT count(*) FROM audit_logs")
 
 
-def test_no_auth_schema_and_static_attribution(seeded_db: Database) -> None:
-    """No-login demo (D-044): no users/roles tables; attribution is static demo metadata."""
+def test_identity_schema_and_static_seed_attribution(seeded_db: Database) -> None:
+    """Identity tables support accounts; synthetic seed attribution remains static."""
     tables = _scalar(
         seeded_db,
         "SELECT count(*) FROM information_schema.tables "
         "WHERE table_schema = 'public' AND table_name IN ('users', 'roles')",
     )
-    assert tables == 0
+    assert tables == 2
     assert (
         _scalar(
             seeded_db,

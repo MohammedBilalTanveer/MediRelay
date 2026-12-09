@@ -195,11 +195,6 @@ def test_read_endpoints_need_no_credentials(client: TestClient, path: str) -> No
     assert client.get(path).status_code == 200
 
 
-def test_auth_endpoints_do_not_exist(client: TestClient) -> None:
-    assert client.post("/api/v1/auth/login", json={}).status_code == 404
-    assert client.get("/api/v1/auth/me").status_code == 404
-
-
 # --- forecasts (M4) -------------------------------------------------------------------------
 
 
