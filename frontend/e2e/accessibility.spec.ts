@@ -1,42 +1,29 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-/** Automated WCAG 2.2 A/AA scan of every top-level page; serious/critical findings fail. */
-const ROUTES = [
-  '/login',
-  '/signup',
-  '/account-pending-approval',
-  '/account',
-  '/change-password',
-  '/overview',
-  '/digital-twin',
-  '/facilities',
-  '/inventory',
-  '/forecasts',
-  '/forecasts/accuracy',
-  '/anomalies',
-  '/equity',
-  '/expiry',
-  '/redistribution',
-  '/procurement',
-  '/procurement/proposals',
-  '/simulations',
-  '/copilot',
-  '/transfers',
-  '/activity',
-  '/system',
-];
+import { TOP_LEVEL_ROUTES } from './routes';
 
+/**
+ * Automated WCAG 2.2 A/AA scan of every top-level page. Any violation fails, whatever its impact;
+ * `incomplete` results (checks axe cannot decide automatically) are reported for manual review.
+ */
 const totals = new Map<string, { violations: number; nodes: number }>();
+const incomplete = new Map<string, Set<string>>();
 let environmentReported = false;
 
 test.afterAll(() => {
   process.stdout.write(
     `axe totals by impact: ${JSON.stringify(Object.fromEntries(totals.entries()))}\n`,
   );
+  const review = [...incomplete.entries()].map(
+    ([id, routes]) => `${id}: ${[...routes].join(', ')}`,
+  );
+  process.stdout.write(
+    `axe incomplete (manual review): ${review.length > 0 ? review.join('; ') : 'none'}\n`,
+  );
 });
 
-for (const route of ROUTES) {
+for (const route of TOP_LEVEL_ROUTES) {
   test(`axe: ${route}`, async ({ page, browser }) => {
     await page.goto(route);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -61,11 +48,12 @@ for (const route of ROUTES) {
           current.nodes + violations.reduce((sum, violation) => sum + violation.nodes.length, 0),
       });
     }
-    const blocking = results.violations
-      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-      .map(
-        (v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s) — ${v.nodes[0]?.target.join(' ')}`,
-      );
+    for (const item of results.incomplete) {
+      incomplete.set(item.id, (incomplete.get(item.id) ?? new Set<string>()).add(route));
+    }
+    const blocking = results.violations.map(
+      (v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s) — ${v.nodes[0]?.target.join(' ')}`,
+    );
     expect(blocking, blocking.join('\n')).toEqual([]);
   });
 }

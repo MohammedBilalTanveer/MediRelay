@@ -1,7 +1,5 @@
-import Ajv2020 from 'ajv/dist/2020.js';
-import type { AnySchema, ValidateFunction } from 'ajv';
-
 import openApiDocument from '../../generated/openapi.json';
+import { type JsonSchema, type SchemaIssue, validateSchema } from './json-schema';
 
 type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -18,18 +16,12 @@ interface OpenApiDocument {
   components: { schemas: Record<string, unknown> };
 }
 
-interface ContractIssue {
-  path: string;
-  keyword: string;
-  message: string;
-}
+type ContractIssue = SchemaIssue;
 
 export type ResponseValidation =
   { valid: true } | { valid: false; reason: string; issues: ContractIssue[] };
 
 const API_SPEC: OpenApiDocument = openApiDocument;
-const ajv = new Ajv2020({ allErrors: true, strict: false, validateFormats: false });
-const validatorCache = new Map<string, ValidateFunction>();
 
 function httpMethod(value: string): HttpMethod | undefined {
   const normalized = value.toLowerCase();
@@ -56,33 +48,13 @@ function matchesPath(template: string, pathname: string): boolean {
   );
 }
 
-function responseValidator(
-  template: string,
-  method: HttpMethod,
-  status: number,
-  schema: unknown,
-): ValidateFunction {
-  const key = `${method} ${template} ${status}`;
-  const cached = validatorCache.get(key);
-  if (cached) return cached;
-
-  const rootSchema = {
-    $schema: 'https://json-schema.org/draft/2020-12/schema',
-    components: API_SPEC.components,
-    allOf: [schema],
-  } as AnySchema;
-  const validator = ajv.compile(rootSchema);
-  validatorCache.set(key, validator);
-  return validator;
-}
-
-function findOperation(path: string, method: HttpMethod): [string, ApiOperation] | undefined {
+function findOperation(path: string, method: HttpMethod): ApiOperation | undefined {
   const pathname = new URL(path, 'http://medirelay.local').pathname;
 
   for (const [template, pathItem] of Object.entries(API_SPEC.paths)) {
     if (!matchesPath(template, pathname)) continue;
     const operation = pathItem[method];
-    if (operation) return [template, operation];
+    if (operation) return operation;
   }
   return undefined;
 }
@@ -98,10 +70,10 @@ export function validateApiResponse(
     return { valid: false, reason: 'No matching API operation was found.', issues: [] };
   }
 
-  const matched = findOperation(path, normalizedMethod);
-  if (!matched) return { valid: false, reason: 'No matching API operation was found.', issues: [] };
+  const operation = findOperation(path, normalizedMethod);
+  if (!operation)
+    return { valid: false, reason: 'No matching API operation was found.', issues: [] };
 
-  const [template, operation] = matched;
   const response = operation.responses?.[String(status)] ?? operation.responses?.default;
   const schema = response?.content?.['application/json']?.schema;
   if (schema === undefined) {
@@ -112,16 +84,12 @@ export function validateApiResponse(
     };
   }
 
-  const validator = responseValidator(template, normalizedMethod, status, schema);
-  if (validator(body)) return { valid: true };
+  const issues = validateSchema(schema as JsonSchema, body, API_SPEC.components.schemas);
+  if (issues.length === 0) return { valid: true };
 
   return {
     valid: false,
     reason: 'The response did not match the documented API schema.',
-    issues: (validator.errors ?? []).map((error) => ({
-      path: error.instancePath || '/',
-      keyword: error.keyword,
-      message: error.message ?? 'failed validation',
-    })),
+    issues,
   };
 }

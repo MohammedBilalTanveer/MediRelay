@@ -159,7 +159,9 @@ jobs:
         shell: bash
         run: |
           (cd backend && python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &)
-          (cd frontend && npm run dev -- --host 127.0.0.1 > "$RUNNER_TEMP/frontend.log" 2>&1 &)
+          # Preview serves the production build with the vercel.json headers, so every E2E run
+          # also exercises the enforced Content-Security-Policy (D-077).
+          (cd frontend && npm run build && npm run preview -- --host 127.0.0.1 > "$RUNNER_TEMP/frontend.log" 2>&1 &)
           for attempt in {1..60}; do
             if curl --fail --silent http://127.0.0.1:8000/health >/dev/null &&
                curl --fail --silent http://127.0.0.1:5173/ >/dev/null; then

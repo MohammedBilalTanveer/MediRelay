@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
 /**
- * Golden-flow E2E + axe scan against the running dev stack (API on :8000, Vite on :5173).
+ * Golden-flow, axe and CSP specs against the running stack: API on :8000 and the production build
+ * served by `npm run preview` on :5173, which applies the vercel.json headers (D-077).
  * Uses the installed Microsoft Edge (channel `msedge`), so no browser download is needed.
  * The flow mutates the demo database and resets it via the demo-reset API first and last.
  */
