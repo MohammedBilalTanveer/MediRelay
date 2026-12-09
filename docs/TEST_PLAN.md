@@ -1,12 +1,23 @@
-# MediRelay Sentinel — Test Plan (v1.1, updated 2026-12-09)
+# MediRelay Sentinel — Test Plan (v1.2, updated 2026-12-09)
 
 Testing is a release gate (plan §15). Never report a command as passing unless it ran; record exact command + exit code.
 
-Current verification is tied to `main` commit `34c6526` with uncommitted dashboard/documentation
-updates. The committed live-data authentication is present; the synthetic demo remains no-login.
-The local synthetic application database has been migrated forward to
-`0004_identity_sessions` without reset or reseed; see `docs/PROJECT_STATE.md` for exact current
-results and historical CI context.
+Current verification is tied to `main` commit `f7d584d` with uncommitted auth/access-control and
+documentation updates. D-070 requires authenticated access to operational routes and APIs in both
+synthetic and live data modes. The frontend and backend API were not both running during the final
+browser spot-check; full Playwright execution requires an active administrator account and a
+reachable isolated `_test` database. Exact current checks and blockers are recorded in
+`docs/PROJECT_STATE.md`.
+
+Continuation verification executed 2026-12-09 on the uncommitted `f7d584d` worktree: backend
+`pytest -q` passed 544 tests with no skips in 444.32 seconds against the isolated `medirelay_test`
+database. The host's configured port 5433 was occupied, so this run used localhost port 5434
+without changing Compose configuration or stopping the other PostgreSQL process. Migration
+0005 downgrade/upgrade passed. Ruff, format, Mypy (159 source files) and OpenAPI freshness passed;
+the touched backend tests and migration also passed targeted Ruff checks after the final test fixes.
+Frontend typecheck, lint, formatting, 189 Vitest tests and production build passed. The full
+Playwright run and manual assistive-technology review remain outstanding; exact results are in
+`docs/PROJECT_STATE.md`.
 
 ## 1. Exact commands
 
@@ -33,7 +44,7 @@ Windows paths shown (`.venv/Scripts/python`); on macOS/Linux use `.venv/bin/pyth
 | Seed demo data (M2) | `.venv/Scripts/python -m scripts.seed_demo_data` |
 | Run API | `.venv/Scripts/python -m uvicorn app.main:app --reload --port 8000` |
 
-Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.env.example`; host `127.0.0.1:5433`, database name must end in `_test` or the run fails). Migration tests downgrade/upgrade the schema with Alembic. If the DB is unreachable, integration tests are **skipped with an explicit reason**, never silently passed — and a skipped run is reported as "not run".
+Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.env.example`; Compose normally publishes host `127.0.0.1:5433`, and the database name must end in `_test` or the run fails). If that host port is occupied, use a free localhost port and override `TEST_DATABASE_URL` for the test process; do not stop an unrelated database service. Migration tests downgrade/upgrade the schema with Alembic. If the DB is unreachable, integration tests are **skipped with an explicit reason**, never silently passed — and a skipped run is reported as "not run".
 
 ### `frontend/`
 | Purpose | Command |
@@ -44,7 +55,7 @@ Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.
 | Format check | `npm run format:check` (Prettier) |
 | Unit/component tests | `npm run test` (Vitest, single run) |
 | Build | `npm run build` |
-| E2E + axe + layout (needs API on :8000, Vite on :5173, seeded DB; uses installed Microsoft Edge) | `npm run test:e2e` (Playwright; resets demo data before/after the golden flow) |
+| E2E + axe + layout (needs API on :8000, Vite on :5173, isolated `_test` DB, and an active system administrator via `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD`; uses installed Microsoft Edge) | `npm run test:e2e` (Playwright; persists authenticated state and resets demo data before/after the golden flow) |
 
 ## 2. Required edge-case matrix (master prompt §12 + plan §15)
 
@@ -71,7 +82,7 @@ Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.
 | 19 | Procurement does not double-count stock/inbound; expiry loss added | PR4–PR6 | `test_procurement.py` |
 | 20 | Invalid state transitions; repeated transition | T1, PW1 | `tests/integration/test_transfer_workflow.py` |
 | 21 | Approval creates reservations exactly once; reject/cancel releases | T3–T5, T8 | `test_transfer_workflow.py` |
-| 22 | Synthetic demo uses simulated actions; live-data mode enforces authenticated roles and facility scope | D-044, D-068, T3 | `test_auth.py`, `test_api_foundation.py`, `test_workflow_concurrency.py`, frontend workflow E2E |
+| 22 | Operational access requires an active session and backend permission/scope checks in both data modes; mutations remain simulated and demo-mode-only | D-068, D-070, T3 | `test_auth.py`, `test_api_foundation.py`, `test_workflow_concurrency.py`, frontend workflow E2E |
 | 23 | Concurrent approvals cannot over-allocate (real PostgreSQL, two sessions) | T3, T8 | `tests/integration/test_workflow_concurrency.py` |
 | 24 | Dispatch/receipt update ledger exactly once; batch identity preserved | T6, T7, I1, I2 | `test_transfer_workflow.py` |
 | 25 | Scenario deterministic + live inventory unchanged | SC6 | `test_scenario.py`, `tests/integration/test_api_simulations.py` |
@@ -80,14 +91,22 @@ Integration tests use `TEST_DATABASE_URL` from `.env` or the environment (see `.
 | 28 | Seed reconciles: on_hand = Σ movements, reserved = Σ active reservations | I2, T8 | `tests/integration/test_seed_scenarios.py`, `tests/unit/test_seed_builder.py` |
 
 ## 3. API integration tests (M3+)
-Status codes and schemas for every mounted route; synthetic demo reads need no credentials; live-data operations require an approved session and permission; signup stays pending until approved; login/session/CSRF/password flows are covered by `tests/integration/test_auth.py`; 403 `DEMO_ACTIONS_DISABLED` for state changes when `APP_MODE=readonly`; 404 unknown IDs; 422 invalid filters/bodies; error shape conformance; pagination bounds.
+Status codes and schemas for every mounted route; all operational reads and writes in both data
+modes require an active session and applicable permission/scope; health and minimal metadata remain
+public; signup stays pending until approved; login/session/CSRF/password flows are covered by
+`tests/integration/test_auth.py`; 403 `DEMO_ACTIONS_DISABLED` for state changes when
+`APP_MODE=readonly`; 404 unknown IDs; 422 invalid filters/bodies; error shape conformance;
+pagination bounds.
 
 ## 4. Frontend tests (M3+)
 Loading/empty/error/stale/success states per data page; filters change query params and fetched results; tables render backend values verbatim; forms show associated validation errors; consequential actions require confirmation; assistant shows evidence and provider-unavailable fallback; scenario page shows "simulation only" label; 3D fallback without WebGL; keyboard navigation and accessible names.
 
 ## 5. E2E (Playwright, M11) — implemented in `frontend/e2e/`
 Planned scenarios and where they are covered:
-1. Synthetic mode: `/` opens Overview directly without login → critical forecast → forecast detail — `golden-flow.spec.ts`. Live mode: login and approval-gated signup flows are implemented; end-to-end live-mode coverage remains outstanding.
+1. Both data modes: unauthenticated operational requests redirect to login; active administrators
+   can sign in and continue to the requested page. Signup requests remain pending until approved.
+   The workflow E2E uses an active administrator's persisted storage state; live-mode deployment
+   coverage remains outstanding.
 2. Redistribution options from the forecast → create transfer proposal — `golden-flow.spec.ts`.
 3. Simulated approve → reservation + audit — `golden-flow.spec.ts` (audit rows asserted on Audit Trail).
 4. Dispatch + receive (simulated) → status received — `golden-flow.spec.ts`; ledger effects are asserted in `tests/integration/test_transfer_workflow.py`.
@@ -97,12 +116,14 @@ Planned scenarios and where they are covered:
    `test_api_m6.py`.
 7. Procurement recommendation → simulated proposal, approval, order and receipt — `golden-flow.spec.ts`.
 Also: Copilot answers with an honest mode label (rule-based or AI) — `golden-flow.spec.ts`;
-axe WCAG 2.2 A/AA scan of all 17 pages, failing on serious/critical — `accessibility.spec.ts`;
+axe WCAG 2.2 A/AA scan of 22 routes, failing on serious/critical — `accessibility.spec.ts`;
 no page-level horizontal overflow on 24 routes at 1920×1080, 1600×900, 1366×768, 1024×768, 768×1024, 390×844 — `layout.spec.ts`.
-The interrupted local E2E attempt used a separate API on port 8001 and Vite on port 5174, explicitly
-configured to use only `medirelay_test`; the existing processes on ports 8000 and 5173 were left
-untouched. The run was stopped before a final result; its last output showed 17 axe scans passed.
-This is not a full E2E/accessibility pass. Manual keyboard/focus behavior has not been reviewed.
+The interrupted historical local E2E attempt used a separate API on port 8001 and Vite on port
+5174, explicitly configured to use only `medirelay_test`; the run was stopped before a final result
+and is not a full E2E/accessibility pass. On 2026-12-09, an independent local browser spot-check
+scanned only `/login` and `/signup`: zero axe violations at 390×844, 768×1024 and 1280×960, with
+`color-contrast` incomplete at the two larger viewports. It does not replace the full suite or
+manual keyboard/screen-reader review; see `docs/ACCESSIBILITY_AUDIT.md`.
 
 Hosted CI run `48087877629` on 2026-12-08 (commit
 `249bef92aaa54d011a4456835b019dd4ebfaf054`) executed the suite but failed overall: 24 passed, 2

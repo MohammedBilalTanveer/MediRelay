@@ -95,6 +95,7 @@ class Movement(ApiModel):
     business_date: date
     created_at: datetime
     actor_label: str | None  # static demo label, never a verified identity (D-044)
+    actor_user_id: uuid.UUID | None = None  # static demo label, never a verified identity (D-044)
 
 
 class BatchDetail(BatchRow):

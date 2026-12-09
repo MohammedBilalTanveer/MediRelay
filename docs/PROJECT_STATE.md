@@ -7,9 +7,13 @@ _Updated: 2026-12-09._
 
 ## Verification provenance
 
-- Current checkout: `main` at `34c6526` (`add login/sigup feature`) with the committed auth
-  implementation restored and uncommitted auth UI, seed-reset, dashboard-optimization and
-  documentation updates. No commit, push or deployment was made for these updates.
+- Current checkout: `main` at `f7d584d` (`fix CI failure by removing old rules`) with uncommitted
+  authenticated-access, account UI, tests and documentation updates. Authenticated operational
+  access is required in both synthetic and live data modes under D-070. No commit, push or
+  deployment was made for these updates.
+- The authentication implementation was already committed in `34c6526` before its uncommitted
+  removal; the current work preserves the later dashboard and other changes while restoring the
+  auth feature.
 - Final modularization commit: `7c0c12430a8e42dd2a1941b150aa00bae34cde85` (`update code quality`);
 - Modularization starting `main` head: `326d24cb27bd92b981e202b1430c409f90b45875` (`update Docs`);
   efficiency commit `172393a` and code-quality commit `9579739` are already committed ancestors.
@@ -23,16 +27,50 @@ _Updated: 2026-12-09._
   `e914d0b2d624aa761e4fd4189e69caffe5699cf1`, [run 48133586439](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48133586439).
 - Code-quality remediation was verified on the local worktree based on `aef5749` during 2026-12-09.
   Efficiency work was verified on `9579739` and integrated in commit `172393a`. Neither hosted run
-  was rerun after these local efficiency/documentation updates.
+  was rerun after these local efficiency/documentation updates. Hosted results do not verify the
+  current `f7d584d` worktree.
+
+## Current continuation verification (2026-12-09)
+
+Source context: `main` at `f7d584d` plus uncommitted changes. Operational routes and APIs require
+an active server-side session in both data modes; health, minimal metadata, signup and login remain
+public. Demo mutations remain simulated and gated by `APP_MODE=demo`. The test suite reset/migrated
+only the isolated `medirelay_test` database; no application or production database was touched. No
+commit, push or deployment was performed.
+
+| Area | Command / evidence | Result |
+|---|---|---|
+| Full backend suite | `.venv\Scripts\python -m pytest -q` (`backend\`; `TEST_DATABASE_URL` temporarily pointed to `127.0.0.1:5434/medirelay_test`) | Passed: 544 passed, 0 skipped, 444.32 s; PostgreSQL integration tests ran |
+| Backend lint / format / type check | Full Ruff check/format and Mypy on the current app worktree; targeted Ruff check/format after test and migration fixes | Passed; 206 files formatted in the full check, no Mypy issues in 159 source files, and all 6 touched test/migration files pass targeted Ruff |
+| OpenAPI snapshot freshness | `.venv\Scripts\python -m scripts.export_openapi --check` (`backend\`) | Passed; generated snapshot is current |
+| Migration graph and PostgreSQL migration regression | `.venv\Scripts\python -m alembic heads`; `pytest tests/integration/test_database_baseline.py::test_alembic_upgrade_and_downgrade -q` (`backend\`) | Passed; `0005_access_control_hardening` is head; downgrade-to-base and upgrade-to-head passed on the isolated `_test` database |
+| Frontend type check / lint / format | `npm run typecheck`; `npm run lint`; `npm run format:check -- src/features/overview/analytics.test.tsx src/features/procurement/proposals.test.tsx src/features/transfers/workflow.test.tsx` (`frontend\`) | Passed; Prettier checked the repository and the specified fixtures |
+| Frontend tests | `npm exec -- vitest run --maxWorkers=2` (`frontend\`) | Passed: 189 tests in 25 files |
+| Frontend production build | `npm run build` (`frontend\`) | Passed; Vite warns that the main (1,173.42 kB) and Digital Twin (1,040.79 kB) chunks exceed its 500 kB advisory threshold |
+| PostgreSQL / migration verification | Full backend suite and migration baseline test | Passed against `medirelay_test` using localhost port 5434 because a separate PostgreSQL process already occupied configured port 5433; only the isolated test database was migrated |
+| Focused frontend contract regression | `npm run test -- --maxWorkers=2 src/features/overview/analytics.test.tsx src/features/procurement/proposals.test.tsx src/features/transfers/workflow.test.tsx src/types/api.contract.test.ts` (`frontend\`) | Passed: 58 tests across 4 files |
+| Browser axe and responsive spot-check | Local `/login` and `/signup`, axe WCAG 2.2 A/AA tags at 390×844, 768×1024 and 1280×960 | Zero axe violations on both routes at all three viewports; no horizontal overflow. Axe marked `color-contrast` incomplete at 768×1024 and 1280×960. This is not a full application E2E run. |
+| Full Playwright suite | Not run | Blocked: API was not running and `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` were not configured |
+| Accessibility environment | Browser spot-check | Windows host; Code Chromium 1.149.0, Chrome 150.0.7871.250; no screen-reader test was run |
+
+The Docker engine became available for verification. The configured host port 5433 was already
+occupied by a separate local PostgreSQL process, so the isolated Compose test database was run on
+127.0.0.1:5434 without changing the Compose file or touching that process. The full backend suite
+and migration regression passed against `medirelay_test`; no application, hosted or production
+database was migrated. The prior browser spot-check served the public auth screens, but API proxy
+requests returned HTTP 502 because no backend was listening. Therefore the profile/account and
+protected operational routes were not scanned. See `docs/ACCESSIBILITY_AUDIT.md` for the precise
+scope and limitations of the axe results. No commit, push or deployment was made; this verification
+used the uncommitted `main` worktree at `f7d584d` on 2026-12-09.
 
 ## Restored authentication and retained dashboard optimization (2026-12-09)
 
 The login/signup implementation was already committed in `34c6526`; its later working-tree
 removal was undone without discarding the dashboard/query optimization or other current edits.
-The synthetic demo remains public and no-login; live-data mode uses the committed approved-account,
-server-side-session and permission checks described by D-068. The local application database is
-configured as synthetic `medirelay` on `127.0.0.1:5433`; it was upgraded forward from
-`0003_remove_auth` to `0004_identity_sessions`. No data was reset or reseeded, and no hosted/live
+This section captures the earlier restoration state before D-070; its no-login synthetic-demo
+statement and test results are historical and superseded by the current authenticated-access
+verification above. The local application database was previously upgraded forward from
+`0003_remove_auth` to `0004_identity_sessions`; it was not reset or reseeded, and no hosted/live
 database was touched.
 
 | Area | Command / evidence | Result |
@@ -146,9 +184,10 @@ for 17 pages; automated layout coverage included 1920×1080, 1600×900, 1366×76
 - OpenAPI generator: deferred after the latest `openapi-typescript` package rejected TypeScript 6
   peer constraints. Existing OpenAPI export freshness and Ajv runtime validation remain active.
 
-## Feature and data boundaries
+## Historical feature and data boundaries (before D-070)
 
-- Synthetic demo boundary: no login is required and simulated mutations are gated by demo mode.
+- The then-current synthetic demo boundary did not require login; this policy was superseded by
+  D-070, which requires operational authentication in both data modes.
 - Live-data boundary: approved accounts and identity-based authorization are required; the local
   database still needs the forward identity/session migration before live-data use.
 - Synthetic data: seed builder and PostgreSQL integration tests ran in the full backend suite.

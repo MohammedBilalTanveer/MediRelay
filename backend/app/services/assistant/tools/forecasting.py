@@ -18,7 +18,7 @@ from app.services.refs import load_refs
 
 
 def stockout_risks(ctx: ToolContext, inp: StockoutRisksInput) -> ToolResult:
-    require_facility(ctx.session, inp.facility_id)
+    require_facility(ctx.session, inp.facility_id, ctx.facility_ids)
     require_medicine(ctx.session, inp.medicine_id)
     rows = risk_rows(ctx, inp.facility_id, inp.medicine_id, load_refs(ctx.session))
     counts = risk_counts(row.risk_level for row in rows)

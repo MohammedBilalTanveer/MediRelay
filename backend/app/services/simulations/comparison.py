@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.algorithms.enums import AlgorithmVersion, ReasonCode, StockoutRiskLevel
 from app.algorithms.types import DomainWarning, Policy
+from app.core.actors import ActorContext
 from app.schemas import simulations as sch
 from app.schemas.refs import FacilityRef, MedicineRef, RiskCounts
 from app.services.forecasting import analytics_meta
@@ -51,8 +52,10 @@ def comparison(
     session: Session,
     policy: Policy,
     scenario_id: uuid.UUID,
+    actor: ActorContext,
+    facility_ids: frozenset[uuid.UUID] | None = None,
 ) -> sch.ScenarioComparison:
-    row = get_run(session, scenario_id)
+    row = get_run(session, scenario_id, actor, facility_ids)
     facilities, medicines = load_refs(session)
     as_of = date.fromisoformat(row.input_parameters["as_of"])
     return comparison_from_results(

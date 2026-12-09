@@ -13,6 +13,7 @@ from sqlalchemy import (
     Index,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -114,6 +115,13 @@ class UserRoleAssignment(UuidPrimaryKey, Timestamps, Base):
         ),
         Index("ix_role_assignment_user", "user_id"),
         Index("ix_role_assignment_scope", "organization_id", "facility_id"),
+        Index(
+            "uq_user_role_assignments_active_user",
+            "user_id",
+            unique=True,
+            postgresql_where=text("revoked_at IS NULL"),
+            sqlite_where=text("revoked_at IS NULL"),
+        ),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)

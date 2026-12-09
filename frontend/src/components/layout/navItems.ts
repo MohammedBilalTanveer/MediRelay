@@ -15,6 +15,7 @@ import {
   Target,
   TrendingDown,
   TriangleAlert,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -70,7 +71,13 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   { label: 'Assist', items: [{ to: '/copilot', label: 'AI Copilot', icon: Bot }] },
-  { label: 'Governance', items: [{ to: '/activity', label: 'Audit Trail', icon: History }] },
+  {
+    label: 'Governance',
+    items: [
+      { to: '/activity', label: 'Audit Trail', icon: History },
+      { to: '/users', label: 'User Administration', icon: Users },
+    ],
+  },
 ];
 
 /** Utility item kept apart near the bottom of the sidebar. */

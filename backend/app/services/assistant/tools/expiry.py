@@ -28,14 +28,20 @@ from app.services.refs import load_refs
 def expiry_risks(ctx: ToolContext, inp: ExpiryRisksInput) -> ToolResult:
     if inp.window_days not in ALLOWED_WINDOWS:
         raise ToolError(f"window_days must be one of {', '.join(map(str, ALLOWED_WINDOWS))}.")
-    require_facility(ctx.session, inp.facility_id)
+    require_facility(ctx.session, inp.facility_id, ctx.facility_ids)
     require_medicine(ctx.session, inp.medicine_id)
     rows, _ = expiry_rows(
         ctx.session,
         ctx.as_of,
         ctx.policy,
         *load_refs(ctx.session),
-        facility_ids=[inp.facility_id] if inp.facility_id else None,
+        facility_ids=(
+            [inp.facility_id]
+            if inp.facility_id is not None
+            else list(ctx.facility_ids)
+            if ctx.facility_ids is not None
+            else None
+        ),
         medicine_ids=[inp.medicine_id] if inp.medicine_id else None,
         window_days=inp.window_days,
     )

@@ -12,6 +12,7 @@ from sqlalchemy import select, text
 
 from app.db.session import Database
 from app.models import IncomingShipment, TransportRoute
+from tests.integration.conftest import CREATOR_LABEL, authenticated_test_client
 from tests.integration.workflow_support import (
     batch_ids,
     client,
@@ -248,7 +249,7 @@ def test_list_detail_and_errors(
     assert detail.json()["created_source"] == "demo_ui"
     audit = client.get("/api/v1/audit-logs", params={"action": "SCENARIO_RUN_CREATED"}).json()
     assert audit["total"] == 2
-    assert audit["items"][0]["actor_label"] == "Demo Operator — simulated"
+    assert audit["items"][0]["actor_label"] == CREATOR_LABEL
     missing = str(uuid.uuid4())
     assert client.get(f"/api/v1/simulations/{missing}").status_code == 404
     assert client.get(f"/api/v1/simulations/{missing}/comparison").status_code == 404
@@ -291,9 +292,11 @@ def test_readonly_mode_blocks_runs_and_proposals_but_allows_reads(
     from app.main import create_app
 
     created = run(client, [surge(fid, mid)]).json()
-    readonly = TestClient(
-        create_app(make_settings(test_database_url, mode="readonly"), database=seeded),
-        raise_server_exceptions=False,
+    readonly = authenticated_test_client(
+        TestClient(
+            create_app(make_settings(test_database_url, mode="readonly"), database=seeded),
+            raise_server_exceptions=False,
+        )
     )
     denied = run(readonly, [surge(fid, mid)])
     assert denied.status_code == 403

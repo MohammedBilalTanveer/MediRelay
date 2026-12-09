@@ -48,6 +48,10 @@ class AuditLogEntry(ApiModel):
     id: uuid.UUID
     actor_type: ActorType
     actor_label: str
+    actor_user_id: uuid.UUID | None
+    actor_role_code: str | None
+    scope_organization_ids: list[uuid.UUID]
+    scope_facility_ids: list[uuid.UUID]
     action: str
     entity_type: str
     entity_id: uuid.UUID | None

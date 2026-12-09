@@ -17,7 +17,7 @@ from app.db.session import Database
 from app.main import create_app
 from app.models import AuditLog, Facility, Medicine, TransferProposal
 from app.seed.loader import load_seed
-from tests.integration.conftest import alembic_config
+from tests.integration.conftest import alembic_config, authenticated_test_client
 
 D = date(2026, 12, 7)
 Json = dict[str, Any]
@@ -44,7 +44,9 @@ def client(seeded: Database, test_database_url: str) -> TestClient:
         database_url=test_database_url,
         cors_origins=["http://localhost:5173"],
     )
-    return TestClient(create_app(settings, database=seeded), raise_server_exceptions=False)
+    return authenticated_test_client(
+        TestClient(create_app(settings, database=seeded), raise_server_exceptions=False)
+    )
 
 
 @pytest.fixture(scope="module")

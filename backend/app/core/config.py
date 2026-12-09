@@ -27,13 +27,15 @@ class Settings(BaseSettings):
     )
 
     app_env: Literal["development", "test", "production"] = "development"
-    # No-login demo boundary (D-044): state-changing demo actions run only when APP_MODE=demo.
+    # Demo mutation boundary (D-044): state-changing demo actions run only when APP_MODE=demo.
     app_mode: Literal["demo", "live", "readonly"] = "demo"
     app_data_mode: Literal["synthetic", "live"] = "synthetic"
     demo_seed_on_start: bool = False
     demo_reset_enabled: bool = False
     csrf_trusted_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
     session_cookie_name: str = "__Host-medirelay_session"
+    csrf_cookie_name: str = "medirelay_csrf"
+    allow_admin_bootstrap: bool = False
     session_idle_timeout_minutes: int = Field(default=30, ge=5, le=1440)
     session_absolute_timeout_hours: int = Field(default=8, ge=1, le=168)
     auth_login_limit: int = Field(default=10, ge=1, le=100)

@@ -15,7 +15,7 @@ from app.models.reference import Facility
 from app.models.workflow import ProcurementProposal, ScenarioRun, TransferProposal
 from tests.integration.conftest import alembic_config
 
-HEAD_REVISION = "0004_identity_sessions"
+HEAD_REVISION = "0005_access_control_hardening"
 
 
 def test_database_ping(database: Database) -> None:

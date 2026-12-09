@@ -22,7 +22,7 @@ from app.services.assistant.types import (
 
 
 def find_redistribution_options(ctx: ToolContext, inp: RedistributionInput) -> ToolResult:
-    require_facility(ctx.session, inp.recipient_facility_id)
+    require_facility(ctx.session, inp.recipient_facility_id, ctx.facility_ids)
     require_medicine(ctx.session, inp.medicine_id)
     result = redistribution_service.redistribution_options(
         ctx.session,
@@ -31,6 +31,7 @@ def find_redistribution_options(ctx: ToolContext, inp: RedistributionInput) -> T
         inp.recipient_facility_id,
         inp.medicine_id,
         inp.horizon_days,
+        facility_ids=ctx.facility_ids,
     )
     recipient = result.recipient
     unit = recipient.medicine.base_unit
@@ -101,7 +102,7 @@ def find_redistribution_options(ctx: ToolContext, inp: RedistributionInput) -> T
 
 
 def compare_strategies(ctx: ToolContext, inp: StrategyInput) -> ToolResult:
-    require_facility(ctx.session, inp.recipient_facility_id)
+    require_facility(ctx.session, inp.recipient_facility_id, ctx.facility_ids)
     require_medicine(ctx.session, inp.medicine_id)
     result = redistribution_service.strategy_comparison(
         ctx.session,
@@ -110,6 +111,7 @@ def compare_strategies(ctx: ToolContext, inp: StrategyInput) -> ToolResult:
         inp.recipient_facility_id,
         inp.medicine_id,
         inp.horizon_days,
+        facility_ids=ctx.facility_ids,
     )
     recipient = result.recipient
     plans = [

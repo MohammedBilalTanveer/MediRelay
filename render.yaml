@@ -36,6 +36,8 @@ services:
         value: "true"
       - key: DEMO_RESET_ENABLED
         value: "false"
+      - key: ALLOW_ADMIN_BOOTSTRAP
+        value: "false"
       # Synthetic demo: simulated approvals/transfers are allowed; "Reset demo data" stays
       # disabled because APP_ENV=production (D-044, D-049).
       - key: APP_MODE
@@ -51,6 +53,9 @@ services:
           property: connectionString
       # Your frontend origin(s), comma-separated, e.g. https://your-app.vercel.app
       - key: CORS_ORIGINS
+        sync: false
+      # Use the exact frontend origin(s) for cookie-authenticated unsafe requests.
+      - key: CSRF_TRUSTED_ORIGINS
         sync: false
       # Optional AI Copilot. Leave both empty for deterministic fallback mode.
       - key: LLM_PROVIDER

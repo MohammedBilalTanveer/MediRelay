@@ -27,7 +27,7 @@ class AlgorithmVersion(StrEnum):
 
 
 class ActorType(StrEnum):
-    """Static audit attribution (no-login demo, D-044). Never a verified identity."""
+    """Static demo audit attribution (D-044). Never a verified identity."""
 
     DEMO_OPERATOR = "demo_operator"
     SYSTEM = "system"

@@ -1,4 +1,4 @@
-"""M3/M4: public read APIs (no login, D-044) against the seeded PostgreSQL test database."""
+"""M3/M4: authenticated read APIs against the seeded PostgreSQL test database."""
 
 from __future__ import annotations
 
@@ -11,12 +11,13 @@ from alembic import command
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from app.api.deps import require_api_access
 from app.core.config import Settings
 from app.db.session import Database
 from app.main import create_app
 from app.models import Facility, InventoryBatch
 from app.seed.loader import load_seed
-from tests.integration.conftest import alembic_config
+from tests.integration.conftest import alembic_config, authenticated_test_client
 
 D = date(2026, 12, 7)
 
@@ -41,7 +42,9 @@ def client(seeded: Database, test_database_url: str) -> TestClient:
         database_url=test_database_url,
         cors_origins=["http://localhost:5173"],
     )
-    return TestClient(create_app(settings, database=seeded), raise_server_exceptions=False)
+    return authenticated_test_client(
+        TestClient(create_app(settings, database=seeded), raise_server_exceptions=False)
+    )
 
 
 @pytest.fixture
@@ -177,7 +180,7 @@ def test_batch_detail_fefo_position_uses_shared_usable_batch_order(
         assert blocked.json()["fefo_position"] is None
 
 
-# --- no-login boundary ----------------------------------------------------------------------
+# --- authentication boundary ----------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -191,8 +194,11 @@ def test_batch_detail_fefo_position_uses_shared_usable_batch_order(
         "/api/v1/dashboard/summary",
     ],
 )
-def test_read_endpoints_need_no_credentials(client: TestClient, path: str) -> None:
-    assert client.get(path).status_code == 200
+def test_read_endpoints_require_credentials(client: TestClient, path: str) -> None:
+    client.app.dependency_overrides.pop(require_api_access)
+    response = client.get(path)
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
 
 
 # --- forecasts (M4) -------------------------------------------------------------------------

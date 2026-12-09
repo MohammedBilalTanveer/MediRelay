@@ -1,4 +1,4 @@
-"""Facilities (API_CONTRACT §3.4). Public read-only demo data (no login, D-044)."""
+"""Facilities (API_CONTRACT §3.4). Authenticated, scoped read-only operational data (D-070)."""
 
 from __future__ import annotations
 

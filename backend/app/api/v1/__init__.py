@@ -2,8 +2,9 @@
 
 from fastapi import APIRouter, Depends
 
-from app.api.deps import require_api_access
+from app.api.deps import require_session_cookie
 from app.api.v1 import (
+    admin_users,
     anomalies,
     assistant,
     audit,
@@ -15,7 +16,6 @@ from app.api.v1 import (
     forecasts,
     inventory,
     medicines,
-    meta,
     network,
     procurement,
     redistribution,
@@ -23,8 +23,8 @@ from app.api.v1 import (
     transfers,
 )
 
-api_router = APIRouter(dependencies=[Depends(require_api_access)])
-api_router.include_router(meta.router)
+api_router = APIRouter(dependencies=[Depends(require_session_cookie)])
+api_router.include_router(admin_users.router)
 api_router.include_router(facilities.router)
 api_router.include_router(medicines.router)
 api_router.include_router(inventory.router)

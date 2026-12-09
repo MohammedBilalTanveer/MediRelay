@@ -6,7 +6,15 @@ import uuid
 
 from fastapi import APIRouter
 
-from app.api.deps import ClockDep, DbSession, PolicyDep, require_permission
+from app.api.deps import (
+    ApiAccess,
+    ClockDep,
+    DbSession,
+    PolicyDep,
+    accessible_facility_ids,
+    ensure_facility_access,
+    require_permission,
+)
 from app.api.pagination import PageDep
 from app.schemas.insights import AnomalyPage
 from app.services.insights import anomaly_page
@@ -25,10 +33,14 @@ def list_anomalies(
     clock: ClockDep,
     policy: PolicyDep,
     paging: PageDep,
+    access: ApiAccess,
     facility_id: uuid.UUID | None = None,
     medicine_id: uuid.UUID | None = None,
 ) -> AnomalyPage:
     """Flagged consumption days in the last 30 days, newest first (A5)."""
+    allowed_facility_ids = accessible_facility_ids(session, access)
+    if facility_id is not None:
+        ensure_facility_access(facility_id, allowed_facility_ids)
     facilities, medicines = load_refs(session)
     return anomaly_page(
         session,
@@ -37,6 +49,12 @@ def list_anomalies(
         facilities,
         medicines,
         paging,
-        facility_ids=[facility_id] if facility_id else None,
+        facility_ids=(
+            [facility_id]
+            if facility_id
+            else list(allowed_facility_ids)
+            if allowed_facility_ids is not None
+            else None
+        ),
         medicine_ids=[medicine_id] if medicine_id else None,
     )

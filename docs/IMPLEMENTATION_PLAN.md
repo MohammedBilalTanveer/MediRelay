@@ -1,6 +1,6 @@
 # MediRelay Sentinel — Consolidated Authoritative Implementation Plan
 
-## Current execution status (2026-12-09)
+## Current execution status
 
 This is the single authoritative plan, consolidating the detailed v4 product specification and
 the final submission-upgrade requirements. Follow it together with `docs/DOMAIN_RULES.md`,
@@ -8,26 +8,39 @@ the final submission-upgrade requirements. Follow it together with `docs/DOMAIN_
 `docs/PROJECT_STATE.md` and `docs/TEST_MATRIX.md`.
 
 - **Final modularization commit:** `7c0c124` (`update code quality`);
-- **Current checkout:** `main` at `34c6526`; the committed live-data authentication is restored in
-  the working tree alongside uncommitted dashboard-load optimizations. The synthetic demo remains
-  no-login; see D-068 and `docs/PROJECT_STATE.md` for current verification and exact results.
+- **Current checkout:** `main` at `f7d584d` with uncommitted authentication/access-control,
+  account UI, tests and documentation changes. The implementation uses authenticated operational
+  access in both data modes (D-070) and one active role per account (D-071); isolated test-database
+  migrations were exercised, but no application/production database migration, commit, push or
+  deployment was performed during the current continuation.
 - **Modularization starting commit:** `326d24c` (`update Docs`);
   latest application source: `172393a` (`implement optimization efficiency`);
   code-quality source: `9579739`.
 - **Latest hosted CI:** [run 48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
-  completed successfully on 2026-12-08 for `aef5749`; it does not cover the current `34c6526`
-  checkout or its uncommitted auth-restoration worktree.
+  completed successfully on 2026-12-08 for `aef5749`; it does not cover the current `f7d584d`
+  worktree or its uncommitted authentication/access-control changes.
 
-| Verification area | Latest evidence |
+### Continuation verification (2026-12-09)
+
+On `main` at `f7d584d` with uncommitted changes, backend `pytest -q` passed 544 tests with no
+skips in 444.32 seconds against isolated `medirelay_test`. Port 5433 was occupied by a separate
+local PostgreSQL process, so the test container was reached on port 5434; that process and all
+application/production databases were left untouched. Migration 0005 downgrade/upgrade passed.
+Backend Ruff check/format, Mypy (159 source files) and OpenAPI freshness passed. Frontend
+typecheck, lint, formatting, all 189 Vitest tests and production build passed. Full Playwright
+verification remains unrun because an API and active E2E administrator credentials were not
+available. Exact evidence is in `docs/PROJECT_STATE.md` and `docs/TEST_MATRIX.md`.
+
+| Verification area | Hosted CI evidence (2026-12-08; historical base only) |
 |---|---|
 | Backend CI | Passed: Ruff lint/format, Mypy, and the complete unit + PostgreSQL test suite |
 | Frontend CI | Passed: ESLint, TypeScript, Prettier, Vitest, and production build |
 | Playwright/accessibility | Passed: 28 tests; 17 axe page scans; responsive layout at six viewport sizes |
 | Dependency/secret scans | Passed: Python audit, npm audit (0 vulnerabilities), tracked environment-file check, and Gitleaks (no leaks) |
 | Pull request dependency review | Skipped because the successful run was triggered by a push |
-| Restored live-data authentication and retained dashboard optimization | 19 focused backend auth tests, frontend typecheck and all 166 frontend tests passed; the full backend suite and release checks remain outstanding |
-| Isolated Playwright/accessibility rerun | Stopped before final summary; the last output showed 17 axe scans passed, but the complete E2E result is unverified |
-| Manual/release verification still outstanding | Keyboard-only/screen-reader review, production deployment smoke test and restart-persistence check |
+| Authentication in both data modes | Implemented in the current worktree; targeted unit/component checks and integration availability are recorded in `docs/PROJECT_STATE.md` |
+| Accessibility | Automated axe scan reports are recorded in `docs/ACCESSIBILITY_AUDIT.md`; manual assistive-technology review remains separately identified |
+| Manual/release verification still outstanding | Screen-reader testing and production deployment/restart verification are not implied by local checks |
 
 Hosted browser testing used a disposable PostgreSQL database and synthetic seed. Automated axe
 and responsive checks do not replace manual assistive-technology testing. No production database
@@ -232,7 +245,7 @@ above is the current execution record; the frozen domain/API contracts and decis
 details where they are more specific.
 
 - **Document status:** Canonical implementation specification
-- **Product type:** Synthetic-data operations demo with a separate authenticated live-data mode (D-044, D-068)
+- **Product type:** Synthetic-data operations demo with authenticated access in both configured data modes (D-044, D-068, D-070)
 - **Frontend:** React + TypeScript + Vite
 - **Backend:** Python + FastAPI
 - **Database:** PostgreSQL
@@ -243,10 +256,10 @@ details where they are more specific.
 > and `DECISIONS.md` remain authoritative for their specific contracts and decisions. Preserve
 > verified repository work; this plan does not authorise a blind restart.
 
-The no-login statements in the historical v4/M3 plan below describe synthetic-demo behavior under
-D-044. D-068 supersedes that boundary for the separately configured live-data mode: approved
-accounts and backend authorization are required there. The current implementation and endpoint
-contract are documented in `docs/API_CONTRACT.md`.
+No-login statements retained from the historical v4/M3 plan describe the earlier D-044 policy and
+are superseded by D-070 for current execution. Operational pages and APIs require active sessions
+and backend authorization in both data modes; the public health/metadata and account-entry routes
+are listed in `docs/API_CONTRACT.md`.
 
 ---
 
@@ -258,7 +271,7 @@ The application must demonstrate working decision logic, not merely display attr
 
 ### 0.1 Product decisions
 
-1. **Mode-specific access.** Synthetic demo opens directly into Overview without login. Live-data mode requires an approved account, server-side session, role/permission checks and facility scope. Signup requests approval; it does not grant access. See D-068 and `docs/API_CONTRACT.md`.
+1. **Authenticated operational access.** Synthetic and live data modes require an approved account, server-side session, role/permission checks and facility scope for operational pages/APIs. Health, minimal metadata, signup and login remain public. Signup requests approval; it does not grant access. See D-070 and `docs/API_CONTRACT.md`.
 2. **Synthetic demo by default.** Do not use real patient data, real hospital credentials or sensitive operational data in the public demo. Keep live-data configuration and its database isolated from synthetic demo data.
 3. **Simulated approvals only.** Proposal review, approval and rejection are demo operations. Label them clearly as simulated. Never claim a physical transfer, purchase or hospital authorisation occurred.
 4. **Python is the source of truth for calculations.** The LLM may interpret user questions and explain verified results. It must not independently invent quantities, stock availability, transfer feasibility or procurement requirements.
@@ -295,7 +308,7 @@ The following work has been reported as started or completed. Treat this as an a
 | Frontend/backend foundation (M1) | Run and verify both applications |
 | WA-1 forecasting engine | Audit algorithms, edge cases and tests; preserve good code |
 | M2 schema, seed and analytics inputs | Verify relationships, constraints and deterministic seed output |
-| M3 synthetic-demo boundary and read APIs | Verify public no-login synthetic access; preserve live-mode auth and valid read APIs |
+| M3 synthetic-demo boundary and read APIs | Verify authenticated synthetic and live operational access; preserve public health/metadata and valid read APIs |
 | WA-2 expiry engine | Audit FEFO logic, expiry calculations and tests |
 | M3 frontend shell and pages | Verify direct `/overview` entry in synthetic mode, live-mode login gate and current page quality |
 | Gates, docs and local M3 commit | Inspect actual Git status/history and update documentation |
@@ -312,7 +325,8 @@ Before source edits:
 - Run existing tests and record the baseline results.
 - Start the frontend and backend, if possible, and record current failures.
 - Capture the current routes and list pages that exist.
-- Audit authentication references against D-068; preserve live-mode auth and keep synthetic demo access public.
+- Verify D-070 consistently: authenticated operational access in both data modes, while health,
+  minimal metadata, signup and login remain public and simulated mutations remain demo-only.
 - Identify oversized files/assets that threaten the 10 MB repository limit.
 
 Create `docs/PROJECT_STATE.md` with:
@@ -337,7 +351,7 @@ Do not delete or rewrite existing code before this audit is complete.
 
 ### 2.2 Main workflow
 
-1. Open the Overview page without login.
+1. Sign in with an approved account and open the Overview page.
 2. Identify critical stockout and expiry alerts.
 3. Open a facility and inspect medicine-level stock and batch information.
 4. Inspect the forecast and understand why a shortage is predicted.
@@ -595,9 +609,8 @@ backend/
   requirements.txt
 ```
 
-Synthetic demo use does not require authentication. Live-data mode retains the approved account,
-server-side session and role/scope authorization implemented under D-068; do not replace it with a
-fake frontend-only security model.
+Both data modes require the approved-account, server-side session and role/scope authorization
+implemented under D-068/D-070; do not replace it with a fake frontend-only security model.
 
 Use clean separation:
 
@@ -873,14 +886,15 @@ frontend/src/
 - Make every visible action functional or clearly disabled with explanation.
 - Implement responsive layouts and keyboard access.
 
-### 9.2 No-login route behaviour
+### 9.2 Authenticated route behavior (D-070)
 
 - `/` redirects to `/overview`.
-- All navigation routes are open.
-- Remove auth providers, auth hooks, token storage, protected route wrappers and auth-specific API headers.
-- Remove login/registration components and references.
-- Check dependencies and environment variables for unused auth configuration.
-- Backend endpoints are demo-only and operate on synthetic data; document that no real data/security boundary is provided.
+- Every operational route requires a valid session in synthetic and live data modes; preserve the intended path through sign-in.
+- The frontend checks required permissions and filters navigation for clarity; backend session, permission and scope checks remain authoritative.
+- `/account` shows backend-sourced identity, role, assigned scope, effective permissions and active sessions. `/change-password` is session-gated and is mandatory for a bootstrapped first administrator.
+- Health, minimal metadata, signup and login remain public. Signup stays pending until an administrator grants access.
+- Logout revokes the server session before clearing the client query cache and auth state; unauthorized API responses clear stale auth state.
+- Keep synthetic data isolated and label the active data mode accurately; authentication does not turn simulated approvals into real authorization.
 
 ---
 
@@ -959,9 +973,9 @@ The demo scenario selector must load or run real backend scenarios, not alter fr
 
 ## 12. Security, safety and responsible prototype behaviour
 
-The synthetic demo is public and must not be presented as secure for real hospital deployment.
-Live-data mode requires approved sessions and backend authorization, but still does not make the
-prototype a certified hospital system.
+Synthetic mode contains demo data only. Both data modes require approved sessions and backend
+authorization, but authentication does not make the prototype a certified hospital system or
+authorize a real clinical action.
 
 Required controls:
 
@@ -1068,13 +1082,13 @@ At minimum test:
 - Transaction rollback on error.
 - Activity event creation.
 - Demo reset requires confirmation/environment guard.
-- No auth headers are required.
+- Operational requests require the opaque session cookie; unsafe requests also require CSRF proof.
 
 ### 13.3 Frontend tests
 
 - Overview renders API data.
 - Navigation routes work directly.
-- Login/auth UI is absent.
+- Login, signup, account profile, session management and password-change states are accessible and tested.
 - Loading, error and empty states work.
 - Search/filter/sort controls work.
 - Table/detail drawers show correct values.
@@ -1087,7 +1101,7 @@ At minimum test:
 
 Use Playwright for one core flow:
 
-1. Open `/` and verify redirect to `/overview` without login.
+1. Sign in with an approved account; open `/` and verify redirect to `/overview`.
 2. Open critical stockout alert.
 3. Inspect forecast detail.
 4. Open redistribution candidates.
@@ -1152,7 +1166,7 @@ There are 13 milestones, M0 through M12. The status of existing work must be ver
 
 ### M1 — Architecture, contracts and design-system freeze
 
-**Tasks:** Maintain the synthetic-demo no-login boundary, live-data auth boundary, frozen
+**Tasks:** Maintain the authenticated access boundary in both data modes, frozen
 API/domain contracts, inventory semantics,
 architecture, design constraints, decision log and environment configuration. Reuse the repository's
 existing authoritative files; do not create duplicate `DATA_DICTIONARY.md`, `DECISION_LOG.md` or
@@ -1176,16 +1190,17 @@ Change schema/migrations only when an approved contract change requires it.
 
 ### M3 — Synthetic-demo foundation and professional app shell
 
-**Backend:** Keep synthetic demo reads public and no-login; preserve live-data authentication and
-authorization; preserve valid read APIs for health, dashboard, facilities, medicines and inventory;
-return consistent errors.
+**Backend:** Require an active session for operational APIs in both data modes; preserve public
+health/minimal metadata and account-entry routes, permission/scope enforcement, valid read APIs and
+consistent errors.
 
-**Frontend:** In synthetic mode, keep `/` redirecting to `/overview` without a login screen. In
-live-data mode, require sign-in before operational pages; maintain the professional shell and
-backend-connected pages.
+**Frontend:** Keep `/` redirecting to `/overview`, then require sign-in before operational pages in
+both modes. Preserve safe intended paths, change-password enforcement, account access and the
+professional backend-connected shell.
 
-**Gate:** App starts locally, synthetic mode opens without login, live mode enforces authenticated
-access, APIs respond, and the overview does not rely on fabricated KPIs.
+**Gate:** App starts locally; anonymous operational API and route access is rejected in both modes;
+public health/metadata and login/signup work; authenticated permissions are enforced; overview uses
+backend data.
 
 ### M4 — Stockout forecasting
 
@@ -1215,8 +1230,8 @@ access, APIs respond, and the overview does not rely on fabricated KPIs.
 
 **Tasks:** Proposal states; review details; simulated approve/reject; reservations/commitments; activity event creation; transaction rollback tests; demo labels.
 
-**Gate:** Synthetic-mode state changes are atomic and auditable; no login is required for the
-synthetic demo; UI never implies a real shipment occurred.
+**Gate:** Synthetic-mode state changes are atomic, auditable, authenticated and permission-checked;
+the UI never implies a real shipment occurred.
 
 ### M9 — Network Command Center, operational pages and Digital Twin
 
@@ -1319,7 +1334,7 @@ Do not create large, repetitive documents. Keep each file purposeful and consist
 
 ### 18.1 Golden demo flow
 
-1. Launch the application and land on Overview without login.
+1. Sign in with an approved account and land on Overview.
 2. Show a critical medicine shortage alert.
 3. Open the forecast and explain its inputs, projection and data quality.
 4. Open redistribution and identify candidate donors.
@@ -1386,7 +1401,8 @@ occur.
 
 MediRelay Sentinel is ready for submission only when:
 
-- It opens directly without any login.
+- Operational routes and APIs require authenticated access in both data modes; only health,
+  minimal metadata, signup and login remain public.
 - The UI consistently follows the Clinical Operations Console design.
 - Dashboard and operational pages use backend data.
 - Forecasting and expiry engines pass defined edge-case tests.

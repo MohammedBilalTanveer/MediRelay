@@ -73,8 +73,12 @@ def output(
         shipment_id=shipment_id,
         created_source=CreatedSource(proposal.created_source),
         created_at=proposal.created_at,
+        created_by_user_id=proposal.created_by_user_id,
         reviewed_by_label=proposal.reviewed_by_label,
+        reviewed_by_user_id=proposal.reviewed_by_user_id,
         reviewed_at=proposal.reviewed_at,
+        ordered_by_user_id=proposal.ordered_by_user_id,
+        received_by_user_id=proposal.received_by_user_id,
         status_reason=proposal.status_reason,
         history=[audit_entry(entry) for entry in history],
     )

@@ -60,8 +60,12 @@ class TransferSummary(ApiModel):
     expected_arrival_date: date | None
     created_source: CreatedSource
     created_at: datetime
+    created_by_user_id: uuid.UUID | None = None
     reviewed_by_label: str | None
+    reviewed_by_user_id: uuid.UUID | None = None
     reviewed_at: datetime | None
+    dispatched_by_user_id: uuid.UUID | None = None
+    received_by_user_id: uuid.UUID | None = None
 
 
 class TransferItemOut(ApiModel):
@@ -128,8 +132,12 @@ class ProcurementProposalOut(ApiModel):
     shipment_id: uuid.UUID | None
     created_source: CreatedSource
     created_at: datetime
+    created_by_user_id: uuid.UUID | None = None
     reviewed_by_label: str | None
+    reviewed_by_user_id: uuid.UUID | None = None
     reviewed_at: datetime | None
+    ordered_by_user_id: uuid.UUID | None = None
+    received_by_user_id: uuid.UUID | None = None
     status_reason: str | None
     history: list[AuditLogEntry]
 

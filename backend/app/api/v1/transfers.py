@@ -1,4 +1,4 @@
-"""Transfers (API_CONTRACT §3.11): proposals and simulated workflow actions (no login, D-044)."""
+"""Transfers (API_CONTRACT §3.11): proposals and simulated workflow actions (D-070)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,8 @@ from app.api.deps import (
     require_permission,
 )
 from app.api.pagination import PageDep, count_rows
-from app.core.errors import NotFoundError
+from app.core.actors import ActorContext
+from app.core.errors import NotFoundError, PermissionDeniedError
 from app.models import TransferProposal
 from app.schemas.refs import Page
 from app.schemas.workflow import (
@@ -39,6 +40,12 @@ router = APIRouter(
     tags=["transfers"],
     dependencies=[require_permission("transfer.proposal.read")],
 )
+
+
+def _actor(access: ApiAccess) -> ActorContext:
+    if access is None:
+        raise PermissionDeniedError("An authenticated account is required.")
+    return access.actor
 
 
 def _detail(
@@ -74,7 +81,7 @@ def create_transfer(
     allowed_facility_ids = accessible_facility_ids(session, access)
     ensure_facility_access(body.donor_facility_id, allowed_facility_ids)
     ensure_facility_access(body.recipient_facility_id, allowed_facility_ids)
-    proposal_id = svc.create_transfer(session, clock, policy, body)
+    proposal_id = svc.create_transfer(session, clock, policy, body, _actor(access))
     return _detail(session, clock, policy, proposal_id, allowed_facility_ids)
 
 
@@ -150,7 +157,14 @@ def approve(
 ) -> TransferDetail:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _detail(session, clock, policy, proposal_id, allowed_facility_ids)
-    svc.approve_transfer(session, clock, policy, proposal_id, body.comment if body else None)
+    svc.approve_transfer(
+        session,
+        clock,
+        policy,
+        proposal_id,
+        body.comment if body else None,
+        _actor(access),
+    )
     return _detail(session, clock, policy, proposal_id, allowed_facility_ids)
 
 
@@ -169,7 +183,7 @@ def reject(
 ) -> TransferDetail:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _detail(session, clock, policy, proposal_id, allowed_facility_ids)
-    svc.reject_transfer(session, clock, policy, proposal_id, body.reason)
+    svc.reject_transfer(session, clock, policy, proposal_id, body.reason, _actor(access))
     return _detail(session, clock, policy, proposal_id, allowed_facility_ids)
 
 
@@ -188,7 +202,7 @@ def cancel(
 ) -> TransferDetail:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _detail(session, clock, policy, proposal_id, allowed_facility_ids)
-    svc.cancel_transfer(session, clock, policy, proposal_id, body.reason)
+    svc.cancel_transfer(session, clock, policy, proposal_id, body.reason, _actor(access))
     return _detail(session, clock, policy, proposal_id, allowed_facility_ids)
 
 
@@ -207,7 +221,7 @@ def dispatch(
 ) -> TransferDetail:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _detail(session, clock, policy, proposal_id, allowed_facility_ids)
-    svc.dispatch_transfer(session, clock, policy, proposal_id)
+    svc.dispatch_transfer(session, clock, policy, proposal_id, _actor(access))
     return _detail(session, clock, policy, proposal_id, allowed_facility_ids)
 
 
@@ -226,5 +240,5 @@ def receive(
 ) -> TransferDetail:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _detail(session, clock, policy, proposal_id, allowed_facility_ids)
-    svc.receive_transfer(session, clock, policy, proposal_id)
+    svc.receive_transfer(session, clock, policy, proposal_id, _actor(access))
     return _detail(session, clock, policy, proposal_id, allowed_facility_ids)

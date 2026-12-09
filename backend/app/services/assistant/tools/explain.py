@@ -25,7 +25,7 @@ from app.services.refs import load_refs
 
 
 def explain_pair(ctx: ToolContext, inp: ExplainInput) -> ToolResult:
-    require_facility(ctx.session, inp.facility_id)
+    require_facility(ctx.session, inp.facility_id, ctx.facility_ids)
     require_medicine(ctx.session, inp.medicine_id)
     facilities, medicines = load_refs(ctx.session)
     facility, medicine = facilities[inp.facility_id], medicines[inp.medicine_id]
@@ -70,7 +70,13 @@ def explain_pair(ctx: ToolContext, inp: ExplainInput) -> ToolResult:
     row = stockout.risk_row(forecast, facility, medicine)
     evidence_items += risk_evidence([row], ctx.as_of)
     redistribution = redistribution_service.redistribution_options(
-        ctx.session, ctx.as_of, ctx.policy, inp.facility_id, inp.medicine_id, None
+        ctx.session,
+        ctx.as_of,
+        ctx.policy,
+        inp.facility_id,
+        inp.medicine_id,
+        None,
+        facility_ids=ctx.facility_ids,
     )
     top = next(
         (

@@ -83,6 +83,9 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   }
 
   const body = await readJson(response);
+  if (response.status === 401 && path !== '/api/v1/auth/login' && path !== '/api/v1/auth/signup') {
+    window.dispatchEvent(new Event('medirelay:unauthorized'));
+  }
   if (response.ok || acceptStatuses.includes(response.status)) {
     if (body === null) {
       throw new ApiError(

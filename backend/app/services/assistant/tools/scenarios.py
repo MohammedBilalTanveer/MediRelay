@@ -38,7 +38,13 @@ def run_scenario(ctx: ToolContext, inp: ScenarioInput) -> ToolResult:
         )
         raise ToolError(f"Invalid scenario input (fields: {', '.join(fields)}).") from exc
     try:
-        computed = simulations_service.compute_run(ctx.session, ctx.clock, ctx.policy, body)
+        computed = simulations_service.compute_run(
+            ctx.session,
+            ctx.clock,
+            ctx.policy,
+            body,
+            facility_ids=ctx.facility_ids,
+        )
     except AppError as exc:
         raise ToolError(exc.message) from exc
     facilities, medicines = load_refs(ctx.session)

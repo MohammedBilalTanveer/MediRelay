@@ -38,8 +38,10 @@ backend/
 │   │   ├── simulations/      # snapshot, conversion, run, query, comparison and proposal modules
 │   │   └── assistant/        # read-only registry, tool modules, types and evidence support
 │   └── api/                  # health, dependencies, pagination, middleware and v1 routers
+│       └── v1/admin_users.py # protected account lifecycle API
 ├── app/seed/                 # deterministic catalogue/scenarios, pure builder, transactional loader
-├── scripts/seed_demo_data.py # CLI; refuses unless APP_MODE=demo and APP_ENV != production
+├── scripts/seed_demo_data.py # synthetic/demo-only CLI; --if-empty is safe on startup
+├── scripts/bootstrap_admin.py # one-time first-admin CLI; requires ALLOW_ADMIN_BOOTSTRAP=true
 └── tests/
     ├── unit/                 # pure algorithm tests — no DB
     ├── integration/          # API + DB tests against real PostgreSQL (medirelay_test)
@@ -71,7 +73,7 @@ api/v1 ──▶ services ──▶ algorithms (pure)
 - **Policy:** frozen dataclass `algorithms/types.Policy` with `DOMAIN_RULES.md` §19 defaults; `core/policy.py` provides `DEFAULT_POLICY`, the dependency and the serialiser used for every analytics `meta.policy` (D-031).
 - **Feature registry:** `core/features.py` lists implemented algorithm versions and scenario types; `/meta` reports only these (D-032).
 - **Errors:** domain exceptions (`NotFound`, `Forbidden`, `InvalidStateTransition`, `RevalidationFailed`, …) mapped to the contract error shape in one handler. Unexpected errors → generic 500, details logged server-side only.
-- **Data-mode access (D-044, D-068):** synthetic demo reads stay public and no-login; simulated state changes depend on `require_demo_actions` (`core/demo.py`) and return 403 `DEMO_ACTIONS_DISABLED` unless `APP_MODE=demo`. Live-data APIs require approved server-side sessions and enforce role/permission and facility scope. Signup requests remain pending approval. All workflow mutations remain restricted to synthetic demo mode and use static attribution (`Demo Operator — simulated`, `Seed history — simulated`, `System`). CORS allowlist, body-size limit, security headers, CSRF protection and rate limits remain in force.
+- **Data-mode access (D-044, D-068, D-070, D-071):** all operational APIs in synthetic and live data modes require an active server-side session and enforce account status, one active role, permission and facility/organization scope. The frontend gates routes and filters navigation but is not an authorization boundary. Health, minimal metadata, signup and login are public; other auth endpoints require a session. Unsafe operational requests require CSRF validation. Signup remains pending until an authorized administrator acts through the protected Admin Users API/UI. Account lifecycle actions require reasons and create audit records. Simulated state changes still require `APP_MODE=demo` and use simulated attribution (`Demo Operator — simulated`, `Seed history — simulated`, `System`). CORS allowlist, body-size limit, security headers and rate limits remain in force.
 - **Concurrency:** approval/dispatch/cancel use `SELECT … FOR UPDATE` on the transfer row then batch rows ordered by id; `SET LOCAL lock_timeout`. DB check constraints are the last line of defence.
 
 ## 2. Frontend (`frontend/`)
@@ -85,7 +87,7 @@ frontend/src/
 │   └── common/         # DataTable, StatusBadge, ReasonCodeList, EmptyState, ErrorState, StaleBanner…
 ├── features/           # overview, facilities, inventory, forecasts, backtest, expiry,
 │                       # redistribution, procurement, transfers, simulations, assistant,
-│                       # anomalies, equity, digital-twin, activity, system-status
+│                       # admin, account, anomalies, equity, digital-twin, activity
 ├── lib/                # API client (OpenAPI response validation, fetch/error mapping), query keys and formatters
 ├── types/api.ts        # TS mirror of backend schemas — lead-owned
 ├── styles/             # tokens.css (plan §10.2 tokens), globals
@@ -100,7 +102,7 @@ frontend/src/
 
 ## 3. Data model (PostgreSQL 17, Alembic)
 
-UUID primary keys, `created_at`/`updated_at` timestamptz where relevant, integer quantities with `CHECK (>= 0)`, enum values via `CHECK` constraints. Columns marked ➕ are additions to plan §6 (see `DECISIONS.md` D-009, D-018). Migration `0003_remove_auth` remains historical; `0004_identity_sessions` restores identity, membership, role/permission and server-side session tables for live-data mode (D-068).
+UUID primary keys, `created_at`/`updated_at` timestamptz where relevant, integer quantities with `CHECK (>= 0)`, enum values via `CHECK` constraints. Columns marked ➕ are additions to plan §6 (see `DECISIONS.md` D-009, D-018). Migration `0003_remove_auth` remains historical; `0004_identity_sessions` adds identity, membership, role/permission, assignment and server-side session tables. `0005_access_control_hardening` enforces one active role per user and adds authenticated actor attribution to workflow and audit records (D-070–D-072).
 
 | Table | Key columns / constraints |
 |---|---|
@@ -113,13 +115,13 @@ UUID primary keys, `created_at`/`updated_at` timestamptz where relevant, integer
 | `supplier_lead_times` | `supplier_id`, `facility_id`, `medicine_id`, `lead_time_days` (>0), `minimum_order_quantity` NULL, `pack_size` NULL (>0), `effective_from`, `effective_to` NULL |
 | `incoming_shipments` | `supplier_id`, `facility_id`, `medicine_id`, `quantity`, `expected_arrival_date`, `status`, `reference_code` UNIQUE, ➕`procurement_proposal_id` NULL |
 | ➕`transport_routes` | `from_facility_id`, `to_facility_id`, `transit_days` (≥0), `distance_km` NULL, `cold_chain_capable`, `status`, `is_synthetic` default true; UNIQUE(from,to); CHECK from ≠ to |
-| `transfer_proposals` | `proposal_code` UNIQUE, donor/recipient FKs, `medicine_id`, `route_id` ➕, `status`, `proposed_quantity`, `estimated_transport_days`, `proposed_arrival_date`, ➕`expected_arrival_date` NULL, `decision_summary`, ➕`evidence` JSONB, ➕`notes`, `algorithm_version`, `created_source`, `reviewed_by_label` NULL, ➕`dispatched_at`, ➕`received_at`, timestamps |
+| `transfer_proposals` | `proposal_code` UNIQUE, donor/recipient FKs, `medicine_id`, `route_id` ➕, `status`, `proposed_quantity`, `estimated_transport_days`, `proposed_arrival_date`, ➕`expected_arrival_date` NULL, `decision_summary`, ➕`evidence` JSONB, ➕`notes`, `algorithm_version`, `created_source`, authenticated creator/reviewer/dispatch/receipt user IDs, `reviewed_by_label` NULL, ➕`dispatched_at`, ➕`received_at`, timestamps |
 | `transfer_items` | `transfer_proposal_id`, `inventory_batch_id`, `quantity` (>0), `expiry_date_at_proposal`; UNIQUE(proposal, batch) |
 | `stock_reservations` | `inventory_batch_id`, `transfer_proposal_id`, `quantity` (>0), `status`, `created_at`, `released_at`; partial UNIQUE(proposal, batch) WHERE status='active' |
-| `procurement_proposals` | `proposal_code` UNIQUE, `facility_id`, `medicine_id`, ➕`requested_quantity`, `recommended_quantity` NULL, `supplier_id` NULL, `estimated_lead_time_days` NULL, `status`, `reason_summary`, ➕`evidence` JSONB, `created_source`, `reviewed_by_label` NULL, timestamps |
+| `procurement_proposals` | `proposal_code` UNIQUE, `facility_id`, `medicine_id`, ➕`requested_quantity`, `recommended_quantity` NULL, `supplier_id` NULL, `estimated_lead_time_days` NULL, `status`, `reason_summary`, ➕`evidence` JSONB, `created_source`, authenticated creator/reviewer/order/receipt user IDs, `reviewed_by_label` NULL, timestamps |
 | `scenario_runs` | `name`, `scenario_type` (first event type) , `input_parameters` JSONB, `baseline_snapshot` JSONB (compact), ➕`snapshot_sha256`, `simulation_results` JSONB, `algorithm_version`, `created_source`, `created_at` |
 | `forecasts` | Cache table, P1 backtesting only; P0 computes forecasts on request (no stale cache). |
-| `audit_logs` | `actor_type` (demo_operator/system/seed), `actor_label`, `action`, `entity_type`, `entity_id`, `before_state` JSONB, `after_state` JSONB, `reason`, `created_at` — insert-only (DB trigger rejects UPDATE/DELETE, D-037) |
+| `audit_logs` | `actor_type` (demo_operator/system/seed), `actor_label`, nullable authenticated `actor_user_id`/`actor_role_code`, organization/facility scope snapshots, `action`, `entity_type`, `entity_id`, `before_state` JSONB, `after_state` JSONB, `reason`, `created_at` — insert-only (DB trigger rejects UPDATE/DELETE, D-037) |
 
 Indexes (plan §6.2): `inventory_batches(facility_id, medicine_id)`, `inventory_batches(expires_on)`, `consumption_records(facility_id, medicine_id, consumption_date)`, `incoming_shipments(facility_id, medicine_id, expected_arrival_date, status)`, `transfer_proposals(status, created_at)`, `audit_logs(entity_type, entity_id, created_at)`, `inventory_movements(inventory_batch_id, created_at)`.
 

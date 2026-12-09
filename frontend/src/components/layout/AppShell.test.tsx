@@ -1,13 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { jsonResponse } from '../../test/render';
-import type { DashboardSummary, MetaResponse } from '../../types/api';
+import type { AuthMeResponse, DashboardSummary, MetaResponse } from '../../types/api';
+import { AuthContext } from '../../app/AuthContext';
+import { logout } from '../../lib/api/auth';
 import { AppShell, SIDEBAR_STORAGE_KEY } from './AppShell';
 import { activeNavItem, NAV_GROUPS, NAV_ITEMS } from './navItems';
+
+vi.mock('../../lib/api/auth', () => ({ logout: vi.fn() }));
 
 const META: MetaResponse = {
   app_name: 'MediRelay Sentinel',
@@ -22,6 +26,33 @@ const META: MetaResponse = {
   supported_scenario_types: [],
   algorithm_versions: {},
   data_notice: 'Synthetic data only.',
+};
+let currentMeta = META;
+const AUTH: AuthMeResponse = {
+  user: {
+    id: 'test-user',
+    email: 'operator@example.org',
+    display_name: 'Test Operator',
+    status: 'active',
+    must_change_password: false,
+    organization_ids: [],
+    facility_ids: [],
+    roles: ['system_admin'],
+    permissions: [
+      'dashboard.read_network',
+      'facility.read',
+      'inventory.read',
+      'forecast.read',
+      'expiry.read',
+      'redistribution.recommend',
+      'procurement.recommendation.read',
+      'transfer.proposal.read',
+      'simulation.read',
+      'audit.read',
+      'user.role.assign',
+    ],
+  },
+  csrf_token: 'csrf-token',
 };
 
 function dashboardSummary(pendingApprovals: number): DashboardSummary {
@@ -58,29 +89,58 @@ function dashboardSummary(pendingApprovals: number): DashboardSummary {
 
 beforeEach(() => {
   window.localStorage.clear();
+  currentMeta = META;
+  vi.mocked(logout).mockResolvedValue(undefined);
   vi.stubGlobal(
     'fetch',
     vi.fn((input: RequestInfo | URL) =>
       Promise.resolve(
         String(input).startsWith('/api/v1/dashboard')
           ? jsonResponse(dashboardSummary(0))
-          : jsonResponse(META),
+          : jsonResponse(currentMeta),
       ),
     ),
   );
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function renderShell(path = '/overview') {
+function CurrentPath() {
+  const { pathname } = useLocation();
+  return <output aria-label="Current path">{pathname}</output>;
+}
+
+function renderShell(path = '/overview', permissions = AUTH.user.permissions) {
+  const authValue = {
+    meta: currentMeta,
+    auth: { ...AUTH, user: { ...AUTH.user, permissions } },
+    loading: false,
+    error: null,
+    refresh: vi.fn().mockResolvedValue(true),
+    clear: vi.fn(),
+  };
   const router = createMemoryRouter(
-    [{ path: '/', element: <AppShell />, children: [{ path: '*', element: <p>page body</p> }] }],
+    [
+      { path: '/login', element: <p>login page</p> },
+      {
+        path: '/',
+        element: (
+          <>
+            <CurrentPath />
+            <AppShell />
+          </>
+        ),
+        children: [{ path: '*', element: <p>page body</p> }],
+      },
+    ],
     { initialEntries: [path] },
   );
   return render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <RouterProvider router={router} />
+      <AuthContext.Provider value={authValue}>
+        <RouterProvider router={router} />
+      </AuthContext.Provider>
     </QueryClientProvider>,
   );
 }
@@ -159,6 +219,38 @@ describe('AppShell', () => {
     expect(open).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByTestId('drawer-backdrop')).not.toBeInTheDocument();
   });
+
+  it('discloses profile actions and completes server-first logout', async () => {
+    const user = userEvent.setup();
+    const { container } = renderShell();
+    await user.click(screen.getByRole('button', { name: /test operator/i }));
+    expect(screen.getByText('operator@example.org')).toBeVisible();
+    await user.click(screen.getByRole('link', { name: 'Profile and access' }));
+    expect(screen.getByLabelText('Current path')).toHaveTextContent('/account');
+    await user.click(screen.getByRole('button', { name: /test operator/i }));
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(logout).toHaveBeenCalledOnce();
+    expect(await screen.findByText('login page')).toBeVisible();
+    expect(container.querySelector('[aria-label="Current path"]')).toBeNull();
+  });
+
+  it('hides navigation links outside the effective permissions', () => {
+    renderShell('/overview', ['dashboard.read_network']);
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    expect(within(nav).getByRole('link', { name: 'Overview' })).toBeVisible();
+    expect(within(nav).queryByRole('link', { name: 'Audit Trail' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reset demo data' })).not.toBeInTheDocument();
+  });
+
+  it('labels the configured live data mode accurately', async () => {
+    currentMeta = { ...META, app_data_mode: 'live', data_notice: 'Configured live data.' };
+    renderShell();
+
+    expect(await screen.findByText('LIVE MODE · AUTHENTICATED DATA')).toBeVisible();
+    expect(
+      screen.getByText('Authenticated live-data mode — prototype decision support only'),
+    ).toBeVisible();
+  });
 });
 
 describe('navItems', () => {
@@ -178,7 +270,7 @@ describe('navItems', () => {
       ['Actions', ['Redistribution', 'Procurement', 'Approvals']],
       ['Simulation', ['Digital Twin', 'Crisis Lab']],
       ['Assist', ['AI Copilot']],
-      ['Governance', ['Audit Trail']],
+      ['Governance', ['Audit Trail', 'User Administration']],
     ]);
     expect(NAV_ITEMS.at(-1)).toMatchObject({ to: '/system', label: 'System Status' });
   });
@@ -201,6 +293,7 @@ describe('navItems', () => {
         '/simulations',
         '/copilot',
         '/activity',
+        '/users',
         '/system',
       ].sort(),
     );

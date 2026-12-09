@@ -25,7 +25,8 @@ from app.api.deps import (
     require_permission,
 )
 from app.api.pagination import PageDep, count_rows
-from app.core.errors import NotFoundError
+from app.core.actors import ActorContext
+from app.core.errors import NotFoundError, PermissionDeniedError
 from app.models import Facility, ProcurementProposal
 from app.schemas.procurement import ProcurementRecommendationPage
 from app.schemas.refs import Page
@@ -47,6 +48,12 @@ router = APIRouter(
     tags=["procurement"],
     dependencies=[require_permission("procurement.recommendation.read")],
 )
+
+
+def _actor(access: ApiAccess) -> ActorContext:
+    if access is None:
+        raise PermissionDeniedError("An authenticated account is required.")
+    return access.actor
 
 
 @router.get("/recommendations", response_model=ProcurementRecommendationPage)
@@ -144,7 +151,7 @@ def create_proposal(
     allowed_facility_ids = accessible_facility_ids(session, access)
     ensure_facility_access(body.facility_id, allowed_facility_ids)
     facilities, medicines = load_refs(session)
-    pid = wf.create_proposal(session, clock, policy, body, facilities, medicines)
+    pid = wf.create_proposal(session, clock, policy, body, facilities, medicines, _actor(access))
     return _detail(session, pid, allowed_facility_ids)
 
 
@@ -204,7 +211,14 @@ def approve(
 ) -> ProcurementProposalOut:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
-    wf.approve(session, clock, policy, proposal_id, body.comment if body else None)
+    wf.approve(
+        session,
+        clock,
+        policy,
+        proposal_id,
+        body.comment if body else None,
+        _actor(access),
+    )
     return _detail(session, proposal_id, allowed_facility_ids)
 
 
@@ -223,7 +237,7 @@ def reject(
 ) -> ProcurementProposalOut:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
-    wf.reject(session, clock, policy, proposal_id, body.reason)
+    wf.reject(session, clock, policy, proposal_id, body.reason, _actor(access))
     return _detail(session, proposal_id, allowed_facility_ids)
 
 
@@ -242,7 +256,7 @@ def cancel(
 ) -> ProcurementProposalOut:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
-    wf.cancel(session, clock, policy, proposal_id, body.reason)
+    wf.cancel(session, clock, policy, proposal_id, body.reason, _actor(access))
     return _detail(session, proposal_id, allowed_facility_ids)
 
 
@@ -261,7 +275,7 @@ def order_simulated(
 ) -> ProcurementProposalOut:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
-    wf.order_simulated(session, clock, policy, proposal_id)
+    wf.order_simulated(session, clock, policy, proposal_id, _actor(access))
     return _detail(session, proposal_id, allowed_facility_ids)
 
 
@@ -280,5 +294,5 @@ def receive_simulated(
 ) -> ProcurementProposalOut:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
-    wf.receive_simulated(session, clock, policy, proposal_id, body)
+    wf.receive_simulated(session, clock, policy, proposal_id, body, _actor(access))
     return _detail(session, proposal_id, allowed_facility_ids)

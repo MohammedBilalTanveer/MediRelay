@@ -20,6 +20,7 @@ from app.api.rate_limit import (
 )
 from app.api.v1 import api_router
 from app.api.v1.auth import router as auth_router
+from app.api.v1.meta import router as meta_router
 from app.core.clock import Clock, build_clock
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
@@ -79,11 +80,15 @@ def create_app(
         limiter=app.state.public_mutation_rate_limiter,
     )
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_body_bytes)
-    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(
+        SecurityHeadersMiddleware,
+        enable_hsts=settings.app_env == "production",
+    )
 
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(auth_router, prefix="/api/v1")
+    app.include_router(meta_router, prefix="/api/v1")
     app.include_router(api_router, prefix="/api/v1")
     return app
 

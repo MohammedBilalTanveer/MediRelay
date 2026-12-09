@@ -25,8 +25,15 @@ from app.services.refs import load_refs
 
 
 def network_summary(ctx: ToolContext, inp: NetworkSummaryInput) -> ToolResult:
-    require_facility(ctx.session, inp.facility_id)
+    require_facility(ctx.session, inp.facility_id, ctx.facility_ids)
     refs = load_refs(ctx.session)
+    scoped_facility_ids = (
+        [inp.facility_id]
+        if inp.facility_id is not None
+        else list(ctx.facility_ids)
+        if ctx.facility_ids is not None
+        else None
+    )
     rows = risk_rows(ctx, inp.facility_id, None, refs)
     counts = risk_counts(row.risk_level for row in rows)
     expiry, _ = expiry_rows(
@@ -34,7 +41,7 @@ def network_summary(ctx: ToolContext, inp: NetworkSummaryInput) -> ToolResult:
         ctx.as_of,
         ctx.policy,
         *refs,
-        facility_ids=[inp.facility_id] if inp.facility_id else None,
+        facility_ids=scoped_facility_ids,
     )
     at_risk = [
         row for row in expiry if row.risk_level in (ExpiryRiskLevel.HIGH, ExpiryRiskLevel.MEDIUM)
@@ -47,7 +54,13 @@ def network_summary(ctx: ToolContext, inp: NetworkSummaryInput) -> ToolResult:
     output = {
         "as_of": date_string(ctx.as_of),
         "scope": "facility" if inp.facility_id else "network",
-        "facilities_monitored": 1 if inp.facility_id else len(refs[0]),
+        "facilities_monitored": (
+            1
+            if inp.facility_id is not None
+            else len(ctx.facility_ids)
+            if ctx.facility_ids is not None
+            else len(refs[0])
+        ),
         "pairs_evaluated": len(rows),
         "stockout_risk_counts": counts.model_dump(),
         "expiry_at_risk_batches": len(at_risk),

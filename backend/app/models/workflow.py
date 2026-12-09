@@ -68,7 +68,7 @@ class TransferProposal(UuidPrimaryKey, Timestamps, Base):
     status_reason: Mapped[str | None] = mapped_column(Text)
     algorithm_version: Mapped[str] = mapped_column(String(48), nullable=False)
     created_source: Mapped[str] = mapped_column(String(32), nullable=False)
-    # Static label such as "Demo Operator — simulated"; never a verified identity (D-044).
+    # The label is display-only; the user ID is the authoritative simulated attribution.
     reviewed_by_label: Mapped[str | None] = mapped_column(String(64))
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         "created_by", ForeignKey("users.id")
@@ -76,6 +76,8 @@ class TransferProposal(UuidPrimaryKey, Timestamps, Base):
     reviewed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         "reviewed_by", ForeignKey("users.id")
     )
+    dispatched_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    received_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -171,7 +173,7 @@ class ProcurementProposal(UuidPrimaryKey, Timestamps, Base):
     status_reason: Mapped[str | None] = mapped_column(Text)
     algorithm_version: Mapped[str] = mapped_column(String(48), nullable=False)
     created_source: Mapped[str] = mapped_column(String(32), nullable=False)
-    # Static label such as "Demo Operator — simulated"; never a verified identity (D-044).
+    # The label is display-only; the user ID is the authoritative simulated attribution.
     reviewed_by_label: Mapped[str | None] = mapped_column(String(64))
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         "created_by", ForeignKey("users.id")
@@ -179,6 +181,8 @@ class ProcurementProposal(UuidPrimaryKey, Timestamps, Base):
     reviewed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         "reviewed_by", ForeignKey("users.id")
     )
+    ordered_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    received_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -195,6 +199,13 @@ class AuditLog(UuidPrimaryKey, CreatedAt, Base):
     actor_type: Mapped[str] = mapped_column(String(16), nullable=False)
     actor_label: Mapped[str] = mapped_column(String(64), nullable=False)
     actor_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    actor_role_code: Mapped[str | None] = mapped_column(String(32))
+    scope_organization_ids: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    scope_facility_ids: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
     action: Mapped[str] = mapped_column(String(64), nullable=False)
     entity_type: Mapped[str] = mapped_column(String(32), nullable=False)
     entity_id: Mapped[uuid.UUID | None] = mapped_column()

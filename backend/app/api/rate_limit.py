@@ -22,9 +22,11 @@ class SlidingWindowRateLimiter:
         max_requests: int = 20,
         window_seconds: float = 300.0,
         time_fn: Callable[[], float] = time.monotonic,
+        max_keys: int = 10_000,
     ) -> None:
         self.max_requests = max_requests
         self.window_seconds = window_seconds
+        self.max_keys = max_keys
         self._time = time_fn
         self._hits: dict[str, deque[float]] = {}
         self._lock = threading.Lock()
@@ -37,14 +39,12 @@ class SlidingWindowRateLimiter:
         cutoff = now - self.window_seconds
         with self._lock:
             if now - self._last_sweep >= self._sweep_interval:
-                stale_keys = [
-                    stored_key
-                    for stored_key, stored_hits in self._hits.items()
-                    if not stored_hits or stored_hits[-1] <= cutoff
-                ]
-                for stale_key in stale_keys:
-                    del self._hits[stale_key]
+                self._remove_expired(cutoff)
                 self._last_sweep = now
+            if key not in self._hits and len(self._hits) >= self.max_keys:
+                self._remove_expired(cutoff)
+                if len(self._hits) >= self.max_keys:
+                    return False
             hits = self._hits.setdefault(key, deque())
             while hits and hits[0] <= cutoff:
                 hits.popleft()
@@ -59,6 +59,15 @@ class SlidingWindowRateLimiter:
     def reset(self) -> None:
         with self._lock:
             self._hits.clear()
+
+    def _remove_expired(self, cutoff: float) -> None:
+        stale_keys = [
+            stored_key
+            for stored_key, stored_hits in self._hits.items()
+            if not stored_hits or stored_hits[-1] <= cutoff
+        ]
+        for stale_key in stale_keys:
+            del self._hits[stale_key]
 
 
 class PublicMutationRateLimitMiddleware:

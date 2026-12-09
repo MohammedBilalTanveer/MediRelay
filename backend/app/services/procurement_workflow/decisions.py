@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session
 
 from app.algorithms.enums import ProcurementStatus
 from app.algorithms.types import Policy
+from app.core.actors import ActorContext, require_independent_reviewer
 from app.core.clock import Clock
-from app.core.demo import DEMO_OPERATOR_LABEL
 from app.services.audit import write_audit
 from app.services.locking import write_transaction
 from app.services.procurement_workflow.common import ENTITY, lock, require, state
@@ -27,10 +27,17 @@ def simple(
     audit_action: str,
     reason: str | None,
     review: bool,
+    actor: ActorContext,
 ) -> None:
     with write_transaction(session, policy):
         proposal = lock(session, proposal_id)
         require(proposal, allowed, action)
+        if review:
+            require_independent_reviewer(
+                proposal.created_by_user_id,
+                actor,
+                "procurement request",
+            )
         before = state(proposal)
         proposal.status = target.value
         if reason and target in (
@@ -39,7 +46,8 @@ def simple(
         ):
             proposal.status_reason = reason
         if review:
-            proposal.reviewed_by_label = DEMO_OPERATOR_LABEL
+            proposal.reviewed_by_label = actor.label
+            proposal.reviewed_by_user_id = actor.user_id
             proposal.reviewed_at = clock.now()
         write_audit(
             session,
@@ -50,6 +58,8 @@ def simple(
             before=before,
             after=state(proposal),
             reason=reason,
+            actor=actor,
+            scope_facility_ids={proposal.facility_id},
         )
 
 
@@ -59,6 +69,7 @@ def approve(
     policy: Policy,
     proposal_id: uuid.UUID,
     comment: str | None,
+    actor: ActorContext,
 ) -> None:
     simple(
         session,
@@ -71,6 +82,7 @@ def approve(
         audit_action="PROCUREMENT_APPROVED",
         reason=comment or None,
         review=True,
+        actor=actor,
     )
 
 
@@ -80,6 +92,7 @@ def reject(
     policy: Policy,
     proposal_id: uuid.UUID,
     reason: str,
+    actor: ActorContext,
 ) -> None:
     simple(
         session,
@@ -92,6 +105,7 @@ def reject(
         audit_action="PROCUREMENT_REJECTED",
         reason=reason,
         review=True,
+        actor=actor,
     )
 
 
@@ -101,6 +115,7 @@ def cancel(
     policy: Policy,
     proposal_id: uuid.UUID,
     reason: str,
+    actor: ActorContext,
 ) -> None:
     simple(
         session,
@@ -113,4 +128,5 @@ def cancel(
         audit_action="PROCUREMENT_CANCELLED",
         reason=reason,
         review=False,
+        actor=actor,
     )

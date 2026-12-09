@@ -1,4 +1,4 @@
-# MediRelay Sentinel — API Contract (FROZEN v1.2, dual data-mode auth, 2026-12-09)
+# MediRelay Sentinel — API Contract (FROZEN v1.3, authenticated data modes, 2026-12-09)
 
 **Status:** Frozen. Changes need a `docs/DECISIONS.md` entry approved by the lead.
 **Source of truth in code:** Pydantic schemas in `backend/app/schemas/` (lead-owned), mirrored in `frontend/src/types/api.ts` (lead-owned). Formulas and enums: `docs/DOMAIN_RULES.md`.
@@ -10,7 +10,7 @@
 
 - Base path `/api/v1` (except `GET /health`). JSON only. Max request body 1 MB (413 `PAYLOAD_TOO_LARGE`).
 - IDs: opaque UUID strings. Dates `YYYY-MM-DD`; timestamps ISO 8601 UTC (`...Z`).
-- **Data-mode access (D-044, D-068):** the synthetic demo remains public and opens without login. Live-data mode requires an approved account, server-side session and role/permission checks. Signup creates a pending account; it does not grant access. Demo actions still require `APP_MODE=demo` and use simulated attribution.
+- **Data-mode access (D-044, D-068, D-070):** both synthetic and live operational APIs require an active server-side session and backend authorization. Health, minimal metadata, signup and login are public. Signup creates a pending account; it does not grant access. Demo actions still require `APP_MODE=demo` and use simulated attribution. One active role assignment is allowed per account; explicit facility memberships provide additional facility scope (D-071).
 - Quantities: integers in the medicine's `base_unit`. Rates: numbers rounded to 2 dp.
 - Never returned: password hashes, secrets, stack traces, raw SQL.
 
@@ -22,9 +22,9 @@ type ErrorResponse = { error: { code: ErrorCode; message: string; details: Recor
 
 | HTTP | `code` | When |
 |---|---|---|
-| 401 | `AUTHENTICATION_REQUIRED` / `INVALID_CREDENTIALS` | Missing/expired live-data session or invalid login |
+| 401 | `AUTHENTICATION_REQUIRED` / `INVALID_CREDENTIALS` | Missing/expired session for an operational API or invalid login |
 | 403 | `DEMO_ACTIONS_DISABLED` | A state-changing demo action while `APP_MODE` is not `demo` |
-| 403 | `PERMISSION_DENIED` / `FACILITY_SCOPE_VIOLATION` / `ORGANIZATION_SCOPE_VIOLATION` | Live-data authorization or scope check |
+| 403 | `PERMISSION_DENIED` / `FACILITY_SCOPE_VIOLATION` / `ORGANIZATION_SCOPE_VIOLATION` / `CSRF_VALIDATION_FAILED` | Permission/scope denial or invalid CSRF token/origin |
 | 404 | `NOT_FOUND` | Absent record. |
 | 409 | `INVALID_STATE_TRANSITION` / `REVALIDATION_FAILED` / `CONCURRENT_MODIFICATION` / `BATCH_IDENTITY_CONFLICT` | State machine / concurrency / revalidation |
 | 413 | `PAYLOAD_TOO_LARGE` | Body > 1 MB |
@@ -56,7 +56,7 @@ type AnalyticsMeta = {
 type FacilityRef = { id: UUID; code: string; name: string; facility_type: FacilityType; status: FacilityStatus };
 type MedicineRef = { id: UUID; code: string; name: string; strength: string; dosage_form: string;
                      route: string; base_unit: string; storage_requirement: StorageRequirement };
-type ActorLabel = string;  // demo attribution; live-data workflow mutations are disabled
+type ActorLabel = string;  // simulated label or server-derived authenticated display name
 type RiskCounts = { critical: number; high: number; medium: number; low: number; unknown: number };
 ```
 
@@ -64,14 +64,15 @@ All enums (`Role`, `FacilityType`, `BatchStatus`, `TransferStatus`, …) are exa
 
 ---
 
-## 2. Data-mode and authorization boundary (D-044, D-068)
+## 2. Data-mode and authorization boundary (D-044, D-068, D-070)
 
-- `APP_DATA_MODE=synthetic` serves only synthetic data and keeps the public, no-login demo behavior. Facility selection is a data filter; demo mutations require `APP_MODE=demo`.
-- `APP_DATA_MODE=live` requires an approved user session for operational APIs. The backend enforces account status, assigned roles/permissions and organization/facility scope; frontend route gating is not an authorization boundary.
-- `POST /auth/signup` creates a pending-approval account. An administrator must activate and assign permissions before the account can access live operations.
-- Authentication uses opaque server-side sessions in an HttpOnly cookie, CSRF protection for mutations, password hashing, login throttling, idle/absolute expiry and session revocation. No email verification, MFA or automated password-reset flow is provided.
+- `APP_DATA_MODE=synthetic` serves only synthetic data. Every operational API requires an active session and the required permission/scope; facility selection is not an authorization boundary. Demo mutations additionally require `APP_MODE=demo`.
+- `APP_DATA_MODE=live` also requires an active user session for operational APIs. The backend enforces account status, assigned roles/permissions and organization/facility scope; frontend route gating is not an authorization boundary.
+- `GET /health` and `GET /api/v1/meta` are public bootstrap/health endpoints. Signup and login are public; all other authentication endpoints and all operational APIs require a valid session. `POST /auth/signup` creates a pending account and does not grant access.
+- Authentication uses opaque server-side sessions in an HttpOnly cookie, CSRF protection for every unsafe operational/API request, password hashing, login throttling, idle/absolute expiry and session revocation. There is no email verification, MFA, email-delivered or self-service password-reset flow; administrators can issue a one-time temporary password through the protected control plane.
+- `backend/scripts/bootstrap_admin.py` is the one-time first-administrator provisioning path for either data mode. It refuses to overwrite an existing active administrator and marks the new account as requiring a password change.
 - Live-data and synthetic-demo databases/configuration must remain isolated; never seed or reset a live-data database with demo data.
-- State-changing endpoints (simulated approve/reject/cancel/dispatch/receive, procurement order/receive, batch status, scenario runs, demo reset) require `APP_MODE=demo`; otherwise 403 `DEMO_ACTIONS_DISABLED`. Every one requires explicit UI confirmation and is revalidated server-side.
+- State-changing endpoints (simulated approve/reject/cancel/dispatch/receive, procurement order/receive, batch status, scenario runs, demo reset) require `APP_MODE=demo`; otherwise 403 `DEMO_ACTIONS_DISABLED`. They also require a valid session, CSRF proof, permission and scope where applicable; demo reset requires the administrative `user.role.assign` permission.
 - All POST/PUT/PATCH/DELETE requests under `/api/v1` share an in-process budget of 20 requests per client IP per 300 seconds. This also covers compute-heavy POST endpoints, so switching mutation routes does not provide a separate budget. The assistant retains its own limit. These controls are per process and are not a production-grade distributed abuse barrier.
 - Audit rows carry `actor_type` (`demo_operator` | `system` | `seed`) and `actor_label`; proposals carry `created_source` and `reviewed_by_label`.
 - The assistant is read-only.
@@ -95,7 +96,7 @@ All enums (`Role`, `FacilityType`, `BatchStatus`, `TransferStatus`, …) are exa
   data_notice: string /* "All facilities, medicines and records are synthetic." */ }
 ```
 
-### 3.2 Authentication and accounts `[D-068]`
+### 3.2 Authentication and accounts `[D-068, D-070]`
 
 These endpoints are mounted under `/api/v1/auth`. Signup is available without a session; all
 account/session endpoints except signup and login require an active session. Login sets the opaque
@@ -103,16 +104,17 @@ server-side session cookie and returns the same user/permission envelope as `/me
 
 | Method and path | Request / response | Access |
 |---|---|---|
-| `POST /auth/signup` | `{ display_name, email, password, password_confirmation }` → `{ status: "pending_approval", user_id }` | Public; account remains unusable until approved |
+| `POST /auth/signup` | `{ display_name, email, password, password_confirmation }` → 202 `{ status: "request_received" }` | Public; response does not disclose whether the email already exists |
 | `POST /auth/login` | `{ email, password }` → `AuthMeResponse`; sets HttpOnly session cookie | Public; throttled |
 | `GET /auth/me` | `AuthMeResponse` | Active session |
 | `GET /auth/csrf` | `{ csrf_token }` | Active session |
 | `POST /auth/logout` | `X-CSRF-Token` → `{ ok: true }` | Active session + CSRF |
 | `POST /auth/change-password` | `{ current_password, new_password }` → `{ ok: true }` | Active session + CSRF |
-| `GET /auth/sessions` | `{ items: AuthSessionOut[] }` | Active session |
+| `GET /auth/sessions` | `{ items: AuthSessionOut[] }` | Active session; marks the current session |
 | `DELETE /auth/sessions/{session_id}` | `X-CSRF-Token` → `{ ok: true }` | Own session + CSRF |
 
-`SignupRequest` requires a password of at least 15 characters. Login failures return 401
+`AuthSessionOut` includes `is_current` so the account page can distinguish the browser session
+without exposing cookie/session secrets. `SignupRequest` requires a password of at least 15 characters. Login failures return 401
 `INVALID_CREDENTIALS`; excessive attempts return 429 `RATE_LIMITED`. Signup, login and password
 validation errors use the standard error envelope. Session cookies are HttpOnly, SameSite=Lax,
 and Secure in production. CSRF tokens are sent in the `X-CSRF-Token` header for protected
@@ -125,6 +127,50 @@ type AuthUser = {
   roles: string[]; permissions: string[];
 };
 type AuthMeResponse = { user: AuthUser; csrf_token: string };
+```
+
+### 3.2a Administrator account lifecycle `[D-071]`
+
+All routes below require an authenticated session and CSRF validation for unsafe methods. The
+router additionally requires `user.read` for the group; each operation has the narrower permission
+shown. System administrators can manage all accounts. Organization administrators can manage only
+accounts already in their organization scope; pending unassigned signup requests are visible only
+to system administrators.
+
+| Method and path | Request / response | Required permission |
+|---|---|---|
+| `GET /admin/users?status=&page=&page_size=` | `Page<AdminUserOut>`; status is `pending_approval`, `active`, `suspended`, `deactivated`, or omitted | `user.read` |
+| `GET /admin/users/access-options` | `{ role_codes, organizations, facilities }` | `user.read` |
+| `GET /admin/users/{user_id}` | `AdminUserOut` | `user.read` |
+| `POST /admin/users/{user_id}/activate` | `AdminRoleAssignment` → `AdminUserOut` | `user.approve` |
+| `POST /admin/users/{user_id}/reject` | `{ reason }` → `AdminUserOut` | `user.approve` |
+| `PUT /admin/users/{user_id}/role` | `AdminRoleAssignment` → `AdminUserOut` | `user.role.assign` |
+| `POST /admin/users/{user_id}/role/revoke` | `{ reason }` → `AdminUserOut` | `user.role.assign` |
+| `POST /admin/users/{user_id}/suspend` | `{ reason }` → `AdminUserOut` | `user.suspend` |
+| `POST /admin/users/{user_id}/deactivate` | `{ reason }` → `AdminUserOut` | `user.deactivate` |
+| `POST /admin/users/{user_id}/password-reset` | `{ reason }` → `{ temporary_password, must_change_password: true }` | `user.password.reset` |
+| `POST /admin/users/{user_id}/memberships` | `{ facility_id, reason }` → `AdminUserOut` | `user.membership.assign` |
+| `DELETE /admin/users/{user_id}/memberships/{facility_id}` | `{ reason }` → `AdminUserOut` | `user.membership.assign` |
+
+`AdminRoleAssignment` is `{ role_code, organization_id, facility_id, facility_ids, reason }`.
+Only `system_admin` may assign `system_admin`; organization administrators may grant only the
+allowlisted operational roles within their organization. Role changes and revocations end the
+user's sessions. Revoking a role also revokes active facility memberships, but leaves the account
+status active and removes its operational access until an administrator assigns a role again.
+Rejecting a pending signup sets status to `deactivated`. Administrators cannot modify their own
+role/status or reset their own password; the last active system administrator cannot be disabled.
+Every lifecycle action requires a 3–500 character reason and is audited. Password reset is
+administrator-assisted: the temporary password is returned once and must be delivered out of
+band; it is never included in an audit record.
+
+```ts
+type AdminUserOut = {
+  id: UUID; email: string; display_name: string;
+  status: "pending_approval" | "active" | "suspended" | "deactivated";
+  must_change_password: boolean; last_login_at: ISODateTime | null; created_at: ISODateTime;
+  role_code: string | null; role_organization_id: UUID | null; role_facility_id: UUID | null;
+  organization_ids: UUID[]; facility_ids: UUID[];
+};
 ```
 
 ### 3.3 Dashboard `[M3 counts, M4/M5 risk fields]`
@@ -352,7 +398,9 @@ type DonorCandidate = { donor: FacilityRef; status: "feasible" | "rejected"; is_
 type TransferSummary = { id: UUID; proposal_code: string; donor: FacilityRef; recipient: FacilityRef;
   medicine: MedicineRef; status: TransferStatus; proposed_quantity: number;
   estimated_transport_days: number; proposed_arrival_date: ISODate; expected_arrival_date: ISODate | null;
-  created_source: CreatedSource; created_at: ISODateTime; reviewed_by_label: ActorLabel | null; reviewed_at: ISODateTime | null };
+  created_source: CreatedSource; created_at: ISODateTime; created_by_user_id: UUID | null;
+  reviewed_by_label: ActorLabel | null; reviewed_by_user_id: UUID | null; reviewed_at: ISODateTime | null;
+  dispatched_by_user_id: UUID | null; received_by_user_id: UUID | null };
 type TransferDetail = TransferSummary & {
   items: { id: UUID; inventory_batch_id: UUID; batch_number: string; quantity: number; expiry_date_at_proposal: ISODate }[];
   decision_summary: string; evidence: DonorCandidate | SeededEvidence; algorithm_version: string; notes: string | null;
@@ -390,7 +438,9 @@ type ProcurementProposal = { id: UUID; proposal_code: string; facility: Facility
   status: ProcurementStatus; requested_quantity: number; recommended_quantity: number | null;
   supplier: { id; code; name } | null; estimated_lead_time_days: number | null; reason_summary: string;
   evidence: ProcurementRecommendation; shipment_id: UUID | null;
-  created_source: CreatedSource; created_at: ISODateTime; reviewed_by_label: ActorLabel | null; reviewed_at: ISODateTime | null;
+  created_source: CreatedSource; created_at: ISODateTime; created_by_user_id: UUID | null;
+  reviewed_by_label: ActorLabel | null; reviewed_by_user_id: UUID | null; reviewed_at: ISODateTime | null;
+  ordered_by_user_id: UUID | null; received_by_user_id: UUID | null;
   history: AuditLogEntry[] };
 ```
 `POST /api/v1/procurement/{proposal_id}/approve` `{ comment? }` · `/reject` `{ reason }` · `/cancel` `{ reason }` · `/order-simulated` `{}` · `/receive-simulated` `{ batch_number; expires_on; manufactured_on? }` → `ProcurementProposal`
@@ -463,11 +513,14 @@ No tool approves, rejects, dispatches, receives, cancels or writes inventory. 42
 
 `GET /api/v1/audit-logs?entity_type=&entity_id=&action=&actor_type=&from=&to=&page=&page_size=` → `Page<AuditLogEntry>` (newest first)
 ```ts
-type AuditLogEntry = { id: UUID; actor_type: ActorType; actor_label: ActorLabel; action: string; entity_type: string; entity_id: UUID;
+type AuditLogEntry = { id: UUID; actor_type: ActorType; actor_label: ActorLabel;
+  actor_user_id: UUID | null; actor_role_code: string | null;
+  scope_organization_ids: UUID[]; scope_facility_ids: UUID[];
+  action: string; entity_type: string; entity_id: UUID | null;
   before_state: Record<string, unknown> | null; after_state: Record<string, unknown> | null;
   reason: string | null; created_at: ISODateTime };
 ```
-Audit actions: `TRANSFER_PROPOSED`, `TRANSFER_APPROVED`, `TRANSFER_REJECTED`, `TRANSFER_CANCELLED`, `TRANSFER_DISPATCHED_SIMULATED`, `TRANSFER_RECEIVED_SIMULATED`, `RESERVATION_CREATED`, `RESERVATION_RELEASED`, `RESERVATION_CONSUMED`, `PROCUREMENT_PROPOSED`, `PROCUREMENT_APPROVED`, `PROCUREMENT_REJECTED`, `PROCUREMENT_CANCELLED`, `PROCUREMENT_ORDERED_SIMULATED`, `PROCUREMENT_RECEIVED_SIMULATED`, `BATCH_STATUS_CHANGED`, `SCENARIO_RUN_CREATED`, `DEMO_DATA_SEEDED`, `DEMO_DATA_RESET`. No write/delete endpoints exist.
+Audit actions include `USER_ACTIVATED`, `USER_SIGNUP_REJECTED`, `USER_ROLE_CHANGED`, `USER_ROLE_REVOKED`, `USER_SUSPENDED`, `USER_DEACTIVATED`, `USER_PASSWORD_RESET`, `USER_FACILITY_MEMBERSHIP_ADDED` and `USER_FACILITY_MEMBERSHIP_REMOVED`, as well as `TRANSFER_PROPOSED`, `TRANSFER_APPROVED`, `TRANSFER_REJECTED`, `TRANSFER_CANCELLED`, `TRANSFER_DISPATCHED_SIMULATED`, `TRANSFER_RECEIVED_SIMULATED`, `RESERVATION_CREATED`, `RESERVATION_RELEASED`, `RESERVATION_CONSUMED`, `PROCUREMENT_PROPOSED`, `PROCUREMENT_APPROVED`, `PROCUREMENT_REJECTED`, `PROCUREMENT_CANCELLED`, `PROCUREMENT_ORDERED_SIMULATED`, `PROCUREMENT_RECEIVED_SIMULATED`, `BATCH_STATUS_CHANGED`, `SCENARIO_RUN_CREATED`, `DEMO_DATA_SEEDED` and `DEMO_DATA_RESET`. No write/delete endpoints exist.
 
 ### 3.17 Demo data reset `[M7]` (D-049)
 

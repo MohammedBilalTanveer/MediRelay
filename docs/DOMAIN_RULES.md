@@ -4,9 +4,10 @@
 **Applies to:** backend algorithms/services, API, UI display, AI tools, scenario engine, tests, seed data.
 **Derived from:** `docs/IMPLEMENTATION_PLAN.md` sections 0, 6, 7, 8 and 12. Where this file is more specific, this file wins.
 
-**Authentication scope:** D-044 remains the no-login rule for the synthetic demo. D-068 adds
-session- and permission-based access for live-data mode; authentication mechanics are specified
-in `docs/API_CONTRACT.md` and do not change the calculation rules below.
+**Authentication scope:** D-044 is historical. Under D-070, operational access in both synthetic
+and live data modes requires an active server-side session and backend permission/scope checks.
+Authentication mechanics are specified in `docs/API_CONTRACT.md` and do not change the calculation
+rules below.
 
 Rule IDs (e.g. `Q4`, `R2`) are referenced by tests and code comments.
 

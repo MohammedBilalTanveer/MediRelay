@@ -46,9 +46,17 @@ def link(label: str, path: str) -> AssistantLink:
     return AssistantLink(label=label, path=path)
 
 
-def require_facility(session: Session, facility_id: uuid.UUID | None) -> None:
-    if facility_id is not None and session.get(Facility, facility_id) is None:
-        raise ToolError(f"Facility {facility_id} was not found.")
+def require_facility(
+    session: Session,
+    facility_id: uuid.UUID | None,
+    facility_ids: frozenset[uuid.UUID] | None = None,
+) -> None:
+    if facility_id is None:
+        return
+    if facility_ids is not None and facility_id not in facility_ids:
+        raise ToolError("Facility not found.")
+    if session.get(Facility, facility_id) is None:
+        raise ToolError("Facility not found.")
 
 
 def require_medicine(session: Session, medicine_id: uuid.UUID | None) -> None:
@@ -86,7 +94,13 @@ def risk_rows(
         ctx.session,
         ctx.as_of,
         ctx.policy,
-        facility_ids=[facility_id] if facility_id else None,
+        facility_ids=(
+            [facility_id]
+            if facility_id is not None
+            else list(ctx.facility_ids)
+            if ctx.facility_ids is not None
+            else None
+        ),
         medicine_ids=[medicine_id] if medicine_id else None,
     )
     rows = [

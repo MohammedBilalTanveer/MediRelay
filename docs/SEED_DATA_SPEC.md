@@ -55,7 +55,11 @@ AMX-500-CAP amoxicillin 500 mg capsule · AMX-250-SUS amoxicillin 250 mg/5 mL su
 
 **Routes:** directed routes between all 7 facilities (42), 1–3 transit days from synthetic `distance_km`, cold-chain capable except routes touching NV-CHC05; **NV-DH02 → NV-CHC05** is `unavailable` (D-035).
 
-**Attribution (no users, D-044):** seeded history uses `actor_type=seed` with the label `Seed history — simulated`; the loader's own audit row uses `actor_type=system` (`System`); seeded transfers have `created_source=seed`.
+**Seeded attribution (D-044 historical context):** seeded history continues to use `actor_type=seed`
+with the label `Seed history — simulated`; the loader's own audit row uses `actor_type=system`
+(`System`); seeded transfers have `created_source=seed`. These static labels identify synthetic
+seed history, not authenticated user actions. D-070 separately requires authenticated access to
+operational routes and APIs.
 
 **Consumption:** 90 days (`D-90 … D-1`) per seeded pair; base daily rate × deterministic ±15 % noise, integers ≥ 0; specific pairs override this (below).
 

@@ -90,8 +90,9 @@ _SECURITY_HEADERS: list[tuple[bytes, bytes]] = [
 
 
 class SecurityHeadersMiddleware:
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, *, enable_hsts: bool = False) -> None:
         self.app = app
+        self.enable_hsts = enable_hsts
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -103,6 +104,8 @@ class SecurityHeadersMiddleware:
                 headers = list(message.get("headers", []))
                 existing = {name.lower() for name, _ in headers}
                 headers.extend(h for h in _SECURITY_HEADERS if h[0] not in existing)
+                if self.enable_hsts and b"strict-transport-security" not in existing:
+                    headers.append((b"strict-transport-security", b"max-age=31536000"))
                 message["headers"] = headers
             await send(message)
 

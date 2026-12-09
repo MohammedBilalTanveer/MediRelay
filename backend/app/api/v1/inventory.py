@@ -23,7 +23,7 @@ from app.api.deps import (
     require_permission,
 )
 from app.api.pagination import PageDep, count_rows
-from app.core.errors import NotFoundError
+from app.core.errors import NotFoundError, PermissionDeniedError
 from app.models import (
     Facility,
     InventoryBatch,
@@ -208,6 +208,7 @@ def get_batch(
             business_date=mv.business_date,
             created_at=mv.created_at,
             actor_label=mv.actor_label,
+            actor_user_id=mv.actor_user_id,
         )
         for mv in session.scalars(
             select(InventoryMovement)
@@ -245,6 +246,16 @@ def set_batch_status(
         batch.facility_id,
         accessible_facility_ids(session, access),
     )
-    change_batch_status(session, clock, policy, batch_id, body.status, body.reason)
+    if access is None:
+        raise PermissionDeniedError("An authenticated account is required.")
+    change_batch_status(
+        session,
+        clock,
+        policy,
+        batch_id,
+        body.status,
+        body.reason,
+        access.actor,
+    )
     batch, facility, medicine = session.execute(_base().where(InventoryBatch.id == batch_id)).one()
     return _row(batch, facility, medicine, clock.today())

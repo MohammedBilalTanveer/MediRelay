@@ -21,8 +21,8 @@ from app.algorithms.enums import (
     TransferStatus,
 )
 from app.algorithms.types import Policy
+from app.core.actors import ActorContext, require_independent_reviewer
 from app.core.clock import Clock
-from app.core.demo import DEMO_OPERATOR_LABEL
 from app.core.errors import (
     ConflictError,
     NotFoundError,
@@ -97,6 +97,7 @@ def _movement(
     delta: int,
     p: TransferProposal,
     as_of: date,
+    actor: ActorContext,
 ) -> None:
     session.add(
         InventoryMovement(
@@ -106,7 +107,8 @@ def _movement(
             quantity_delta=delta,
             reference_type=TRANSFER_ENTITY_TYPE,
             reference_id=p.id,
-            actor_label=DEMO_OPERATOR_LABEL,
+            actor_label=actor.label,
+            actor_user_id=actor.user_id,
             business_date=as_of,
             created_at=clock.now(),
         )
@@ -117,12 +119,18 @@ def _movement(
 
 
 def approve_transfer(
-    session: Session, clock: Clock, policy: Policy, proposal_id: uuid.UUID, comment: str | None
+    session: Session,
+    clock: Clock,
+    policy: Policy,
+    proposal_id: uuid.UUID,
+    comment: str | None,
+    actor: ActorContext,
 ) -> None:
     as_of = clock.today()
     with write_transaction(session, policy):
         p = _lock_proposal(session, proposal_id)
         _require(p, (TransferStatus.PROPOSED,), "approve")
+        require_independent_reviewer(p.created_by_user_id, actor, "transfer")
         batches = {
             b.id: b
             for b in lock_batches(
@@ -153,7 +161,8 @@ def approve_transfer(
             session.add(reservation)
             created.append(reservation)
         p.status = TransferStatus.APPROVED.value
-        p.reviewed_by_label = DEMO_OPERATOR_LABEL
+        p.reviewed_by_label = actor.label
+        p.reviewed_by_user_id = actor.user_id
         p.reviewed_at = now
         write_audit(
             session,
@@ -164,6 +173,8 @@ def approve_transfer(
             before=before,
             after={**_state(p), "reserved_quantity": p.proposed_quantity},
             reason=comment or None,
+            actor=actor,
+            scope_facility_ids={p.donor_facility_id, p.recipient_facility_id},
         )
         for r in created:
             write_audit(
@@ -179,19 +190,28 @@ def approve_transfer(
                     "inventory_batch_id": str(r.inventory_batch_id),
                     "transfer_proposal_id": str(p.id),
                 },
+                actor=actor,
+                scope_facility_ids={p.donor_facility_id, p.recipient_facility_id},
             )
 
 
 def reject_transfer(
-    session: Session, clock: Clock, policy: Policy, proposal_id: uuid.UUID, reason: str
+    session: Session,
+    clock: Clock,
+    policy: Policy,
+    proposal_id: uuid.UUID,
+    reason: str,
+    actor: ActorContext,
 ) -> None:
     with write_transaction(session, policy):
         p = _lock_proposal(session, proposal_id)
         _require(p, (TransferStatus.PROPOSED,), "reject")
+        require_independent_reviewer(p.created_by_user_id, actor, "transfer")
         before = _state(p)
         p.status = TransferStatus.REJECTED.value
         p.status_reason = reason
-        p.reviewed_by_label = DEMO_OPERATOR_LABEL
+        p.reviewed_by_label = actor.label
+        p.reviewed_by_user_id = actor.user_id
         p.reviewed_at = clock.now()
         write_audit(
             session,
@@ -202,11 +222,18 @@ def reject_transfer(
             before=before,
             after=_state(p),
             reason=reason,
+            actor=actor,
+            scope_facility_ids={p.donor_facility_id, p.recipient_facility_id},
         )
 
 
 def cancel_transfer(
-    session: Session, clock: Clock, policy: Policy, proposal_id: uuid.UUID, reason: str
+    session: Session,
+    clock: Clock,
+    policy: Policy,
+    proposal_id: uuid.UUID,
+    reason: str,
+    actor: ActorContext,
 ) -> None:
     with write_transaction(session, policy):
         p = _lock_proposal(session, proposal_id)
@@ -234,6 +261,8 @@ def cancel_transfer(
             before=before,
             after=_state(p),
             reason=reason,
+            actor=actor,
+            scope_facility_ids={p.donor_facility_id, p.recipient_facility_id},
         )
         for r in released:
             write_audit(
@@ -245,11 +274,17 @@ def cancel_transfer(
                 before={"status": "active", "quantity": r.quantity},
                 after={"status": "released", "quantity": r.quantity},
                 reason=reason,
+                actor=actor,
+                scope_facility_ids={p.donor_facility_id, p.recipient_facility_id},
             )
 
 
 def dispatch_transfer(
-    session: Session, clock: Clock, policy: Policy, proposal_id: uuid.UUID
+    session: Session,
+    clock: Clock,
+    policy: Policy,
+    proposal_id: uuid.UUID,
+    actor: ActorContext,
 ) -> None:
     as_of = clock.today()
     with write_transaction(session, policy):
@@ -308,10 +343,18 @@ def dispatch_transfer(
             batch.on_hand_quantity -= item.quantity
             batch.reserved_quantity -= item.quantity
             _movement(
-                session, clock, batch, MovementType.TRANSFER_DISPATCH, -item.quantity, p, as_of
+                session,
+                clock,
+                batch,
+                MovementType.TRANSFER_DISPATCH,
+                -item.quantity,
+                p,
+                as_of,
+                actor,
             )
         p.status = TransferStatus.DISPATCHED_SIMULATED.value
         p.dispatched_at = now
+        p.dispatched_by_user_id = actor.user_id
         p.expected_arrival_date = as_of + timedelta(days=route.transit_days)
         write_audit(
             session,
@@ -321,6 +364,8 @@ def dispatch_transfer(
             entity_id=p.id,
             before=before,
             after={**_state(p), "expected_arrival_date": p.expected_arrival_date.isoformat()},
+            actor=actor,
+            scope_facility_ids={p.donor_facility_id, p.recipient_facility_id},
         )
         for r in reservations.values():
             r.status = ReservationStatus.CONSUMED.value
@@ -333,11 +378,17 @@ def dispatch_transfer(
                 entity_id=r.id,
                 before={"status": "active", "quantity": r.quantity},
                 after={"status": "consumed", "quantity": r.quantity},
+                actor=actor,
+                scope_facility_ids={p.donor_facility_id, p.recipient_facility_id},
             )
 
 
 def receive_transfer(
-    session: Session, clock: Clock, policy: Policy, proposal_id: uuid.UUID
+    session: Session,
+    clock: Clock,
+    policy: Policy,
+    proposal_id: uuid.UUID,
+    actor: ActorContext,
 ) -> None:
     as_of = clock.today()
     with write_transaction(session, policy):
@@ -398,11 +449,19 @@ def receive_transfer(
             else:
                 target.on_hand_quantity += item.quantity
             _movement(
-                session, clock, target, MovementType.TRANSFER_RECEIPT, item.quantity, p, as_of
+                session,
+                clock,
+                target,
+                MovementType.TRANSFER_RECEIPT,
+                item.quantity,
+                p,
+                as_of,
+                actor,
             )
             received.append({"inventory_batch_id": str(target.id), "quantity": item.quantity})
         p.status = TransferStatus.RECEIVED_SIMULATED.value
         p.received_at = clock.now()
+        p.received_by_user_id = actor.user_id
         write_audit(
             session,
             clock,
@@ -411,4 +470,6 @@ def receive_transfer(
             entity_id=p.id,
             before=before,
             after={**_state(p), "received": received},
+            actor=actor,
+            scope_facility_ids={p.donor_facility_id, p.recipient_facility_id},
         )

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.algorithms.enums import CreatedSource, TransferStatus
 from app.algorithms.types import Policy
+from app.core.actors import ActorContext
 from app.core.clock import Clock
 from app.core.errors import BusinessValidationError
 from app.models import InventoryBatch, TransferItem, TransferProposal
@@ -32,7 +33,7 @@ def _next_code(session: Session, year: int) -> str:
 
 
 def create_transfer(
-    session: Session, clock: Clock, policy: Policy, body: TransferCreate
+    session: Session, clock: Clock, policy: Policy, body: TransferCreate, actor: ActorContext
 ) -> uuid.UUID:
     as_of = clock.today()
     with write_transaction(session, policy):
@@ -82,6 +83,7 @@ def create_transfer(
             notes=body.notes or None,
             algorithm_version=ALGORITHM_VERSION,
             created_source=CreatedSource.DEMO_UI.value,
+            created_by_user_id=actor.user_id,
         )
         session.add(proposal)
         session.flush()
@@ -112,5 +114,10 @@ def create_transfer(
                 ],
             },
             reason=body.notes or None,
+            actor=actor,
+            scope_facility_ids={
+                body.donor_facility_id,
+                body.recipient_facility_id,
+            },
         )
     return proposal_id

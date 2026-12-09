@@ -1,7 +1,7 @@
-"""Synthetic demo mutation boundary (IMPLEMENTATION_PLAN §13, DECISIONS D-044).
+"""Synthetic demo mutation boundary (IMPLEMENTATION_PLAN §13, DECISIONS D-044/D-070).
 
 Synthetic demo actions run only when `APP_DATA_MODE=synthetic` and `APP_MODE=demo`. They use
-static attribution; live-data API authentication is handled separately.
+static attribution; API authentication and permission checks are handled separately.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ class DemoActionsDisabledError(ForbiddenError):
 
 
 def require_demo_actions(request: Request) -> None:
-    """Allow simulated mutations only for the synthetic demo running in demo mode."""
+    """Allow simulated mutations only for synthetic data running in demo mode."""
     settings: Settings = request.app.state.settings
     if settings.app_data_mode != "synthetic":
         raise DemoActionsDisabledError(

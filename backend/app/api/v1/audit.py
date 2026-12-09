@@ -7,11 +7,13 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Query
-from sqlalchemy import select
+from sqlalchemy import false, or_, select
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.algorithms.enums import ActorType
-from app.api.deps import DbSession, require_permission
+from app.api.deps import ApiAccess, DbSession, require_permission
 from app.api.pagination import PageDep, count_rows
+from app.core.errors import PermissionDeniedError
 from app.models import AuditLog
 from app.schemas.dashboard import AuditLogEntry
 from app.schemas.refs import Page
@@ -34,6 +36,7 @@ def _lower(value: date | datetime) -> datetime:
 def list_audit_logs(
     session: DbSession,
     paging: PageDep,
+    access: ApiAccess,
     entity_type: Annotated[str | None, Query(max_length=32)] = None,
     entity_id: uuid.UUID | None = None,
     action: Annotated[str | None, Query(max_length=64)] = None,
@@ -43,6 +46,18 @@ def list_audit_logs(
 ) -> Page[AuditLogEntry]:
     """`from`/`to` accept a date (whole UTC day, `to` inclusive) or a timestamp."""
     stmt = select(AuditLog)
+    if access is None:
+        raise PermissionDeniedError("An authenticated account is required.")
+    if "system_admin" not in access.roles:
+        scope_filters: list[ColumnElement[bool]] = []
+        scope_filters.extend(
+            AuditLog.scope_organization_ids.contains([str(value)])
+            for value in access.organization_ids
+        )
+        scope_filters.extend(
+            AuditLog.scope_facility_ids.contains([str(value)]) for value in access.facility_ids
+        )
+        stmt = stmt.where(or_(*scope_filters) if scope_filters else false())
     if entity_type:
         stmt = stmt.where(AuditLog.entity_type == entity_type)
     if entity_id is not None:

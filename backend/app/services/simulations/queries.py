@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from datetime import date
 
 from sqlalchemy import select
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.algorithms.enums import CreatedSource, ScenarioEventType
 from app.api.pagination import count_rows
+from app.core.actors import ActorContext
 from app.core.errors import NotFoundError
 from app.models import ScenarioRun
 from app.schemas import simulations as sch
@@ -46,10 +48,24 @@ def run_detail(row: ScenarioRun) -> sch.ScenarioRun:
     )
 
 
-def get_run(session: Session, scenario_id: uuid.UUID) -> ScenarioRun:
+def get_run(
+    session: Session,
+    scenario_id: uuid.UUID,
+    actor: ActorContext,
+    facility_ids: Collection[uuid.UUID] | None = None,
+) -> ScenarioRun:
     row = session.get(ScenarioRun, scenario_id)
     if row is None:
         raise NotFoundError("Scenario run not found.")
+    if actor.role_code != "system_admin":
+        saved_scope = row.input_parameters.get("scope_facility_ids")
+        allowed_scope = {str(value) for value in facility_ids or ()}
+        if (
+            row.created_by_user_id != actor.user_id
+            or saved_scope is None
+            or not set(saved_scope).issubset(allowed_scope)
+        ):
+            raise NotFoundError("Scenario run not found.")
     return row
 
 
@@ -58,8 +74,12 @@ def list_runs(
     offset: int,
     page_size: int,
     page: int,
+    actor: ActorContext,
 ) -> Page[sch.ScenarioRunSummary]:
-    statement = select(ScenarioRun).order_by(
+    statement = select(ScenarioRun)
+    if actor.role_code != "system_admin":
+        statement = statement.where(ScenarioRun.created_by_user_id == actor.user_id)
+    statement = statement.order_by(
         ScenarioRun.created_at.desc(),
         ScenarioRun.id,
     )

@@ -10,6 +10,7 @@ import json
 import logging
 import re
 import time
+import uuid
 from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -202,9 +203,16 @@ def chat(
     request: AssistantChatRequest,
     *,
     client_factory: ClientFactory | None = None,
+    facility_ids: frozenset[uuid.UUID] | None = None,
 ) -> AssistantChatResponse:
     started = time.monotonic()
-    ctx = ToolContext(session=session, as_of=clock.today(), policy=policy, clock=clock)
+    ctx = ToolContext(
+        session=session,
+        as_of=clock.today(),
+        policy=policy,
+        clock=clock,
+        facility_ids=facility_ids,
+    )
     facility_id = request.context.facility_id if request.context else None
     medicine_id = request.context.medicine_id if request.context else None
     provider = build_provider(settings, client_factory)

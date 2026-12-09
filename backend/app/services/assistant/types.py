@@ -29,6 +29,7 @@ class ToolContext:
     as_of: date
     policy: Policy
     clock: Clock
+    facility_ids: frozenset[uuid.UUID] | None = None
 
 
 @dataclass(slots=True)

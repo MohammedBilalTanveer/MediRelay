@@ -4,9 +4,9 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAuth } from '../../app/useAuth';
-import { login, signup } from '../../lib/api/auth';
+import { changePassword, login, signup } from '../../lib/api/auth';
 import type { AuthMeResponse } from '../../types/api';
-import { LoginPage, PendingApprovalPage, SignupPage } from './AuthPages';
+import { ChangePasswordPage, LoginPage, PendingApprovalPage, SignupPage } from './AuthPages';
 
 vi.mock('../../lib/api/auth', () => ({
   login: vi.fn(),
@@ -23,7 +23,7 @@ function CurrentPath() {
   return <output aria-label="Current path">{location.pathname}</output>;
 }
 
-function renderAt(path: '/login' | '/signup' | '/account-pending-approval') {
+function renderAt(path: '/login' | '/signup' | '/account-pending-approval' | '/change-password') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <CurrentPath />
@@ -31,6 +31,7 @@ function renderAt(path: '/login' | '/signup' | '/account-pending-approval') {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/account-pending-approval" element={<PendingApprovalPage />} />
+        <Route path="/change-password" element={<ChangePasswordPage />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -65,7 +66,8 @@ describe('authentication pages', () => {
     });
     refresh.mockResolvedValue(true);
     vi.mocked(login).mockResolvedValue(authResponse);
-    vi.mocked(signup).mockResolvedValue({ status: 'pending_approval', user_id: 'test-user' });
+    vi.mocked(signup).mockResolvedValue({ status: 'request_received' });
+    vi.mocked(changePassword).mockResolvedValue({ ok: true });
   });
 
   it('renders labelled login fields with password-manager autocomplete', () => {
@@ -176,7 +178,7 @@ describe('authentication pages', () => {
     await user.click(screen.getByRole('button', { name: 'Request account' }));
 
     expect(await screen.findByRole('heading', { name: 'Request received' })).toBeVisible();
-    expect(screen.getByText(/must approve your account/i)).toBeVisible();
+    expect(screen.getByText(/if this email address can be registered/i)).toBeVisible();
     expect(screen.getByText(/no email or text notification has been sent/i)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Return to sign in' })).toHaveAttribute(
       'href',
@@ -191,8 +193,8 @@ describe('authentication pages', () => {
     });
   });
 
-  it('shows the existing signup API error and preserves entered values', async () => {
-    vi.mocked(signup).mockRejectedValue(new Error('An account already exists.'));
+  it('shows signup API errors and preserves entered values', async () => {
+    vi.mocked(signup).mockRejectedValue(new Error('Unable to submit the account request.'));
     const user = userEvent.setup();
     renderAt('/signup');
     await user.type(screen.getByLabelText('Full name'), 'Alex Operator');
@@ -201,7 +203,9 @@ describe('authentication pages', () => {
     await user.type(screen.getByLabelText('Confirm password'), 'a sufficiently long password');
     await user.click(screen.getByRole('button', { name: 'Request account' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('An account already exists.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Unable to submit the account request.',
+    );
     expect(screen.getByLabelText('Work email')).toHaveValue('alex@example.org');
   });
 
@@ -214,5 +218,24 @@ describe('authentication pages', () => {
       '/login',
     );
     expect(screen.getByText(/operational features/i)).toBeVisible();
+  });
+
+  it('changes the password and refreshes the session before continuing', async () => {
+    const user = userEvent.setup();
+    renderAt('/change-password');
+    await user.type(screen.getByLabelText('Current password'), 'temporary password');
+    await user.type(screen.getByLabelText('New password'), 'a newly selected long password');
+    await user.click(screen.getByRole('button', { name: 'Change password' }));
+
+    expect(await screen.findByText('Password changed.')).toBeVisible();
+    expect(changePassword).toHaveBeenCalledWith({
+      current_password: 'temporary password',
+      new_password: 'a newly selected long password',
+    });
+    expect(refresh).toHaveBeenCalledWith(true);
+    expect(screen.getByRole('link', { name: 'Continue to MediRelay' })).toHaveAttribute(
+      'href',
+      '/overview',
+    );
   });
 });

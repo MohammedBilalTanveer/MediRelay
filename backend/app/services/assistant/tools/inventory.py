@@ -32,7 +32,7 @@ from app.services.refs import load_refs
 
 
 def facility_inventory(ctx: ToolContext, inp: FacilityInventoryInput) -> ToolResult:
-    require_facility(ctx.session, inp.facility_id)
+    require_facility(ctx.session, inp.facility_id, ctx.facility_ids)
     require_medicine(ctx.session, inp.medicine_id)
     facilities, medicines = load_refs(ctx.session)
     forecasts = forecast_pairs(

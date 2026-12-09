@@ -18,6 +18,10 @@ from app.algorithms.types import Policy
 from app.db.session import Database
 from app.main import create_app
 from app.seed.loader import load_seed
+from tests.integration.conftest import (
+    attribute_seeded_proposals,
+    authenticated_test_client,
+)
 from tests.integration.workflow_support import (
     D,
     assert_invariants,
@@ -54,6 +58,7 @@ def test_concurrent_approvals_of_competing_proposals_cannot_over_allocate(
     for _ in range(3):
         with seeded.session() as session:
             load_seed(session, D)
+        attribute_seeded_proposals(seeded, client.app.state.integration_test_creator_user_id)
         first = transfer_id(client, "TRF-2026-0006")
         second = transfer_id(client, "TRF-2026-0007")
         results = race(client, [(f"{T}/{first}/approve", {}), (f"{T}/{second}/approve", {})])
@@ -83,6 +88,7 @@ def test_concurrent_approvals_of_competing_proposals_cannot_over_allocate(
 def test_concurrent_duplicate_approve_reserves_once(client: TestClient, seeded: Database) -> None:
     with seeded.session() as session:
         load_seed(session, D)
+    attribute_seeded_proposals(seeded, client.app.state.integration_test_creator_user_id)
     tid = transfer_id(client, "TRF-2026-0006")
     results = race(client, [(f"{T}/{tid}/approve", {})] * 4)
     assert sorted(s for s, _ in results) == [200, 409, 409, 409], results
@@ -97,6 +103,7 @@ def test_concurrent_duplicate_approve_reserves_once(client: TestClient, seeded: 
 def test_concurrent_cancel_and_approve_end_consistent(client: TestClient, seeded: Database) -> None:
     with seeded.session() as session:
         load_seed(session, D)
+    attribute_seeded_proposals(seeded, client.app.state.integration_test_creator_user_id)
     tid = transfer_id(client, "TRF-2026-0006")
     calls = [(f"{T}/{tid}/approve", {}), (f"{T}/{tid}/cancel", {"reason": "racing cancel"})]
     results = race(client, calls)
@@ -116,7 +123,7 @@ def test_lock_timeout_reports_concurrent_modification(
     app = create_app(
         make_settings(test_database_url), database=seeded, policy=Policy(lock_timeout_ms=300)
     )
-    client = TestClient(app, raise_server_exceptions=False)
+    client = authenticated_test_client(TestClient(app, raise_server_exceptions=False))
     tid = transfer_id(client, "TRF-2026-0006")
     with seeded.engine.begin() as holder:
         holder.execute(

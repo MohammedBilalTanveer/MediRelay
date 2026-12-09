@@ -18,6 +18,7 @@ from app.api.rate_limit import PUBLIC_MUTATION_LIMIT
 from app.core.config import Settings
 from app.db.session import Database
 from app.main import create_app
+from tests.integration.conftest import authenticated_test_client
 from tests.integration.workflow_support import (
     D,
     client,
@@ -102,7 +103,7 @@ def llm(
         )
         app = create_app(settings, database=seeded)
         app.state.assistant_client_factory = lambda _key: fake
-        return TestClient(app, raise_server_exceptions=False), fake
+        return authenticated_test_client(TestClient(app, raise_server_exceptions=False)), fake
 
     return make
 

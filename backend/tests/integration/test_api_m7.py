@@ -16,6 +16,11 @@ from sqlalchemy import select, text
 from app.db.session import Database
 from app.main import create_app
 from app.models import InventoryBatch, InventoryMovement
+from tests.integration.conftest import (
+    CREATOR_LABEL,
+    REVIEWER_LABEL,
+    authenticated_test_client,
+)
 from tests.integration.workflow_support import (
     D,
     Json,
@@ -34,7 +39,6 @@ from tests.integration.workflow_support import (
 
 T = "/api/v1/transfers"
 P = "/api/v1/procurement"
-LABEL = "Demo Operator — simulated"
 
 
 def actions(detail: Json) -> list[str]:
@@ -71,7 +75,7 @@ def test_readonly_mode_rejects_every_mutation(
     seeded: Database, test_database_url: str, fid: dict[str, uuid.UUID], mid: dict[str, uuid.UUID]
 ) -> None:
     app = create_app(make_settings(test_database_url, "readonly"), database=seeded)
-    client = TestClient(app, raise_server_exceptions=False)
+    client = authenticated_test_client(TestClient(app, raise_server_exceptions=False))
     some = str(uuid.uuid4())
     transfer_body = {
         "donor_facility_id": str(fid["NV-DH02"]),
@@ -136,7 +140,7 @@ def test_create_transfer_stores_engine_evidence(
     assert detail["revalidation"]["passed"] is True
     assert actions(detail) == ["TRANSFER_PROPOSED"]
     assert detail["history"][0]["actor_type"] == "demo_operator"
-    assert detail["history"][0]["actor_label"] == LABEL
+    assert detail["history"][0]["actor_label"] == CREATOR_LABEL
     # creation never reserves
     assert pair_totals(seeded, "NV-DH02", "AMX-500-CAP") == before
     # detail and list agree
@@ -216,7 +220,7 @@ def test_full_lifecycle_quantities_reconcile(
 
     approved = act(client, tid, "approve", {"comment": "go"})
     assert approved["status"] == "approved"
-    assert approved["reviewed_by_label"] == LABEL and approved["reviewed_at"]
+    assert approved["reviewed_by_label"] == REVIEWER_LABEL and approved["reviewed_at"]
     assert [r["status"] for r in approved["reservations"]] == ["active"] * len(detail["items"])
     assert sum(r["quantity"] for r in approved["reservations"]) == q
     assert pair_totals(seeded, "NV-DH02", "AMX-500-CAP") == (donor_before[0], donor_before[1] + q)
@@ -279,7 +283,7 @@ def test_full_lifecycle_quantities_reconcile(
         kinds.count("transfer_dispatch") == kinds.count("transfer_receipt") == len(detail["items"])
     )
     assert sum(m[1] for m in movements) == 0
-    assert {m[2] for m in movements} == {LABEL} and {m[3] for m in movements} == {D}
+    assert {m[2] for m in movements} == {CREATOR_LABEL} and {m[3] for m in movements} == {D}
 
     # audit history matches the transitions (chronological)
     final = get(client, f"{T}/{tid}")
@@ -371,7 +375,7 @@ def test_reject_and_cancel_release_everything(
     assert client.post(f"{T}/{tid}/cancel", json={}).status_code == 422
     rejected = act(client, tid, "reject", {"reason": "Stock count disagrees"})
     assert rejected["status"] == "rejected" and rejected["status_reason"] == "Stock count disagrees"
-    assert rejected["reviewed_by_label"] == LABEL
+    assert rejected["reviewed_by_label"] == REVIEWER_LABEL
     assert actions(rejected) == ["TRANSFER_PROPOSED", "TRANSFER_REJECTED"]
     assert rejected["history"][-1]["reason"] == "Stock count disagrees"
     for action in ("approve", "reject", "cancel", "dispatch-simulated", "receive-simulated"):
@@ -591,7 +595,7 @@ def test_procurement_lifecycle(
         "INVALID_STATE_TRANSITION",
     )
     approved = pact(client, pid, "approve", {"comment": "ok"})
-    assert approved["status"] == "approved" and approved["reviewed_by_label"] == LABEL
+    assert approved["status"] == "approved" and approved["reviewed_by_label"] == REVIEWER_LABEL
     conflict(client, f"{P}/{pid}/approve", code="INVALID_STATE_TRANSITION")
     conflict(client, f"{P}/{pid}/reject", {"reason": "late"}, "INVALID_STATE_TRANSITION")
 
@@ -778,7 +782,8 @@ def test_demo_reset_restores_seed_and_audits(
     log = get(client, "/api/v1/audit-logs?action=DEMO_DATA_RESET")
     assert log["total"] == 1
     entry = log["items"][0]
-    assert entry["actor_type"] == "system" and entry["actor_label"] == "System"
+    assert entry["actor_type"] == "demo_operator"
+    assert entry["actor_label"] == CREATOR_LABEL
     assert entry["after_state"]["business_date"] == "2026-12-07"
     assert get(client, "/api/v1/audit-logs?page_size=1")["items"][0]["action"] == "DEMO_DATA_RESET"
     assert_invariants(seeded)
@@ -786,7 +791,9 @@ def test_demo_reset_restores_seed_and_audits(
 
 def test_demo_reset_refused_in_production(seeded: Database, test_database_url: str) -> None:
     settings = make_settings(test_database_url).model_copy(update={"app_env": "production"})
-    client = TestClient(create_app(settings, database=seeded), raise_server_exceptions=False)
+    client = authenticated_test_client(
+        TestClient(create_app(settings, database=seeded), raise_server_exceptions=False)
+    )
     response = client.post("/api/v1/demo/reset", json={"confirm": "RESET_DEMO_DATA"})
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "DEMO_ACTIONS_DISABLED"

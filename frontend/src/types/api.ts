@@ -130,6 +130,7 @@ export interface AuthMeResponse {
 
 export interface AuthSession {
   id: string;
+  is_current: boolean;
   created_at: string;
   last_seen_at: string;
   idle_expires_at: string;
@@ -466,7 +467,11 @@ export interface ExpiryRiskRow {
 export interface AuditLogEntry {
   id: UUID;
   actor_type: ActorType;
-  actor_label: string; // static demo label, never a verified identity (D-044)
+  actor_label: string;
+  actor_user_id: UUID | null;
+  actor_role_code: string | null;
+  scope_organization_ids: UUID[];
+  scope_facility_ids: UUID[];
   action: string;
   entity_type: string;
   entity_id: UUID | null;
@@ -613,8 +618,12 @@ export interface TransferSummary {
   expected_arrival_date: ISODate | null;
   created_source: CreatedSource;
   created_at: ISODateTime;
+  created_by_user_id: UUID | null;
   reviewed_by_label: string | null;
+  reviewed_by_user_id: UUID | null;
   reviewed_at: ISODateTime | null;
+  dispatched_by_user_id: UUID | null;
+  received_by_user_id: UUID | null;
 }
 
 export interface TransferItem {
@@ -676,8 +685,12 @@ export interface ProcurementProposal {
   shipment_id: UUID | null;
   created_source: CreatedSource;
   created_at: ISODateTime;
+  created_by_user_id: UUID | null;
   reviewed_by_label: string | null;
+  reviewed_by_user_id: UUID | null;
   reviewed_at: ISODateTime | null;
+  ordered_by_user_id: UUID | null;
+  received_by_user_id: UUID | null;
   status_reason: string | null;
   history: AuditLogEntry[];
 }

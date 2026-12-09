@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-rout
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ResetDemoControl } from '../../components/layout/ResetDemoControl';
+import { AuthContext } from '../../app/AuthContext';
 import { allowedBatchStatuses } from '../../lib/workflow';
 import { asFacilitySummary, asMedicine, jsonResponse } from '../../test/render';
 import type {
@@ -114,8 +115,12 @@ function transfer(status: TransferStatus): TransferDetail {
     expected_arrival_date: null,
     created_source: 'demo_ui',
     created_at: '2026-12-07T08:00:00Z',
+    created_by_user_id: null,
     reviewed_by_label: null,
+    reviewed_by_user_id: null,
     reviewed_at: null,
+    dispatched_by_user_id: null,
+    received_by_user_id: null,
     items: [
       {
         id: 'i1',
@@ -136,6 +141,10 @@ function transfer(status: TransferStatus): TransferDetail {
         id: 'a1',
         actor_type: 'demo_operator',
         actor_label: 'Demo Operator — simulated',
+        actor_user_id: null,
+        actor_role_code: null,
+        scope_organization_ids: [],
+        scope_facility_ids: [],
         action: 'TRANSFER_PROPOSED',
         entity_type: 'transfer_proposal',
         entity_id: 't1',
@@ -178,7 +187,31 @@ function renderRoutes(routes: RouteObject[], entry: string) {
   const router = createMemoryRouter(routes, { initialEntries: [entry] });
   render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <AuthContext.Provider
+        value={{
+          meta: null,
+          auth: {
+            user: {
+              id: 'test-user',
+              email: 'operator@example.org',
+              display_name: 'Test Operator',
+              status: 'active',
+              must_change_password: false,
+              organization_ids: [],
+              facility_ids: [],
+              roles: ['system_admin'],
+              permissions: ['user.role.assign'],
+            },
+            csrf_token: 'csrf-token',
+          },
+          loading: false,
+          error: null,
+          refresh: async () => true,
+          clear: () => undefined,
+        }}
+      >
+        <RouterProvider router={router} />
+      </AuthContext.Provider>
     </QueryClientProvider>,
   );
   return router;
@@ -434,6 +467,10 @@ describe('ActivityPage', () => {
             id: 'a1',
             actor_type: 'demo_operator',
             actor_label: 'Demo Operator — simulated',
+            actor_user_id: null,
+            actor_role_code: null,
+            scope_organization_ids: [],
+            scope_facility_ids: [],
             action: 'TRANSFER_APPROVED',
             entity_type: 'transfer_proposal',
             entity_id: 't1',

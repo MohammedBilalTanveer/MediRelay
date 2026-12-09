@@ -17,7 +17,20 @@
 
 ## Product limitations
 - Prototype decision support only — not an EMR, clinical decision system, ERP or live dispatch system. Dispatch, receipt and ordering are **simulated** state changes.
-- No login (D-044): anyone who can reach the app can read the synthetic data and, in `APP_MODE=demo`, perform simulated actions. Approvals are simulated operator actions labelled `Demo Operator — simulated`, not verified identity authorisations. All public API write/compute POSTs share an in-process per-client limit of 20 requests per 300 seconds, but the limit resets on restart and is not shared across instances. These controls are only a modest abuse safeguard for a synthetic demo, not a production security boundary or a model for real hospital deployment.
+- **Authentication and approvals (D-070):** every operational route and API requires an active
+  server-side session and backend authorization in both synthetic and live data modes. Signup
+  remains pending until administrator approval. Health, minimal metadata, signup and login are
+  public. Transfer/procurement approvals remain simulated operator actions labelled
+  `Demo Operator — simulated`; they are not verified identity authorisations. Mutations operate
+  only in `APP_MODE=demo`. Authentication does not establish regulatory compliance or production
+  readiness.
+- **Identity limitations:** administrators can review pending signups and manage account roles,
+  status and facility memberships through the protected Admin Users interface/API. Initial
+  administrator access is provisioned through the bootstrap CLI and requires a forced password
+  change. There is no MFA/SSO, email verification or self-service password recovery; administrator
+  password resets return a one-time temporary password for out-of-band delivery.
+- **Rate limiting:** public API write/compute POSTs share an in-process per-client limit of 20
+  requests per 300 seconds; the limit resets on restart and is not shared across instances.
 - No claim of healthcare regulatory compliance, WCAG certification or production readiness.
 - No forecast accuracy figure is claimed unless produced by the P1 backtesting module, and then only for the synthetic dataset.
 - The AI Copilot (M10) is optional; when no provider key is configured the deterministic fallback is used and labelled.

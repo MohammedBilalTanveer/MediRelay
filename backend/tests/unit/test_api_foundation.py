@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from app.api.deps import DemoActions, require_api_access, require_permission
 from app.api.rate_limit import PUBLIC_MUTATION_LIMIT, SlidingWindowRateLimiter
 from app.core.config import Settings
-from app.core.errors import ConflictError, register_error_handlers
+from app.core.errors import ConflictError, RateLimitedError, register_error_handlers
 from app.main import create_app
 
 
@@ -49,6 +49,10 @@ def _app(settings: Settings, *, healthy: bool = True) -> FastAPI:
     @app.post("/__test/conflict")
     def conflict() -> None:
         raise ConflictError("Transfer is not in a state that allows this action.")
+
+    @app.get("/__test/rate-limited")
+    def rate_limited() -> None:
+        raise RateLimitedError("Try again later.", details={"window_seconds": 37})
 
     @app.get("/__test/boom")
     def boom() -> None:
@@ -142,6 +146,12 @@ def test_app_error_maps_to_status_and_code(client: TestClient) -> None:
     assert response.json()["error"]["code"] == "INVALID_STATE_TRANSITION"
 
 
+def test_rate_limited_app_error_includes_retry_after(client: TestClient) -> None:
+    response = client.get("/__test/rate-limited")
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "37"
+
+
 def test_unexpected_error_is_generic_500(client: TestClient) -> None:
     response = client.get("/__test/boom")
     assert response.status_code == 500
@@ -196,17 +206,20 @@ def test_cors_does_not_allow_unused_authorization_header(client: TestClient) -> 
     assert "authorization" not in response.headers.get("access-control-allow-headers", "").lower()
 
 
-def test_live_api_requires_session(make_settings: Callable[..., Settings]) -> None:
-    app = _app(
-        make_settings(
-            app_env="production",
-            app_data_mode="live",
-            app_mode="live",
-            cors_origins=["https://frontend.example.test"],
-            csrf_trusted_origins=["https://frontend.example.test"],
-        )
+@pytest.mark.parametrize(
+    ("data_mode", "app_mode"),
+    [("synthetic", "demo"), ("live", "live")],
+)
+def test_operational_api_requires_session_in_every_data_mode(
+    make_settings: Callable[..., Settings],
+    data_mode: str,
+    app_mode: str,
+) -> None:
+    client = TestClient(
+        _app(make_settings(app_data_mode=data_mode, app_mode=app_mode)),
     )
-    response = TestClient(app).get("/api/v1/meta")
+    assert client.get("/api/v1/meta").status_code == 200
+    response = client.get("/api/v1/facilities")
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
 
@@ -222,12 +235,16 @@ def test_permission_dependency_allows_granted_and_blocks_missing_permission() ->
     register_error_handlers(app)
     app.include_router(router)
     app.dependency_overrides[require_api_access] = lambda: SimpleNamespace(
-        permissions=frozenset({"inventory.read"})
+        user=SimpleNamespace(id="test-user"),
+        permissions=frozenset({"inventory.read"}),
+        roles=frozenset({"viewer"}),
     )
     assert TestClient(app).get("/__test/permission").status_code == 200
 
     app.dependency_overrides[require_api_access] = lambda: SimpleNamespace(
-        permissions=frozenset({"facility.read"})
+        user=SimpleNamespace(id="test-user"),
+        permissions=frozenset({"facility.read"}),
+        roles=frozenset({"viewer"}),
     )
     denied = TestClient(app).get("/__test/permission")
     assert denied.status_code == 403
@@ -241,6 +258,16 @@ def test_security_headers_present(client: TestClient) -> None:
     assert headers["referrer-policy"] == "no-referrer"
 
 
+def test_hsts_is_enabled_only_for_production(
+    make_settings: Callable[..., Settings],
+) -> None:
+    development = TestClient(_app(make_settings()))
+    production = TestClient(_app(make_settings(app_env="production")))
+
+    assert "strict-transport-security" not in development.get("/health").headers
+    assert production.get("/health").headers["strict-transport-security"] == "max-age=31536000"
+
+
 def test_docs_disabled_in_production(make_settings: Callable[..., Settings]) -> None:
     client = TestClient(_app(make_settings(app_env="production")))
     assert client.get("/api/docs").status_code == 404
@@ -250,7 +277,7 @@ def test_docs_disabled_in_production(make_settings: Callable[..., Settings]) -> 
 def test_demo_guard_blocks_mutations_outside_demo_mode(
     make_settings: Callable[..., Settings],
 ) -> None:
-    """No-login boundary (D-044): state-changing routes need APP_MODE=demo."""
+    """State-changing routes require APP_MODE=demo."""
     for mode, expected in (("demo", 200), ("readonly", 403)):
         app = _app(make_settings(app_mode=mode))
 
@@ -332,3 +359,21 @@ def test_rate_limiter_reaps_expired_client_keys() -> None:
     now[0] = 11.0
     assert limiter.allow("new-client")
     assert "one-off-client" not in limiter._hits
+
+
+def test_rate_limiter_caps_active_client_keys() -> None:
+    now = [0.0]
+    limiter = SlidingWindowRateLimiter(
+        max_requests=1,
+        window_seconds=10,
+        time_fn=lambda: now[0],
+        max_keys=2,
+    )
+
+    assert limiter.allow("client-a")
+    assert limiter.allow("client-b")
+    assert not limiter.allow("client-c")
+    assert len(limiter._hits) == 2
+    now[0] = 11.0
+    assert limiter.allow("client-c")
+    assert len(limiter._hits) == 1

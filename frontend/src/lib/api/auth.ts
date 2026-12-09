@@ -8,7 +8,7 @@ export interface SignupInput {
   password_confirmation: string;
 }
 
-export function signup(input: SignupInput): Promise<{ status: string; user_id: string }> {
+export function signup(input: SignupInput): Promise<{ status: 'request_received' }> {
   return apiRequest('/api/v1/auth/signup', { method: 'POST', json: input });
 }
 
@@ -45,4 +45,8 @@ export function changePassword(input: {
 
 export function fetchAuthSessions(): Promise<{ items: AuthSession[] }> {
   return apiRequest('/api/v1/auth/sessions');
+}
+
+export function revokeAuthSession(sessionId: string): Promise<{ ok: boolean }> {
+  return apiRequest(`/api/v1/auth/sessions/${sessionId}`, { method: 'DELETE' });
 }

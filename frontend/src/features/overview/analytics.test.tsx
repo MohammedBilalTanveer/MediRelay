@@ -110,6 +110,10 @@ const SUMMARY: DashboardSummary = {
       id: 'a1',
       actor_type: 'demo_operator',
       actor_label: 'Demo operator',
+      actor_user_id: null,
+      actor_role_code: null,
+      scope_organization_ids: [],
+      scope_facility_ids: [],
       action: 'transfer_approved',
       entity_type: 'transfer',
       entity_id: null,
@@ -253,6 +257,35 @@ function analyticsPage<T>(items: T[]) {
 function stubApi() {
   const fetchMock = vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
+    if (url.startsWith('/api/v1/auth/me'))
+      return Promise.resolve(
+        jsonResponse({
+          user: {
+            id: 'test-user',
+            email: 'operator@example.org',
+            display_name: 'Test Operator',
+            status: 'active',
+            must_change_password: false,
+            organization_ids: [],
+            facility_ids: [],
+            roles: ['system_admin'],
+            permissions: [
+              'dashboard.read_network',
+              'facility.read',
+              'inventory.read',
+              'forecast.read',
+              'expiry.read',
+              'redistribution.recommend',
+              'procurement.recommendation.read',
+              'transfer.proposal.read',
+              'simulation.read',
+              'audit.read',
+              'user.role.assign',
+            ],
+          },
+          csrf_token: 'csrf-token',
+        }),
+      );
     if (url.startsWith('/api/v1/dashboard/summary')) return Promise.resolve(jsonResponse(SUMMARY));
     if (url.startsWith('/api/v1/consumption/trend')) return Promise.resolve(jsonResponse(TREND));
     if (url.startsWith('/api/v1/facilities'))
@@ -296,8 +329,8 @@ function urls(fetchMock: ReturnType<typeof stubApi>): string[] {
   return fetchMock.mock.calls.map((call) => String(call[0]));
 }
 
-describe('app shell without login', () => {
-  it('opens / directly on the overview with the demo badge', async () => {
+describe('app shell with synthetic authentication', () => {
+  it('opens / on the overview with the synthetic-data badge', async () => {
     stubApi();
     const router = createMemoryRouter(routes, { initialEntries: ['/'] });
     render(

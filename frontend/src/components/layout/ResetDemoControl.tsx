@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { useAuth } from '../../app/useAuth';
 import { useResetDemo } from '../../lib/api/workflow';
 import { useDemoActions } from '../../lib/workflow';
 import { ConfirmDialog, SuccessMessage } from '../common/ConfirmDialog';
@@ -13,6 +14,9 @@ export function ResetDemoControl() {
   const [message, setMessage] = useState<string | null>(null);
   const mutation = useResetDemo();
   const demo = useDemoActions();
+  const { auth } = useAuth();
+
+  if (!auth?.user.permissions.includes('user.role.assign')) return null;
 
   return (
     <>

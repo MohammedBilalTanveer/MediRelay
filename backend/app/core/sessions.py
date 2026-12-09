@@ -22,7 +22,7 @@ def csrf_token() -> str:
 
 
 def secure_hash(value: str) -> str:
-    return hashlib.sha256(value.encode("ascii")).hexdigest()
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def create_session(

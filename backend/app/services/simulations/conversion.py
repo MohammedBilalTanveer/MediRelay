@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from decimal import Decimal
 from typing import Any
 
@@ -65,3 +66,33 @@ def require_exist(
                 f"{label} not found.",
                 details={"id": str(primary_key)},
             )
+
+
+def require_scope(
+    session: Session,
+    events: list[sch.ScenarioEventIn],
+    facility_ids: Collection[uuid.UUID] | None,
+) -> None:
+    if facility_ids is None:
+        return
+    allowed = set(facility_ids)
+    for event in events:
+        if isinstance(event, (sch.DemandSurgeEvent, sch.FacilityOutageEvent)):
+            if event.facility_id not in allowed:
+                raise NotFoundError("Scenario event resource not found.")
+        elif isinstance(event, sch.SupplierDelayEvent):
+            shipment = session.get(IncomingShipment, event.shipment_id)
+            if shipment is None or shipment.facility_id not in allowed:
+                raise NotFoundError("Scenario event resource not found.")
+        elif isinstance(event, sch.BatchRecallEvent):
+            batch = session.get(InventoryBatch, event.batch_id)
+            if batch is None or batch.facility_id not in allowed:
+                raise NotFoundError("Scenario event resource not found.")
+        else:
+            route = session.get(TransportRoute, event.route_id)
+            if (
+                route is None
+                or route.from_facility_id not in allowed
+                or route.to_facility_id not in allowed
+            ):
+                raise NotFoundError("Scenario event resource not found.")

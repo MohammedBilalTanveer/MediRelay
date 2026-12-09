@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import uuid
+from collections.abc import Collection
 from datetime import date
 
 from sqlalchemy import select
@@ -23,7 +25,19 @@ from app.models import Facility, Medicine, TransportRoute
 from app.repositories.analytics_inputs import load_pair_inputs
 
 
-def build_snapshot(session: Session, as_of: date) -> sc.NetworkSnapshot:
+def build_snapshot(
+    session: Session,
+    as_of: date,
+    facility_ids: Collection[uuid.UUID] | None = None,
+) -> sc.NetworkSnapshot:
+    facility_stmt = select(Facility)
+    route_stmt = select(TransportRoute)
+    if facility_ids is not None:
+        facility_stmt = facility_stmt.where(Facility.id.in_(facility_ids))
+        route_stmt = route_stmt.where(
+            TransportRoute.from_facility_id.in_(facility_ids),
+            TransportRoute.to_facility_id.in_(facility_ids),
+        )
     facilities = tuple(
         FacilityInfo(
             str(facility.id),
@@ -31,7 +45,7 @@ def build_snapshot(session: Session, as_of: date) -> sc.NetworkSnapshot:
             FacilityStatus(facility.status),
             facility.has_cold_chain_storage,
         )
-        for facility in session.scalars(select(Facility).order_by(Facility.code))
+        for facility in session.scalars(facility_stmt.order_by(Facility.code))
     )
     medicines = tuple(
         MedicineInfo(
@@ -63,7 +77,7 @@ def build_snapshot(session: Session, as_of: date) -> sc.NetworkSnapshot:
             ),
         )
         for route in session.scalars(
-            select(TransportRoute).order_by(
+            route_stmt.order_by(
                 TransportRoute.from_facility_id,
                 TransportRoute.to_facility_id,
                 TransportRoute.id,
@@ -81,6 +95,10 @@ def build_snapshot(session: Session, as_of: date) -> sc.NetworkSnapshot:
                 pair.supplier_options,
             ),
         )
-        for key, pair in load_pair_inputs(session, as_of).items()
+        for key, pair in load_pair_inputs(
+            session,
+            as_of,
+            facility_ids=facility_ids,
+        ).items()
     )
     return sc.NetworkSnapshot(as_of, facilities, medicines, routes, pairs)

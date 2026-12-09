@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 import type { AuthMeResponse, MetaResponse } from '../types/api';
 import { fetchAuthMe } from '../lib/api/auth';
@@ -11,7 +12,6 @@ async function loadAuthState(): Promise<{
   auth: AuthMeResponse | null;
 }> {
   const meta = await fetchMeta();
-  if (meta.app_data_mode !== 'live') return { meta, auth: null };
   try {
     return { meta, auth: await fetchAuthMe() };
   } catch (error) {
@@ -24,13 +24,14 @@ async function loadAuthState(): Promise<{
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [auth, setAuth] = useState<AuthMeResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown | null>(null);
 
-  const refresh = async () => {
-    setLoading(true);
+  const refresh = async (silent = false) => {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const current = await loadAuthState();
@@ -43,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(reason);
       return false;
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -71,7 +72,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      queryClient.clear();
+      setAuth(null);
+      setCsrfToken(null);
+      setError(null);
+    };
+    window.addEventListener('medirelay:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('medirelay:unauthorized', handleUnauthorized);
+  }, [queryClient]);
+
   const clear = () => {
+    queryClient.clear();
     setAuth(null);
     setCsrfToken(null);
     setError(null);

@@ -119,6 +119,18 @@ export const appRoutes: RouteObject[] = [
     lazy: page(() => import('../features/activity/ActivityPage'), 'ActivityPage'),
   },
   {
+    path: 'users',
+    lazy: page(() => import('../features/admin/AdminUsersPage'), 'AdminUsersPage'),
+  },
+  {
+    path: 'account',
+    lazy: page(() => import('../features/auth/AccountPage'), 'AccountPage'),
+  },
+  {
+    path: 'change-password',
+    element: <ChangePasswordPage />,
+  },
+  {
     path: 'system',
     lazy: page(() => import('../features/system-status/SystemStatusPage'), 'SystemStatusPage'),
   },
@@ -128,7 +140,6 @@ export const routes: RouteObject[] = [
   { path: 'login', element: <LoginPage /> },
   { path: 'signup', element: <SignupPage /> },
   { path: 'account-pending-approval', element: <PendingApprovalPage /> },
-  { path: 'change-password', element: <ChangePasswordPage /> },
   {
     path: '/',
     element: (

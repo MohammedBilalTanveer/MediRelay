@@ -19,6 +19,8 @@ const ROUTES = [
   '/login',
   '/signup',
   '/account-pending-approval',
+  '/account',
+  '/change-password',
   '/overview',
   '/digital-twin',
   '/facilities',

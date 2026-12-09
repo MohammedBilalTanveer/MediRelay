@@ -1,4 +1,4 @@
-# MediRelay Sentinel — Claude Code Project Rules (v4)
+# MediRelay Sentinel — Claude Code Project Rules (v5)
 
 ## Source of truth
 - Follow the consolidated authoritative `docs/IMPLEMENTATION_PLAN.md` and the current `docs/DOMAIN_RULES.md`, `docs/API_CONTRACT.md`, `docs/ARCHITECTURE.md`, `docs/TEST_PLAN.md`, `docs/TEST_MATRIX.md`, `docs/PROJECT_STATE.md` and `docs/DECISIONS.md`.
@@ -6,10 +6,14 @@
 - Do not rebuild work already present. Audit first and preserve useful code.
 - Use `docs/PROJECT_STATE.md` and `docs/TEST_MATRIX.md` for current verification status. Every reported result must state its execution date and commit context; historical CI outcomes must not be presented as current passes.
 
-## Product scope — no login
-- `/` opens directly to `/overview`; no login, signup, logout, password reset, profile, users/roles table, JWT, RBAC, protected route, auth provider or bearer-token interceptor.
-- All data is synthetic demo data. Display `DEMO MODE · SYNTHETIC DATA` persistently.
-- Transfer/procurement approvals are simulated operator actions, not verified identity authorisations. Mutations only operate when `APP_MODE=demo`; never connect to real hospital data/systems.
+## Product scope — authenticated operational access
+- `/` redirects to `/overview`; unauthenticated users are sent to `/login` in both synthetic and live data modes. Health, minimal metadata, signup and login remain public.
+- Use opaque server-side sessions in HttpOnly cookies, CSRF validation, role/permission and facility/organization scope checks. Backend authorization is authoritative; frontend route gating is UX only. Do not introduce JWTs or bearer-token authentication.
+- Signup requests remain pending until an administrator activates and assigns access. The first administrator is provisioned with `backend/scripts/bootstrap_admin.py` and must change the temporary password.
+- Keep `ALLOW_ADMIN_BOOTSTRAP=false` except for the one-time bootstrap command; never leave the opt-in enabled in deployment configuration.
+- Administrators manage pending signup, account status, roles and facility memberships through the protected Admin Users page/API. Require a reason for lifecycle actions and preserve audit attribution.
+- Synthetic data remains the default; show `DEMO MODE · SYNTHETIC DATA` persistently in synthetic mode and accurately label the configured data mode. Never connect to real hospital systems without an explicitly approved scope change.
+- Transfer/procurement approvals remain simulated operator actions, not verified identity authorisations. Mutations only operate when `APP_MODE=demo`.
 
 ## Engineering rules
 - Python/FastAPI owns all authoritative stock, forecast, expiry, FEFO, redistribution, procurement and simulation calculations.
@@ -20,12 +24,11 @@
 - Scenario runs use isolated snapshots and must not mutate the live demo ledger.
 - No feature is complete without relevant tests and exact command results.
 
-## Parallel execution
-- Default short burst: one Sonnet lead + two Sonnet workers (backend + frontend) only after contracts/file ownership are frozen.
-- Low quota or overlapping files: one lead + one worker or sequential sessions.
-- One active owner per file. Lead owns shared schemas, migrations, API contracts, root manifests and integration.
-- Workers do not push/deploy. Integrate one worker at a time and test on `main`.
-- Sonnet is default. Opus is reserved for one targeted unresolved S0/S1 review; Haiku only for mechanical documentation tasks.
+## Execution
+- Work sequentially by default. Audit existing implementation and contracts before changing code or documentation.
+- Do not delegate or create parallel work sessions unless the user explicitly authorizes it and separate work can be safely isolated.
+- Keep shared schemas, migrations, API contracts, root manifests and integration changes under one owner.
+- Never push, deploy, or apply a migration without explicit user authorization.
 
 ## UI requirements
 - Professional hospital operations aesthetic: cool grey/slate canvas, deep navy/blue-grey navigation, muted clinical blue/teal accents, restrained risk colours.

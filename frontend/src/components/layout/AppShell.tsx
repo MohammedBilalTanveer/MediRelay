@@ -1,12 +1,25 @@
-import { CalendarDays, Info, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronDown,
+  Info,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigation } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigate, useNavigation } from 'react-router';
 
+import { useAuth } from '../../app/useAuth';
 import { useMeta } from '../../lib/api/system';
 import { formatDate } from '../../lib/format';
+import { logout } from '../../lib/api/auth';
 import { ResetDemoControl } from './ResetDemoControl';
 import { useDashboardSummary } from '../../lib/api/analytics';
-import { activeNavItem, NAV_GROUPS, NAV_ITEMS, UTILITY_NAV_ITEM, type NavItem } from './navItems';
+import { activeNavItem, NAV_GROUPS, UTILITY_NAV_ITEM, type NavItem } from './navItems';
+import { permissionForPath } from '../../app/routePermissions';
 
 export const SIDEBAR_STORAGE_KEY = 'medirelay.sidebar.collapsed';
 
@@ -76,12 +89,18 @@ function SidebarLink({
 }
 
 export function AppShell() {
+  const { auth, clear } = useAuth();
+  const navigate = useNavigate();
   const meta = useMeta();
+  const liveData = meta.data?.app_data_mode === 'live';
   const summary = useDashboardSummary();
   const location = useLocation();
   const pageLoading = useNavigation().state === 'loading';
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [logoutPending, setLogoutPending] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -101,7 +120,30 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
 
-  const active = activeNavItem(NAV_ITEMS, location.pathname);
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAccountMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [accountMenuOpen]);
+
+  const permissions = auth?.user.permissions ?? [];
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => {
+      const requiredPermission = permissionForPath(item.to);
+      return !requiredPermission || permissions.includes(requiredPermission);
+    }),
+  })).filter((group) => group.items.length > 0);
+  const visibleItems = visibleGroups.flatMap((group) => group.items);
+  const utilityPermission = permissionForPath(UTILITY_NAV_ITEM.to);
+  const showUtility = !utilityPermission || permissions.includes(utilityPermission);
+  const active = activeNavItem(
+    showUtility ? [...visibleItems, UTILITY_NAV_ITEM] : visibleItems,
+    location.pathname,
+  );
   const pendingApprovals = summary.data?.kpis?.pending_approvals;
   const pageTitle = active?.label ?? 'MediRelay Sentinel';
   useEffect(() => {
@@ -109,6 +151,21 @@ export function AppShell() {
       pageTitle === 'MediRelay Sentinel' ? pageTitle : `${pageTitle} · MediRelay Sentinel`;
   }, [pageTitle]);
   const labelHidden = collapsed ? 'md:sr-only' : '';
+
+  const handleLogout = async () => {
+    if (logoutPending) return;
+    setLogoutPending(true);
+    setLogoutError(null);
+    try {
+      await logout();
+      clear();
+      navigate('/login', { replace: true });
+    } catch (reason) {
+      setLogoutError(reason instanceof Error ? reason.message : 'Sign out failed.');
+    } finally {
+      setLogoutPending(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-canvas md:flex">
@@ -154,7 +211,7 @@ export function AppShell() {
           aria-label="Primary"
           className="sidebar-scroll flex-1 overflow-y-auto overscroll-contain px-2 pb-3"
         >
-          {NAV_GROUPS.map((group, index) => (
+          {visibleGroups.map((group, index) => (
             <div key={group.label} className={index === 0 ? '' : 'mt-3'}>
               {collapsed ? (
                 index === 0 ? null : (
@@ -188,12 +245,14 @@ export function AppShell() {
         </nav>
 
         <div className="border-t border-white/10 px-2 pt-2">
-          <SidebarLink
-            item={UTILITY_NAV_ITEM}
-            active={active?.to === UTILITY_NAV_ITEM.to}
-            collapsed={collapsed}
-            onNavigate={() => setDrawerOpen(false)}
-          />
+          {showUtility ? (
+            <SidebarLink
+              item={UTILITY_NAV_ITEM}
+              active={active?.to === UTILITY_NAV_ITEM.to}
+              collapsed={collapsed}
+              onNavigate={() => setDrawerOpen(false)}
+            />
+          ) : null}
         </div>
 
         <div className="hidden p-2 md:block">
@@ -253,17 +312,82 @@ export function AppShell() {
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <ResetDemoControl />
+            <div className="relative">
+              <button
+                type="button"
+                aria-expanded={accountMenuOpen}
+                aria-controls={accountMenuOpen ? 'account-disclosure' : undefined}
+                onClick={() => {
+                  setLogoutError(null);
+                  setAccountMenuOpen((open) => !open);
+                }}
+                className="inline-flex min-h-9 max-w-48 items-center gap-2 rounded-md border border-line bg-surface-raised px-2.5 text-ink hover:bg-surface-subtle focus-visible:outline-primary"
+              >
+                <UserRound aria-hidden="true" className="size-4 shrink-0 text-secondary-ink" />
+                <span className="truncate text-sm font-medium">
+                  {auth?.user.display_name ?? 'Account'}
+                </span>
+                <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted" />
+              </button>
+              {accountMenuOpen ? (
+                <div
+                  id="account-disclosure"
+                  className="absolute right-0 z-50 mt-2 w-64 rounded-lg border border-line bg-surface p-2 shadow-lg"
+                >
+                  <div className="border-b border-line px-3 py-2">
+                    <p className="truncate text-sm font-semibold text-ink">
+                      {auth?.user.display_name}
+                    </p>
+                    <p className="truncate text-xs text-ink-muted">{auth?.user.email}</p>
+                  </div>
+                  <nav aria-label="Account">
+                    <NavLink
+                      to="/account"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="mt-1 block rounded-md px-3 py-2 text-sm text-ink hover:bg-surface-subtle focus-visible:outline-primary"
+                    >
+                      Profile and access
+                    </NavLink>
+                    <NavLink
+                      to="/change-password"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block rounded-md px-3 py-2 text-sm text-ink hover:bg-surface-subtle focus-visible:outline-primary"
+                    >
+                      Change password
+                    </NavLink>
+                  </nav>
+                  {logoutError ? (
+                    <p role="alert" className="px-3 py-2 text-xs text-critical-ink">
+                      {logoutError}
+                    </p>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={logoutPending}
+                    onClick={() => void handleLogout()}
+                    className="mt-1 flex w-full items-center gap-2 rounded-md border-t border-line px-3 py-2 text-left text-sm font-medium text-critical-ink hover:bg-critical/5 disabled:opacity-60 focus-visible:outline-primary"
+                  >
+                    <LogOut aria-hidden="true" className="size-4" />
+                    {logoutPending ? 'Signing out…' : 'Sign out'}
+                  </button>
+                </div>
+              ) : null}
+            </div>
             <span
               role="status"
               className="rounded-md border border-warning/50 bg-warning/10 px-2.5 py-1 text-xs font-semibold tracking-wide text-warning-ink"
             >
-              DEMO MODE · SYNTHETIC DATA
+              {liveData ? 'LIVE MODE · AUTHENTICATED DATA' : 'DEMO MODE · SYNTHETIC DATA'}
             </span>
           </div>
         </header>
         <div className="flex items-center gap-2 border-b border-line bg-surface-subtle px-4 py-1.5 text-xs text-ink-muted md:px-6">
           <Info aria-hidden="true" className="size-3.5 shrink-0" />
-          <p>Synthetic demo environment — no real hospital data or shipments</p>
+          <p>
+            {liveData
+              ? 'Authenticated live-data mode — prototype decision support only'
+              : 'Synthetic demo environment — no real hospital data or shipments'}
+          </p>
         </div>
         <main
           id="main"
@@ -282,7 +406,9 @@ export function AppShell() {
           <Outlet />
         </main>
         <footer className="border-t border-line px-4 py-3 text-xs text-ink-muted md:px-6">
-          Decision support only. All facilities, medicines and records are synthetic.
+          {liveData
+            ? 'Decision support only. Verify operational decisions through your authorized process.'
+            : 'Decision support only. All facilities, medicines and records are synthetic.'}
         </footer>
       </div>
     </div>

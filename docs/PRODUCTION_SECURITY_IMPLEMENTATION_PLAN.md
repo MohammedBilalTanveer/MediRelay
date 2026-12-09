@@ -1,5 +1,13 @@
 # MediRelay Sentinel — Master Production Readiness, Security, Quality & Release Implementation Plan
 
+> **Status:** This plan's original no-login baseline and proposed authentication implementation
+> sequence are historical. The auth and both-data-mode access policy is implemented and recorded in
+> `docs/DECISIONS.md` D-070; current requirements are in `docs/IMPLEMENTATION_PLAN.md`,
+> `docs/API_CONTRACT.md`, `docs/DOMAIN_RULES.md` and `docs/SECURITY_THREAT_MODEL.md`. Retain this
+> document as the original audit/design record, not as the current implementation checklist.
+> Verification context for the current uncommitted worktree is `main` at `f7d584d`, updated
+> 2026-12-09.
+
 > **Document type:** Repository-specific implementation blueprint for Claude Code  
 > **Repository:** `MohammedBilalTanveer/MediRelay`  
 > **Baseline reviewed:** `main` at `326d24cb27bd92b981e202b1430c409f90b45875` (`326d24c`), 9 December 2026; verify the live branch again before implementation.  
@@ -50,9 +58,10 @@ The plan was prepared against the public repository's `main` branch and the foll
 | Browser testing | Playwright, axe accessibility checks, responsive layout checks | Extend the current E2E and accessibility suites; do not replace them. |
 | Deployment | Frontend on Vercel; FastAPI/PostgreSQL on Render | Keep browser API calls same-origin through the existing Vercel `/api` proxy where possible; verify cookie forwarding. |
 
-### 2.2 Current no-login decisions are explicit
+### 2.2 Historical no-login baseline (superseded by D-070)
 
-The following current project rules intentionally describe a no-login demo:
+At the time this original plan was drafted, the following files and implementation described a
+no-login demo. These statements are historical and are not the current project policy:
 
 - `CLAUDE.md` states that there is no login, signup, logout, password reset, users/roles table, JWT, RBAC, protected route or bearer-token interceptor.
 - `docs/IMPLEMENTATION_PLAN.md` §0 says the app opens directly to Overview and has no accounts or authentication UI.

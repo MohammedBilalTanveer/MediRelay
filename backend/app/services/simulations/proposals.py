@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 
 from sqlalchemy.orm import Session
 
 from app.algorithms.enums import CandidateStatus
 from app.algorithms.types import Policy
+from app.core.actors import ActorContext
 from app.core.clock import Clock
 from app.core.errors import BusinessValidationError
 from app.schemas import simulations as sch
@@ -24,8 +26,10 @@ def create_proposal(
     policy: Policy,
     scenario_id: uuid.UUID,
     body: sch.ScenarioProposalCreate,
+    actor: ActorContext,
+    facility_ids: Collection[uuid.UUID] | None = None,
 ) -> TransferDetail:
-    get_run(session, scenario_id)
+    get_run(session, scenario_id, actor, facility_ids)
     as_of = clock.today()
     options = redistribution_options(
         session,
@@ -34,6 +38,7 @@ def create_proposal(
         body.recipient_facility_id,
         body.medicine_id,
         None,
+        facility_ids=facility_ids,
     )
     candidate = next(
         (
@@ -72,6 +77,7 @@ def create_proposal(
         clock,
         policy,
         proposal,
+        actor,
     )
     facilities, medicines = load_refs(session)
     return transfer_service.transfer_detail(

@@ -23,14 +23,20 @@ from app.services.refs import load_refs
 
 
 def procurement_plan(ctx: ToolContext, inp: ProcurementInput) -> ToolResult:
-    require_facility(ctx.session, inp.facility_id)
+    require_facility(ctx.session, inp.facility_id, ctx.facility_ids)
     require_medicine(ctx.session, inp.medicine_id)
     rows, _ = procurement_rows(
         ctx.session,
         ctx.as_of,
         ctx.policy,
         *load_refs(ctx.session),
-        facility_ids=[inp.facility_id] if inp.facility_id else None,
+        facility_ids=(
+            [inp.facility_id]
+            if inp.facility_id is not None
+            else list(ctx.facility_ids)
+            if ctx.facility_ids is not None
+            else None
+        ),
         medicine_ids=[inp.medicine_id] if inp.medicine_id else None,
     )
     statuses = Counter(row.recommendation_status.value for row in rows)

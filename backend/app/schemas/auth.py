@@ -59,6 +59,7 @@ class AuthMeResponse(ApiModel):
 
 class AuthSessionOut(ApiModel):
     id: UUID
+    is_current: bool
     created_at: datetime
     last_seen_at: datetime
     idle_expires_at: datetime

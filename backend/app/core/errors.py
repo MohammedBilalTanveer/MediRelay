@@ -91,7 +91,16 @@ _HTTP_STATUS_CODES: dict[int, str] = {
 
 async def _app_error_handler(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)  # noqa: S101 - registered only for AppError
-    return JSONResponse(error_body(exc.code, exc.message, exc.details), status_code=exc.status_code)
+    headers = None
+    if exc.status_code == 429:
+        retry_after = exc.details.get("window_seconds", 60)
+        if isinstance(retry_after, int | float) and retry_after > 0:
+            headers = {"Retry-After": str(max(1, int(retry_after)))}
+    return JSONResponse(
+        error_body(exc.code, exc.message, exc.details),
+        status_code=exc.status_code,
+        headers=headers,
+    )
 
 
 async def _validation_error_handler(_: Request, exc: Exception) -> JSONResponse:

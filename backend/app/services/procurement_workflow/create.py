@@ -14,6 +14,7 @@ from app.algorithms.enums import (
     ReasonCode,
 )
 from app.algorithms.types import Policy
+from app.core.actors import ActorContext
 from app.core.clock import Clock
 from app.core.errors import BusinessValidationError, NotFoundError
 from app.models import ProcurementProposal, Supplier
@@ -34,6 +35,7 @@ def create_proposal(
     body: ProcurementCreate,
     facilities: Mapping[uuid.UUID, FacilityRef],
     medicines: Mapping[uuid.UUID, MedicineRef],
+    actor: ActorContext,
 ) -> uuid.UUID:
     as_of = clock.today()
     if body.facility_id not in facilities or body.medicine_id not in medicines:
@@ -151,6 +153,7 @@ def create_proposal(
             evidence=evidence.model_dump(mode="json"),
             algorithm_version=AlgorithmVersion.PROCUREMENT.value,
             created_source=CreatedSource.DEMO_UI.value,
+            created_by_user_id=actor.user_id,
         )
         session.add(proposal)
         write_audit(
@@ -167,5 +170,7 @@ def create_proposal(
                 "recommended_quantity": recommendation.suggested_order_quantity,
             },
             reason=body.justification or None,
+            actor=actor,
+            scope_facility_ids={body.facility_id},
         )
     return proposal_id

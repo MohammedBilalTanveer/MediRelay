@@ -96,8 +96,12 @@ function proposal(status: ProcurementStatus): ProcurementProposal {
     shipment_id: null,
     created_source: 'demo_ui',
     created_at: '2026-12-07T08:00:00Z',
+    created_by_user_id: null,
     reviewed_by_label: null,
+    reviewed_by_user_id: null,
     reviewed_at: null,
+    ordered_by_user_id: null,
+    received_by_user_id: null,
     status_reason: null,
     history: [],
   };

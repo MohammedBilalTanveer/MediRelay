@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { AtSign, BadgeCheck, CircleHelp, UserRound } from 'lucide-react';
 
 import { useAuth } from '../../app/useAuth';
@@ -22,6 +22,7 @@ function AuthFormFooter({ children }: { children: ReactNode }) {
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const auth = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,7 +39,14 @@ export function LoginPage() {
       if (!(await auth.refresh())) {
         throw new Error('Sign-in succeeded, but the session could not be verified. Try again.');
       }
-      navigate('/overview');
+      const requestedPath = (location.state as { from?: unknown } | null)?.from;
+      const returnPath =
+        typeof requestedPath === 'string' &&
+        requestedPath.startsWith('/') &&
+        !requestedPath.startsWith('//')
+          ? requestedPath
+          : '/overview';
+      navigate(returnPath, { replace: true });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Sign-in failed.');
     } finally {
@@ -140,7 +148,7 @@ export function SignupPage() {
   return (
     <AuthLayout
       title="Request an account"
-      description="Create your access request. Your organization administrator will review it."
+      description="Create your access request. An administrator will review it."
       eyebrow="Get started"
     >
       <form onSubmit={submit} className="space-y-4" aria-label="Request an account">
@@ -224,14 +232,14 @@ export function PendingApprovalPage() {
           <BadgeCheck aria-hidden="true" size={28} strokeWidth={1.8} />
         </div>
         <AuthInfoMessage tone="success">
-          An organization administrator must approve your account and assign its access before you
-          can use operational features. No email or text notification has been sent.
+          If this email address can be registered, an administrator will review its access before
+          operational features are available. No email or text notification has been sent.
         </AuthInfoMessage>
         <div className="rounded-xl border border-line bg-surface-subtle p-4">
           <p className="text-sm font-semibold text-ink">What happens next?</p>
           <p className="mt-1.5 text-sm leading-6 text-ink-muted">
-            Contact your organization administrator for an update. Once approved, return here to
-            sign in.
+            Contact an administrator for an update. If you already have an approved account, return
+            here to sign in.
           </p>
         </div>
         <Link
@@ -246,6 +254,7 @@ export function PendingApprovalPage() {
 }
 
 export function ChangePasswordPage() {
+  const auth = useAuth();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -259,6 +268,9 @@ export function ChangePasswordPage() {
     setError(null);
     try {
       await changePassword({ current_password: currentPassword, new_password: newPassword });
+      if (!(await auth.refresh(true))) {
+        throw new Error('Password changed, but the new session could not be verified.');
+      }
       setSuccess(true);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Password change failed.');
@@ -274,7 +286,15 @@ export function ChangePasswordPage() {
       eyebrow="Account security"
     >
       {success ? (
-        <AuthInfoMessage tone="success">Password changed.</AuthInfoMessage>
+        <div className="space-y-4">
+          <AuthInfoMessage tone="success">Password changed.</AuthInfoMessage>
+          <Link
+            to="/overview"
+            className="flex min-h-12 w-full items-center justify-center rounded-xl bg-sidebar px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#23465a] focus-visible:outline-primary"
+          >
+            Continue to MediRelay
+          </Link>
+        </div>
       ) : (
         <form onSubmit={submit} className="space-y-5" aria-label="Change password">
           {error ? <AuthErrorMessage>{error}</AuthErrorMessage> : null}

@@ -16,8 +16,8 @@ from app.algorithms.enums import (
     ShipmentStatus,
 )
 from app.algorithms.types import Policy, SupplierOption
+from app.core.actors import ActorContext
 from app.core.clock import Clock
-from app.core.demo import DEMO_OPERATOR_LABEL
 from app.core.errors import BusinessValidationError, ConflictError
 from app.models import (
     IncomingShipment,
@@ -36,6 +36,7 @@ def order_simulated(
     clock: Clock,
     policy: Policy,
     proposal_id: uuid.UUID,
+    actor: ActorContext,
 ) -> None:
     as_of = clock.today()
     with write_transaction(session, policy):
@@ -86,6 +87,7 @@ def order_simulated(
         session.add(shipment)
         proposal.status = ProcurementStatus.ORDERED_SIMULATED.value
         proposal.estimated_lead_time_days = option.lead_time_days
+        proposal.ordered_by_user_id = actor.user_id
         write_audit(
             session,
             clock,
@@ -98,6 +100,8 @@ def order_simulated(
                 "shipment_id": str(shipment.id),
                 "expected_arrival_date": arrival.isoformat(),
             },
+            actor=actor,
+            scope_facility_ids={proposal.facility_id},
         )
 
 
@@ -107,6 +111,7 @@ def receive_simulated(
     policy: Policy,
     proposal_id: uuid.UUID,
     body: ProcurementReceive,
+    actor: ActorContext,
 ) -> None:
     as_of = clock.today()
     if body.expires_on <= as_of:
@@ -169,13 +174,15 @@ def receive_simulated(
                 quantity_delta=proposal.requested_quantity,
                 reference_type=ENTITY,
                 reference_id=proposal.id,
-                actor_label=DEMO_OPERATOR_LABEL,
+                actor_label=actor.label,
+                actor_user_id=actor.user_id,
                 business_date=as_of,
                 created_at=clock.now(),
             )
         )
         shipment.status = ShipmentStatus.RECEIVED.value
         proposal.status = ProcurementStatus.RECEIVED_SIMULATED.value
+        proposal.received_by_user_id = actor.user_id
         write_audit(
             session,
             clock,
@@ -189,4 +196,6 @@ def receive_simulated(
                 "batch_number": body.batch_number,
                 "quantity": proposal.requested_quantity,
             },
+            actor=actor,
+            scope_facility_ids={proposal.facility_id},
         )

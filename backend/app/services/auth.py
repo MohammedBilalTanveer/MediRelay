@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.errors import PermissionDeniedError
 from app.core.passwords import (
     dummy_password_verify,
     hash_password,
@@ -17,6 +19,7 @@ from app.core.passwords import (
 )
 from app.core.permissions import ROLE_PERMISSIONS
 from app.models.identity import (
+    Organization,
     Role,
     User,
     UserFacilityMembership,
@@ -25,7 +28,10 @@ from app.models.identity import (
 from app.models.identity import (
     Session as SessionModel,
 )
+from app.models.reference import Facility
 from app.schemas.auth import AuthMeResponse, AuthSessionOut, AuthUser
+
+logger = logging.getLogger("medirelay.auth")
 
 
 def signup(
@@ -34,27 +40,30 @@ def signup(
     email: str,
     password: str,
     password_confirmation: str,
-) -> User:
+) -> User | None:
     policy_error = validate_password(password)
     if policy_error:
         raise ValueError(policy_error)
     if password != password_confirmation:
         raise ValueError("Password confirmation does not match.")
     normalized = normalize_email(email)
+    password_hash = hash_password(password)
     existing = session.scalar(select(User).where(User.email == normalized))
     if existing is not None:
-        raise ValueError("An account is already registered with this email.")
+        logger.info("signup_request outcome=existing_or_duplicate")
+        return None
     user = User(
         id=uuid.uuid4(),
         email=normalized,
         display_name=display_name.strip(),
-        password_hash=hash_password(password),
+        password_hash=password_hash,
         status="pending_approval",
         password_changed_at=datetime.now(UTC),
         must_change_password=False,
     )
     session.add(user)
     session.flush()
+    logger.info("signup_request outcome=created user_id=%s", user.id)
     return user
 
 
@@ -67,12 +76,16 @@ def authenticate(
     user = session.scalar(select(User).where(User.email == normalized))
     if user is None:
         dummy_password_verify(password)
+        logger.info("login_denied reason=unknown_account")
         return None
     if not verify_password(user.password_hash, password):
+        logger.info("login_denied reason=invalid_password")
         return None
     if user.status != "active":
+        logger.info("login_denied reason=inactive_account user_id=%s", user.id)
         return None
     user.last_login_at = datetime.now(UTC)
+    logger.info("login_succeeded user_id=%s", user.id)
     return user
 
 
@@ -81,42 +94,72 @@ def effective_access(
     user: User,
 ) -> tuple[list[uuid.UUID], list[uuid.UUID], list[str], list[str]]:
     assignments = list(
-        session.scalars(
-            select(UserRoleAssignment).where(
+        session.execute(
+            select(UserRoleAssignment, Role)
+            .join(Role, Role.id == UserRoleAssignment.role_id)
+            .where(
                 UserRoleAssignment.user_id == user.id,
                 UserRoleAssignment.revoked_at.is_(None),
             )
         )
     )
-    roles: list[str] = []
-    permissions: set[str] = set()
+    if len(assignments) > 1:
+        logger.error("User has multiple active role assignments user_id=%s", user.id)
+        raise PermissionDeniedError(
+            "This account has conflicting active roles. Contact an administrator."
+        )
+    if not assignments:
+        return [], [], [], []
+
+    assignment, role = assignments[0]
+    roles = [role.code]
+    permissions = set(ROLE_PERMISSIONS.get(role.code, ()))
     organization_ids: set[uuid.UUID] = set()
     facility_ids: set[uuid.UUID] = set()
-    for assignment in assignments:
-        role = session.get(Role, assignment.role_id)
-        if role is None:
-            continue
-        roles.append(role.code)
-        permissions.update(ROLE_PERMISSIONS.get(role.code, ()))
-        if assignment.organization_id is not None:
-            organization_ids.add(assignment.organization_id)
-        if assignment.facility_id is not None:
-            facility_ids.add(assignment.facility_id)
-    memberships = list(
-        session.scalars(
-            select(UserFacilityMembership).where(
-                UserFacilityMembership.user_id == user.id,
-                UserFacilityMembership.status == "active",
-            )
+    if role.code == "system_admin":
+        return (
+            [],
+            [],
+            roles,
+            sorted(permissions),
+        )
+
+    scope_organization_id = assignment.organization_id
+    if assignment.facility_id is not None:
+        facility = session.get(Facility, assignment.facility_id)
+        if facility is None or (
+            scope_organization_id is not None and facility.organization_id != scope_organization_id
+        ):
+            permissions.clear()
+            return [], [], roles, []
+        scope_organization_id = facility.organization_id
+        facility_ids.add(facility.id)
+    elif scope_organization_id is None:
+        permissions.clear()
+        return [], [], roles, []
+
+    organization = session.get(Organization, scope_organization_id)
+    if organization is None or organization.status != "active":
+        permissions.clear()
+        return [], [], roles, []
+
+    if assignment.facility_id is None:
+        organization_ids.add(organization.id)
+    memberships = session.scalars(
+        select(UserFacilityMembership.facility_id)
+        .join(Facility, Facility.id == UserFacilityMembership.facility_id)
+        .where(
+            UserFacilityMembership.user_id == user.id,
+            UserFacilityMembership.organization_id == organization.id,
+            UserFacilityMembership.status == "active",
+            Facility.organization_id == organization.id,
         )
     )
-    for membership in memberships:
-        organization_ids.add(membership.organization_id)
-        facility_ids.add(membership.facility_id)
+    facility_ids.update(memberships)
     return (
         sorted(organization_ids, key=str),
         sorted(facility_ids, key=str),
-        sorted(set(roles)),
+        roles,
         sorted(permissions),
     )
 
@@ -143,7 +186,11 @@ def me(
     )
 
 
-def session_items(session: Session, user: User) -> list[AuthSessionOut]:
+def session_items(
+    session: Session,
+    user: User,
+    current_session_id: uuid.UUID,
+) -> list[AuthSessionOut]:
     records = list(
         session.scalars(
             select(SessionModel).where(
@@ -155,6 +202,7 @@ def session_items(session: Session, user: User) -> list[AuthSessionOut]:
     return [
         AuthSessionOut(
             id=record.id,
+            is_current=record.id == current_session_id,
             created_at=record.created_at,
             last_seen_at=record.last_seen_at,
             idle_expires_at=record.idle_expires_at,

@@ -22,8 +22,15 @@ def main() -> int:
     args = parser.parse_args()
 
     settings = get_settings()
-    if settings.app_data_mode != "live":
-        print("Refusing bootstrap: APP_DATA_MODE must be live.")
+    if not settings.allow_admin_bootstrap:
+        print("Refusing bootstrap: set ALLOW_ADMIN_BOOTSTRAP=true for this one-time command.")
+        return 2
+    if settings.app_data_mode not in {"synthetic", "live"}:
+        print("Refusing bootstrap: unsupported APP_DATA_MODE.")
+        return 2
+    display_name = " ".join(args.display_name.split())
+    if not 2 <= len(display_name) <= 100:
+        print("Refusing bootstrap: display name must be between 2 and 100 characters.")
         return 2
     email = normalize_email(args.email or input("Administrator email: ").strip())
     password = getpass.getpass("Temporary administrator password: ")
@@ -38,6 +45,10 @@ def main() -> int:
     )
     try:
         with database.session() as session:
+            role = session.scalar(select(Role).where(Role.code == "system_admin").with_for_update())
+            if role is None:
+                print("Refusing bootstrap: system_admin role is missing.")
+                return 2
             active_admin = session.scalar(
                 select(User)
                 .join(
@@ -59,14 +70,13 @@ def main() -> int:
                 print("Refusing bootstrap: an account already exists for this email.")
                 return 2
             organization = session.scalar(select(Organization).limit(1))
-            role = session.scalar(select(Role).where(Role.code == "system_admin"))
-            if organization is None or role is None:
-                print("Refusing bootstrap: organization or system_admin role is missing.")
+            if organization is None:
+                print("Refusing bootstrap: organization is missing.")
                 return 2
             user = User(
                 id=uuid.uuid4(),
                 email=email,
-                display_name=args.display_name,
+                display_name=display_name,
                 password_hash=hash_password(password),
                 status="active",
                 password_changed_at=None,
@@ -79,7 +89,7 @@ def main() -> int:
                     id=uuid.uuid4(),
                     user_id=user.id,
                     role_id=role.id,
-                    organization_id=organization.id,
+                    organization_id=None,
                     facility_id=None,
                     assigned_by=None,
                     assigned_at=datetime.now(UTC),
@@ -88,7 +98,10 @@ def main() -> int:
             session.commit()
     finally:
         database.dispose()
-    print("Created the first live system administrator; password change is required.")
+    print(
+        f"Created the first {settings.app_data_mode} system administrator; "
+        "password change is required."
+    )
     return 0
 
 

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.algorithms.enums import BatchStatus, ReservationStatus
 from app.algorithms.types import Policy
+from app.core.actors import ActorContext
 from app.core.clock import Clock
 from app.core.errors import ConflictError, NotFoundError
 from app.models import StockReservation
@@ -23,6 +24,7 @@ def change_batch_status(
     batch_id: uuid.UUID,
     new_status: BatchStatus,
     reason: str,
+    actor: ActorContext,
 ) -> None:
     """Change a batch status.
 
@@ -71,4 +73,6 @@ def change_batch_status(
                 "active_reservations": active,
             },
             reason=reason,
+            actor=actor,
+            scope_facility_ids={batch.facility_id},
         )

@@ -5,9 +5,8 @@
 
 > **The default demo uses synthetic data.** Facilities, regions, routes, suppliers, batches and
 > consumption are fictional. It is not an EMR, clinical decision system or live dispatch system
-> and gives no clinical advice. The synthetic demo opens without login; a separately configured
-> live-data mode requires approved accounts and permissions. Demo approvals and dispatches are
-> **simulated actions**.
+> and gives no clinical advice. Operational access requires an approved account in both synthetic
+> and separately configured live data modes. Demo approvals and dispatches are **simulated actions**.
 
 ## What it does
 
@@ -19,7 +18,7 @@
 | Inefficient distribution | Constraint-checked redistribution (donor protected reserve, reservations, expiry, cold chain, route availability) and single/multi-donor/procurement strategy comparison | Redistribution |
 | Delayed procurement | Lead-time, pack-size and MOQ-aware order recommendations with a per-row calculation breakdown | Procurement |
 | Accountability | Simulated approval workflow (transfers + procurement), append-only audit trail, demo reset | Approvals, Audit Trail |
-| Account access | Signup requests require administrator approval; live-data mode uses secure sessions and role permissions | Sign in, account pages |
+| Account access | Both data modes require approved server-side sessions and backend permission/scope checks; signup requests remain pending until an administrator acts | Sign in, account profile, session management, Admin Users |
 | Data quality | Demand anomaly detection, forecast backtest (MAE/WAPE), resource-equity view | Intelligence group |
 | Disruptions | Isolated what-if Crisis Simulation Lab (demand surge, supplier delay, facility outage, batch recall, route disruption) that never mutates live data; follow-up proposals are revalidated against live data | Crisis Lab |
 | Situational awareness | Procedural 3D Digital Twin (lazy-loaded) with a 2D schematic fallback and an accessible facility table | Digital Twin |
@@ -86,8 +85,9 @@ In development, Vite forwards `/api` and `/health` to FastAPI. In deployment, Ve
 startup; an existing database is not reseeded or reset on restart. The seed contains fictional
 facilities, medicines, routes, suppliers, batches and consumption only. The persistent UI badge
 reads **DEMO MODE · SYNTHETIC DATA**. Approvals, transfers, receipts and orders are simulated;
-the synthetic demo has no login and does not connect to real hospital systems. Live-data mode is a
-separate, explicitly configured deployment and requires approved accounts and permissions.
+operational pages and APIs require an approved account in both synthetic and live data modes. The
+synthetic demo does not connect to real hospital systems. Live-data mode is a separate, explicitly
+configured deployment with the same server-side session and permission checks.
 
 Forecasting is a deterministic, recency-weighted 30/7-day consumption baseline followed by the
 backend's shared stock projection. The Forecast Accuracy page compares rolling-origin synthetic
@@ -112,9 +112,16 @@ Prerequisites: Python 3.12, Node ≥ 22.12, Docker Desktop (running).
    .venv\Scripts\python -m pip install -r requirements-dev.txt
    .venv\Scripts\python -m alembic upgrade head
    .venv\Scripts\python -m scripts.seed_demo_data
+   $env:ALLOW_ADMIN_BOOTSTRAP = "true"
+   try { .venv\Scripts\python -m scripts.bootstrap_admin }
+   finally { Remove-Item Env:\ALLOW_ADMIN_BOOTSTRAP }
    .venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
    ```
-4. Frontend (from `frontend/`), then open http://localhost:5173 (it opens on `/overview`):
+   The one-time administrator setup prompts for an email and temporary password and forces a
+   password change at first sign-in. `ALLOW_ADMIN_BOOTSTRAP` defaults to false and should be
+   enabled only for this command, not left in `.env`. Unauthenticated users are redirected from
+   `/overview` to `/login`.
+4. Frontend (from `frontend/`), then open http://localhost:5173:
    ```powershell
    npm ci
    npm run dev
@@ -136,16 +143,24 @@ authentication tables; keep live and synthetic databases separate.
    database and the `medirelay-sentinel-api` web service. When prompted, set `CORS_ORIGINS` to
    your frontend URL (e.g. `https://your-app.vercel.app`); leave the AI variables empty unless you
    want Claude answers. On every start the service runs `alembic upgrade head`, then
-   `python -m scripts.seed_demo_data --if-empty --allow-production` (loads the synthetic data
+   `python -m scripts.seed_demo_data --if-empty` (loads the synthetic data
    **only into an empty database**, never overwriting), then starts uvicorn. Health check:
    `/health`.
-2. **Frontend on Vercel.** Set the project root to `frontend/` (framework: Vite). If your Render
-   service URL differs from `https://medirelay-sentinel-api.onrender.com`, edit the two rewrite
-   destinations in [`frontend/vercel.json`](frontend/vercel.json); the browser then calls `/api`
-   on the same origin and Vercel proxies it to Render.
-3. **Refreshing hosted data.** "Reset demo data" is disabled when `APP_ENV=production`. To reload
+2. **Provision the first account.** Run `ALLOW_ADMIN_BOOTSTRAP=true python -m scripts.bootstrap_admin`
+   once from the Render service shell after the initial migration and
+   seed. The opt-in applies only to this command; keep the deployed setting false. It refuses to
+   replace an active administrator and requires a password change at first sign-in. Signup
+   requests remain pending until an authorized administrator reviews them in **Admin Users**.
+3. **Frontend on Vercel.** Set the project root to `frontend/` (framework: Vite). If your Render
+   service URL differs from the currently configured `https://medirelay.onrender.com`, edit the
+   two rewrite destinations in [`frontend/vercel.json`](frontend/vercel.json). Verify the live
+   hostname in the Render dashboard before publishing; the browser then calls `/api` on the same
+   origin and Vercel proxies it to Render.
+4. **Refreshing hosted data.** "Reset demo data" is disabled when `APP_ENV=production`. To reload
    the seed after a seed change, open the Render service *Shell* and run
-   `python -m scripts.seed_demo_data --allow-production` (replaces all demo tables).
+   `python -m scripts.seed_demo_data` (replaces synthetic demo tables; run only when an intentional
+   full reseed is required). The CLI accepts no `--allow-production` option and refuses unless
+   `APP_DATA_MODE=synthetic` and `APP_MODE=demo`.
 
 The free Render plan sleeps when idle, so the first request after a pause can take ~1 minute.
 
@@ -170,7 +185,8 @@ Backend (from `backend/`): `.venv\Scripts\python -m pytest -q` ·
 Frontend (from `frontend/`): `npm run typecheck` · `npm run lint` · `npm run format:check` ·
 `npm run test` · `npm run build` · `npm run test:e2e` (Playwright golden flow + axe WCAG 2.2 A/AA
 scan of every page; needs the API and dev server running, uses the installed Microsoft Edge, and
-resets the synthetic demo data before and after because workflow tests mutate it)
+requires an active system-admin account in `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` and resets
+the synthetic demo data before and after because workflow tests mutate it)
 
 Submission hygiene: `bash scripts/verify_submission.sh`.
 
@@ -185,5 +201,7 @@ and an isolated PostgreSQL database ending in `_test`; it is not a production ca
 [API contract](docs/API_CONTRACT.md) · [Seed data](docs/SEED_DATA_SPEC.md) ·
 [Decisions](docs/DECISIONS.md) · [Test plan](docs/TEST_PLAN.md) ·
 [Test matrix](docs/TEST_MATRIX.md) · [Verified project state](docs/PROJECT_STATE.md) ·
+[Accessibility audit](docs/ACCESSIBILITY_AUDIT.md) ·
+[Security threat model](docs/SECURITY_THREAT_MODEL.md) ·
 [Performance baseline](docs/PERFORMANCE_BASELINE.md) ·
 [Assets & licences](docs/ASSETS.md) · [Assumptions & limitations](docs/ASSUMPTIONS_AND_LIMITATIONS.md)

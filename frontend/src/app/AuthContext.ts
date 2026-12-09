@@ -7,7 +7,7 @@ export interface AuthContextValue {
   auth: AuthMeResponse | null;
   loading: boolean;
   error: unknown | null;
-  refresh: () => Promise<boolean>;
+  refresh: (silent?: boolean) => Promise<boolean>;
   clear: () => void;
 }
 
