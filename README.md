@@ -160,6 +160,10 @@ resets the synthetic demo data before and after because workflow tests mutate it
 
 Submission hygiene: `bash scripts/verify_submission.sh`.
 
+Efficiency evidence and reproducible benchmark commands are recorded in
+[Performance baseline](docs/PERFORMANCE_BASELINE.md). The benchmark uses fixed synthetic inputs
+and an isolated PostgreSQL database ending in `_test`; it is not a production capacity test.
+
 ## Documents
 
 [Authoritative implementation plan](docs/IMPLEMENTATION_PLAN.md) ·
@@ -167,4 +171,5 @@ Submission hygiene: `bash scripts/verify_submission.sh`.
 [API contract](docs/API_CONTRACT.md) · [Seed data](docs/SEED_DATA_SPEC.md) ·
 [Decisions](docs/DECISIONS.md) · [Test plan](docs/TEST_PLAN.md) ·
 [Test matrix](docs/TEST_MATRIX.md) · [Verified project state](docs/PROJECT_STATE.md) ·
+[Performance baseline](docs/PERFORMANCE_BASELINE.md) ·
 [Assets & licences](docs/ASSETS.md) · [Assumptions & limitations](docs/ASSUMPTIONS_AND_LIMITATIONS.md)

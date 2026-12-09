@@ -130,4 +130,18 @@ Indexes (plan §6.2): `inventory_batches(facility_id, medicine_id)`, `inventory_
 
 ## 5. Performance rules
 
-Backend aggregation (no N+1: load batches/consumption per facility set in bulk, compute in memory — dataset is ~160 pairs), pagination on all list endpoints, indexes above, no optimiser/LLM on page render, debounced search, lazy routes and lazy 3D, no asset > 500 KB without approval.
+Backend aggregation (no N+1: load batches/consumption per facility set in bulk, compute in memory — the seeded dataset is 271 pairs), pagination on all list endpoints, indexes above, no optimiser/LLM on page render, debounced search, lazy routes and lazy 3D, no asset > 500 KB without approval.
+
+### 5.1 Measured efficiency implementation
+
+- Dashboard analytics share one request-scoped `PairInputs` mapping across forecast, expiry and
+  procurement calculations; standalone endpoint functions retain their own canonical bulk loader.
+- Scenario evaluation reuses a computed stockout forecast and demand baseline instead of
+  recalculating them, and indexes pairs by medicine plus inbound, batch and route event targets.
+- Redistribution donor-safety projections are cached only for exact quantities within one candidate
+  evaluation. No mutable cross-request inventory cache or stale global forecast cache is used.
+- FEFO projection sorting was profiled and the separate sorting optimization was deliberately
+  reverted because measured 10/50/100-lot workloads did not improve. The shared FEFO projection
+  engine remains the authority for all inventory calculations.
+- Route, lazy-query, API and benchmark results are recorded in
+  `PERFORMANCE_BASELINE.md`; chunk and latency values are commit- and date-specific.

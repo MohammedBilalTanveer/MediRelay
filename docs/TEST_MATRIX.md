@@ -6,7 +6,8 @@ evidence of a pass.
 
 ## Verification provenance
 
-Latest `main` at the audit baseline is `aef57493e72e0be372e62f5b9f7fc56c5c29d806`
+Latest `main` is `172393a` (`implement optimization efficiency`), after application commit
+`9579739`. The earlier audit baseline was `aef57493e72e0be372e62f5b9f7fc56c5c29d806`
 (documentation-only). Hosted CI [run 48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
 completed successfully on 2026-12-08 for that commit; its backend, frontend, Playwright/accessibility,
 and dependency/secret-scan jobs passed. The pull-request dependency review was skipped because the
@@ -28,7 +29,7 @@ performed on 2026-12-09 and is reported separately below; neither hosted CI run 
 | P2.1 Traceable test matrix | This document; `docs/TEST_PLAN.md`; `docs/PROJECT_STATE.md` | Updated 2026-12-09 with explicit dates, commit context and pass/fail/not-run distinctions | Keep evidence synchronized after future runs |
 | P2.2 WCAG 2.2 A/AA and responsive layout | `frontend/e2e/accessibility.spec.ts`; `frontend/e2e/layout.spec.ts`; keyboard/focus assertions in `frontend/e2e/golden-flow.spec.ts` | Local and hosted runs: 17 axe scans and all six viewport layout checks passed | Manual keyboard-only and screen-reader review not performed |
 | P2.3 Procurement and recall/quarantine E2E | `frontend/e2e/golden-flow.spec.ts`; supporting API cases in `backend/tests/integration/test_api_m6.py` and `test_api_m7.py` | Local and hosted Playwright runs: all 28 tests passed, including simulated procurement and batch status flows | Manual production workflow review not performed |
-| P2.4 Reproducible performance | `backend/scripts/benchmark_analytics.py`; results in `docs/TEST_PLAN.md` | Pure forecasting, procurement, redistribution, strategy, scenario and traced-memory benchmarks ran locally on 2026-12-09 | Read-only PostgreSQL API latency and SQL counts not measured |
+| P2.4 Reproducible performance | `backend/scripts/benchmark_analytics.py`; `docs/PERFORMANCE_BASELINE.md`; `docs/TEST_PLAN.md` | Pure, traced-memory, local PostgreSQL API/SQL and frontend build benchmarks ran on 2026-12-09 | Production/load testing and manual browser performance tracing remain unverified |
 | P2.5 Procurement filtering/pagination | `backend/app/api/v1/procurement.py`; `backend/app/services/procurement.py`; `backend/tests/integration/test_api_m6.py`; frontend procurement tests | Backend and frontend test suites passed locally | PostgreSQL API latency was not benchmarked; some UI filters still need contract support |
 | P2.6 Combined pending-approval KPI | `backend/app/api/v1/dashboard.py`; `backend/tests/integration/test_api_read.py`; frontend shell/overview tests | Backend and frontend test suites passed locally | No production workload or latency measurements |
 | P2.7 Filters and FEFO detail | Forecast, expiry, inventory and procurement APIs/services; integration read/M6 tests; frontend feature tests | Backend and frontend test suites passed locally; FEFO shares the usable-lot projection logic | Procurement search/supplier/region and Forecast/Expiry category/data-quality filters, plus Inventory FEFO position, remain limited |
@@ -37,10 +38,14 @@ performed on 2026-12-09 and is reported separately below; neither hosted CI run 
 
 ## Latest local check results
 
-Executed 2026-12-09 against uncommitted code-quality remediation changes based on commit `aef5749`:
+Code-quality verification was executed against the uncommitted remediation tree based on
+`aef5749`; efficiency verification was executed on commit `9579739` and committed in `172393a`.
+The current documentation update is the only remaining uncommitted work.
 
-- Backend `.venv\Scripts\python -m pytest -q`: 498 passed in 523.35 seconds, including PostgreSQL
+- Backend code-quality `.venv\Scripts\python -m pytest -q`: 498 passed in 523.35 seconds, including PostgreSQL
   integration on the isolated `_test` database.
+- Backend efficiency final `.venv\Scripts\python -m pytest -q`: 502 passed in 472.34 seconds,
+  including PostgreSQL integration on commit `172393a`.
 - Backend Ruff lint, Ruff format check (160 files), Mypy (118 source files), and generated OpenAPI
   freshness check: passed.
 - Frontend typecheck, ESLint, Prettier, 166 tests in 20 files, and production build: passed. The
@@ -53,7 +58,7 @@ Executed 2026-12-09 against uncommitted code-quality remediation changes based o
 - Local Playwright: 28 passed in 12.1 minutes, including 17 axe scans and six responsive viewports.
   The run used synthetic data on the isolated `_test` database and preceded the final URL-bound
   refinements; the refinements were covered by the final frontend unit suite.
-- `git diff --check` passed and the final diff review is complete.
+- `git diff --check` passed and the efficiency/API benchmark diff was reviewed.
 - Manual keyboard/screen-reader review, production deployment seed/restart verification, PostgreSQL
   API latency/SQL counts, local Python dependency/secret scans, and pull-request dependency review:
   not run for the uncommitted remediation changes.

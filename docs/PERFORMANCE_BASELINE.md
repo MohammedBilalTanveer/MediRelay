@@ -96,7 +96,7 @@ These are baseline tests, not post-optimization results.
 
 ## Post-optimization verification
 
-**Current efficiency worktree:** `9579739` plus uncommitted efficiency changes
+**Efficiency source commit:** `9579739`; integrated in `172393a`
 **Measured:** 2026-12-09
 
 Implemented optimizations:

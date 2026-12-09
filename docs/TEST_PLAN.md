@@ -164,5 +164,8 @@ changes):
 Separate one-repeat traced-memory run (executed 2026-12-09 on the same host/runtime): scenario
 profile peak was 2.97 MiB for 271 pairs and 10.76 MiB for 1,000 pairs. This is Python traced
 allocation, not process RSS.
-The optional API benchmark was not run, so API latency and SQL query counts remain unmeasured;
-no page-size optimization is claimed. PostgreSQL was available for the integration test suite.
+The optional API benchmark was run on 2026-12-09 against the disposable local
+`medirelay_test` database. Dashboard latency dropped from 2.1387 s to 1.2852 s median and SQL
+statements from 25 to 15 in the directly comparable no-warm-up five-repeat run. Full final API
+and frontend measurements are in `docs/PERFORMANCE_BASELINE.md`; these remain local synthetic
+benchmarks, not production capacity claims.

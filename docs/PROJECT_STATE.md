@@ -7,21 +7,25 @@ _Updated: 2026-12-09._
 
 ## Verification provenance
 
-- Latest `main` branch head at the audit baseline: `aef57493e72e0be372e62f5b9f7fc56c5c29d806`
+- Latest `main` branch head: `172393a` (`implement optimization efficiency`).
+- Efficiency source commit: `9579739589d5ebbe5e62617ba6d96f99ecbad502`.
+- Earlier audit baseline: `aef57493e72e0be372e62f5b9f7fc56c5c29d806`
   (documentation-only).
 - Latest hosted CI: [run 48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
   completed successfully for `aef5749` on 2026-12-08. Backend, frontend, Playwright/accessibility,
   and dependency/secret-scan jobs passed; pull-request dependency review was skipped for the push.
 - The latest application-source revision covered by the preceding successful hosted run is
   `e914d0b2d624aa761e4fd4189e69caffe5699cf1`, [run 48133586439](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48133586439).
-- This remediation work is uncommitted and based on `aef5749`. Local checks below were executed on
-  2026-12-09 against that changed worktree; neither hosted run verifies these uncommitted edits.
+- Code-quality remediation was verified on the local worktree based on `aef5749` during 2026-12-09.
+  Efficiency work was verified on `9579739` and integrated in commit `172393a`. Neither hosted run
+  was rerun after these local efficiency/documentation updates.
 
 ## Latest local remediation verification
 
 | Area | Command (working directory) | Result |
 |---|---|---|
-| Backend full suite | `.venv\Scripts\python -m pytest -q` (`backend\`) | Passed: 498 tests, including isolated PostgreSQL integration; 523.35 seconds |
+| Backend code-quality suite | `.venv\Scripts\python -m pytest -q` (`backend\`) | Passed: 498 tests, including isolated PostgreSQL integration; 523.35 seconds |
+| Backend efficiency final suite | `.venv\Scripts\python -m pytest -q` (`backend\`) | Passed: 502 tests, including isolated PostgreSQL integration; 472.34 seconds |
 | Backend lint | `.venv\Scripts\python -m ruff check .` (`backend\`) | Passed |
 | Backend format | `.venv\Scripts\python -m ruff format --check .` (`backend\`) | Passed: 160 files already formatted |
 | Backend type check | `.venv\Scripts\python -m mypy app` (`backend\`) | Passed: no issues in 118 source files |
@@ -110,7 +114,7 @@ for 17 pages; automated layout coverage included 1920×1080, 1600×900, 1366×76
 
 ## Efficiency verification (2026-12-09)
 
-- Source: clean `9579739` plus uncommitted efficiency changes; baseline/final details are in
+- Source: efficiency commit `172393a`, based on baseline commit `9579739`; details are in
   `docs/PERFORMANCE_BASELINE.md`.
 - Dashboard: request-scoped pair inputs are loaded once; the API benchmark changed from 25 SQL
   statements/2.1387 s to 15 statements/1.2852 s median in the directly comparable run.

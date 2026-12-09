@@ -7,8 +7,8 @@ the final submission-upgrade requirements. Follow it together with `docs/DOMAIN_
 `docs/API_CONTRACT.md` and `docs/DECISIONS.md`. Current verification evidence is maintained in
 `docs/PROJECT_STATE.md` and `docs/TEST_MATRIX.md`.
 
-- **Latest repository commit:** `aef57493e72e0be372e62f5b9f7fc56c5c29d806` (documentation-only;
-  latest application-source commit: `e914d0b2d624aa761e4fd4189e69caffe5699cf1`).
+- **Latest repository commit:** `172393a` (`implement optimization efficiency`);
+  application source before efficiency work: `9579739`.
 - **Latest hosted CI:** [run 48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
   on the latest repository commit; completed successfully on 2026-12-08.
 
@@ -27,8 +27,8 @@ was accessed or reset.
 
 ## Code-quality remediation status (2026-12-09)
 
-This remediation is being performed on the uncommitted worktree based on `aef5749`. The hosted
-workflow on that commit verifies only the committed base, not these local edits.
+Code-quality remediation was verified on the local worktree based on `aef5749`. The hosted
+workflow on that commit verifies only the committed base, not later local or efficiency edits.
 
 | Phase | Status | Evidence / remaining work |
 |---|---|---|
@@ -90,8 +90,8 @@ PostgreSQL API timings/query counts, frontend chunk sizes, traced Python allocat
 | P2.1 Traceable test matrix | Updated | `docs/TEST_MATRIX.md`, `docs/TEST_PLAN.md`, `docs/PROJECT_STATE.md` | Maintain dates, commit context and explicit statuses with future runs |
 | P2.2 WCAG 2.2 AA | 17 hosted axe scans and six responsive viewports passed | Frontend E2E/accessibility/UI | Manual keyboard-only and screen-reader review remains |
 | P2.3 Workflow E2E | All 28 hosted Playwright tests passed | `frontend/e2e/golden-flow.spec.ts` | Manual production workflow review remains |
-| P2.4 Reproducible performance benchmarks | Pure and traced-memory workloads measured locally | `backend/scripts/benchmark_analytics.py`, `docs/TEST_PLAN.md` | Read-only PostgreSQL API/SQL measurements not run; synthetic benchmark results are not service-level targets |
-| P2.5 Procurement pagination | Implemented and covered by backend tests | Procurement API/service/repository and tests | PostgreSQL API latency not measured; no page-size optimization is claimed |
+| P2.4 Reproducible performance benchmarks | Pure, traced-memory, local PostgreSQL API/SQL and frontend build benchmarks measured locally | `backend/scripts/benchmark_analytics.py`, `docs/PERFORMANCE_BASELINE.md`, `docs/TEST_PLAN.md` | Production/load testing not run; synthetic benchmark results are not service-level targets |
+| P2.5 Procurement pagination | Implemented and covered by backend tests | Procurement API/service/repository and tests | Local procurement API benchmark measured 0.6838 s median / 8 SQL statements; no production claim |
 | P2.6 Backend combined approval KPI | Implemented and covered by backend/frontend suites | Dashboard schema/service and frontend shell/KPI | Production latency/workload verification not run |
 | P2.7 High-value filters/FEFO detail | Partially implemented; tests pass for current behavior | Procurement, forecast, expiry and inventory API/UI | Some UI filters and Inventory FEFO position still require contract support; see `docs/PROJECT_STATE.md` |
 | P2.8 Dependency/secret hygiene | Hosted scans passed on latest commit | CI, manifests/lockfiles, repository verification | Pull-request-only dependency review remains unverified |
@@ -181,6 +181,13 @@ implementation and relevant checks pass.
   formatted and then passed `npm run format:check`. `git diff --check` passed. The build still
   warns that the main and Digital Twin chunks exceed 500 kB. `npm audit --audit-level=moderate`
   reported zero vulnerabilities. No commit or push was made.
+- 2026-12-09: Commit `172393a` integrated efficiency optimizations and benchmark evidence:
+  dashboard shared pair inputs, forecast/demand reuse, scenario pair/event indexes, and local
+  `_donor_safety()` quantity-projection reuse. The complete backend suite passed 502 tests.
+  The 1,000-pair scenario median improved from 8.4017 s to 6.3533 s and the 5,000-pair median
+  improved from 76.4459 s to 64.2523 s. Dashboard SQL statements changed from 25 to 15 in the
+  local API benchmark. FEFO sorting and frontend bundle changes were not retained where the
+  measured benchmark did not justify complexity or demonstrated no improvement.
 
 ---
 
