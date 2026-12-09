@@ -7,8 +7,9 @@ the final submission-upgrade requirements. Follow it together with `docs/DOMAIN_
 `docs/API_CONTRACT.md` and `docs/DECISIONS.md`. Current verification evidence is maintained in
 `docs/PROJECT_STATE.md` and `docs/TEST_MATRIX.md`.
 
-- **Latest repository commit:** `172393a` (`implement optimization efficiency`);
-  application source before efficiency work: `9579739`.
+- **Latest repository commit at modularization start:** `326d24c` (`update Docs`);
+  latest application source: `172393a` (`implement optimization efficiency`);
+  code-quality source: `9579739`.
 - **Latest hosted CI:** [run 48141471247](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48141471247)
   on the latest repository commit; completed successfully on 2026-12-08.
 
@@ -64,6 +65,22 @@ PostgreSQL API timings/query counts, frontend chunk sizes, traced Python allocat
 | 9. Runtime instrumentation | Deferred | Not needed for the measured local bottleneck set and would add logging overhead |
 | 10. CI regression checks | Deferred | Stable baselines exist, but no brittle host-dependent thresholds added |
 | 11. Documentation/final verification | Complete | Performance baseline, project state, test and implementation status reconciled |
+
+## Modularization status (2026-12-09)
+
+Responsibility-based modularization is implemented for the five primary backend targets:
+
+| Area | Status | Evidence |
+|---|---|---|
+| Seed builder | Complete | Thin `builder.py` orchestrator; reference, pairs, inventory, consumption and history modules; seed digest unchanged |
+| Scenario engine | Complete | Compatibility facade plus event, snapshot, transformation, serialization and evaluation modules |
+| Redistribution engine | Complete | Compatibility facade plus recipient, allocation, donor-safety, candidate and public-options modules |
+| Procurement workflow | Complete | Package facade with create, decisions, fulfilment, common and query/presentation modules |
+| Simulation service | Complete | Package facade with snapshot, conversion, run, query, comparison and proposal modules |
+| Frontend route components | Partial | Copilot route and conversation UI extracted; Procurement, Redistribution and Scenario routes audited and not split solely for file size |
+| API type contract | Existing safeguards retained | OpenAPI export/check and Ajv runtime validation remain active; generator adoption deferred due pinned TypeScript compatibility |
+| Test organization | Verified | Existing behavioral suites retained and all focused/full suites pass |
+| Documentation | Complete | Architecture, project state, test matrix and decision log reconciled |
 
 ### Historical baseline evidence (start of the upgrade)
 

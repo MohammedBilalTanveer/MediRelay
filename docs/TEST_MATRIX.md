@@ -15,14 +15,15 @@ run was triggered by a push. The latest application-source revision covered by t
 successful hosted run is `e914d0b2d624aa761e4fd4189e69caffe5699cf1`, run
 [48133586439](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48133586439).
 
-Code-quality remediation changes are uncommitted on top of `aef5749`. Their local verification was
-performed on 2026-12-09 and is reported separately below; neither hosted CI run covers those edits.
+Code-quality commit `9579739` and efficiency commit `172393a` are already committed. This
+modularization work starts from `326d24c` and is reported separately below; neither hosted CI run
+covers the modularization edits.
 
 | Requirement | Implementation / test evidence | Latest evidence | Remaining gap |
 |---|---|---|---|
 | P1.1 Public mutation safety | `backend/app/api/rate_limit.py`; `backend/tests/unit/test_api_foundation.py`; API/workflow integration tests | Full backend suite passed locally on the uncommitted `aef5749` worktree; hosted CI `48141471247` passed on `aef5749` | No separate production abuse exercise |
 | P1.2 Continuous integration | `.github/workflows/ci.yml` | Latest hosted run `48141471247` passed backend, frontend, Playwright/accessibility and dependency/secret jobs | Pull request dependency review was skipped because the run was a push |
-| P1.3 Forecast and stock calculations | Demand, forecast, projection and expiry unit tests; API integration and frontend analytics tests | Local backend 498 passed and frontend 166 passed on the uncommitted `aef5749` worktree | No production workload or latency claim |
+| P1.3 Forecast and stock calculations | Demand, forecast, projection and expiry unit tests; API integration and frontend analytics tests | Modularization final backend 502 passed and frontend 166 passed locally | No production workload or latency claim |
 | P1.4 Simulated transfer correctness | `backend/tests/integration/test_api_m6.py`, `test_api_m7.py`, `test_workflow_concurrency.py`; `frontend/e2e/golden-flow.spec.ts` | Local PostgreSQL backend suite and all 28 local E2E tests passed on the uncommitted worktree | No manual production workflow run |
 | P1.5 Crisis Lab isolation | `backend/tests/unit/test_scenario.py`; `backend/tests/integration/test_api_simulations.py`; golden-flow E2E | Local backend suite and Crisis Lab E2E passed on the uncommitted worktree | No hosted production database verification |
 | P1.6 Synthetic seed/bootstrap | `backend/tests/unit/test_seed_builder.py`, `test_seed_cli.py`; `backend/tests/integration/test_seed_scenarios.py` | Local PostgreSQL suite passed against `_test`; hosted CI migrations and synthetic seeding passed on `aef5749` | Fresh production deployment and existing-data restart persistence not manually verified |
@@ -35,6 +36,7 @@ performed on 2026-12-09 and is reported separately below; neither hosted CI run 
 | P2.7 Filters and FEFO detail | Forecast, expiry, inventory and procurement APIs/services; integration read/M6 tests; frontend feature tests | Backend and frontend test suites passed locally; FEFO shares the usable-lot projection logic | Procurement search/supplier/region and Forecast/Expiry category/data-quality filters, plus Inventory FEFO position, remain limited |
 | P2.8 Dependency and secret hygiene | `.github/workflows/ci.yml`; dependency lockfiles; environment-file checks | Hosted scan on `aef5749`: Python and npm audits, tracked environment-file check, and Gitleaks passed | Local scans have not been rerun on uncommitted edits; pull-request dependency review not exercised on the push event |
 | README architecture and forecasting disclosure | `README.md`; `docs/ARCHITECTURE.md`; `docs/ASSUMPTIONS_AND_LIMITATIONS.md` | Architecture diagram and deterministic-forecast disclosure updated/reviewed 2026-12-09 | Revalidate after structural or deployment changes |
+| Modularization refactor | Seed, scenario, redistribution, procurement workflow and simulation packages | Starting commit `326d24c`; 502 backend tests, 166 frontend tests and 28 Playwright tests passed locally after extraction; seed digest unchanged | Remaining large frontend routes and test-module splits are assessed but not split solely for size |
 
 ## Latest local check results
 
@@ -63,5 +65,5 @@ The current documentation update is the only remaining uncommitted work.
   API latency/SQL counts, local Python dependency/secret scans, and pull-request dependency review:
   not run for the uncommitted remediation changes.
 
-The hosted run on `aef5749` verifies only the committed base, not these local edits. See
+The hosted run on `aef5749` verifies only that committed base, not efficiency or modularization edits. See
 `docs/PROJECT_STATE.md` for the older local baseline and hosted-run details.

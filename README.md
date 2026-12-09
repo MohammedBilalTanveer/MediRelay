@@ -74,8 +74,9 @@ behind a compatibility facade. Assistant tools are grouped under `services/assis
 an explicit read-only registry and shared evidence formatting. Redistribution remains a pure
 algorithm using the shared FEFO projection engine; its domain input/result types are in
 `algorithms/redistribution_types.py`. Transfer and procurement share proposal-code generation,
-but retain separate lock identifiers and transaction boundaries. Procurement was kept as a
-compact service adapter because splitting it further did not improve responsibility separation.
+but retain separate lock identifiers and transaction boundaries. Seed, scenario, redistribution
+and workflow responsibilities now use focused compatibility packages/modules; procurement and
+simulation public imports remain stable through package facades.
 
 In development, Vite forwards `/api` and `/health` to FastAPI. In deployment, Vercel forwards
 `/api` to the Render API. Render applies migrations and runs the seed CLI with `--if-empty` on

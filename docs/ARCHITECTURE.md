@@ -26,14 +26,16 @@ backend/
 │   ├── repositories/         # query functions; no business rules
 │   ├── algorithms/           # pure domain calculations, no DB/IO/clock
 │   │   ├── demand.py, projection.py, forecasting.py, expiry.py
-│   │   ├── redistribution.py + redistribution_types.py
+│   │   ├── redistribution.py facade + redistribution_* domain-stage modules
 │   │   ├── strategy.py, procurement.py
-│   │   └── anomaly.py, backtest.py, equity.py, scenario.py, types.py, enums.py
+│   │   └── scenario.py facade + scenario_* event/snapshot/serialization/evaluation modules
 │   ├── services/             # read orchestration, simulated workflows, audit and locking
 │   │   ├── dashboard.py      # dashboard aggregation coordinator
 │   │   ├── proposal_codes.py # shared number-generation primitive; distinct workflow locks
 │   │   ├── redistribution_mappers.py # shared algorithm input adapters
 │   │   ├── transfers/        # compatibility facade + validation/proposal/transition/presentation
+│   │   ├── procurement_workflow/ # create, decisions, fulfilment and read/presentation modules
+│   │   ├── simulations/      # snapshot, conversion, run, query, comparison and proposal modules
 │   │   └── assistant/        # read-only registry, tool modules, types and evidence support
 │   └── api/                  # health, dependencies, pagination, middleware and v1 routers
 ├── app/seed/                 # deterministic catalogue/scenarios, pure builder, transactional loader
@@ -58,6 +60,10 @@ api/v1 ──▶ services ──▶ algorithms (pure)
 - Transfer operations are grouped under `services/transfers/`, with `services/transfers.py`'s former public entry points preserved by the package facade. Proposal locking, ordered donor-batch locking and live revalidation remain in the workflow modules.
 - The assistant tool registry retains the explicit read-only allowlist; tool implementations live under `services/assistant/tools/` and use shared types/evidence support. The assistant never imports repositories or sessions.
 - `algorithms/redistribution.py` remains the pure orchestration and calculation module, sharing domain-specific input/result types from `algorithms/redistribution_types.py` and the existing FEFO projection engine.
+- `algorithms/redistribution.py` and `algorithms/scenario.py` are compatibility facades; domain stages live in focused sibling modules and keep pure algorithm dependencies database-free.
+- `services/procurement_workflow/` separates proposal creation, state decisions, fulfilment and read/presentation while preserving public exports in `__init__.py`.
+- `services/simulations/` separates live snapshot loading, event conversion, run persistence, reads/comparison and scenario-to-live proposal creation.
+- `app/seed/builder.py` orchestrates the pure seed plan; reference, pair, inventory, consumption and history phases live in focused `app/seed/*` modules.
 - `services/proposal_codes.py` contains only the shared proposal-code primitive; transfer and procurement keep separate advisory-lock identifiers and transaction boundaries.
 
 ### Cross-cutting

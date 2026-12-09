@@ -169,3 +169,14 @@ The optional API benchmark was run on 2026-12-09 against the disposable local
 statements from 25 to 15 in the directly comparable no-warm-up five-repeat run. Full final API
 and frontend measurements are in `docs/PERFORMANCE_BASELINE.md`; these remain local synthetic
 benchmarks, not production capacity claims.
+
+## 8. Modularization verification
+
+After the seed, scenario, redistribution, procurement workflow and simulation refactors:
+
+- Seed unit/integration suites passed and the canonical seed digest remained
+  `5c186dd854c46fe2e6fe71e49dfc7a7922f3f558a2e0255ec74e620bbef4fe3f`.
+- The complete backend suite passed 502 tests against the isolated `_test` database.
+- Backend Ruff, Ruff format, Mypy and OpenAPI freshness passed.
+- Frontend typecheck, ESLint, Prettier, 166 Vitest tests and production build passed.
+- Playwright passed 28 tests, including 17 axe scans and six responsive viewport checks.

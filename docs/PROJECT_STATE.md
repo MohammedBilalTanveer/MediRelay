@@ -7,7 +7,8 @@ _Updated: 2026-12-09._
 
 ## Verification provenance
 
-- Latest `main` branch head: `172393a` (`implement optimization efficiency`).
+- Modularization starting `main` head: `326d24cb27bd92b981e202b1430c409f90b45875` (`update Docs`);
+  efficiency commit `172393a` and code-quality commit `9579739` are already committed ancestors.
 - Efficiency source commit: `9579739589d5ebbe5e62617ba6d96f99ecbad502`.
 - Earlier audit baseline: `aef57493e72e0be372e62f5b9f7fc56c5c29d806`
   (documentation-only).
@@ -78,6 +79,25 @@ for 17 pages; automated layout coverage included 1920×1080, 1600×900, 1366×76
 | Dashboard | API route delegates aggregation to `services/dashboard.py` |
 | Shared proposal numbering | Transfer and procurement use `services/proposal_codes.py` while retaining distinct advisory-lock IDs |
 | Procurement orchestration | Reviewed and retained as a compact load/filter → calculation → response-mapping flow; no split was justified |
+
+## Modularization verification (2026-12-09)
+
+- Starting commit: `326d24cb27bd92b981e202b1430c409f90b45875`.
+- Seed builder: decomposed into `plan`, `reference`, `pairs`, `inventory`, `consumption` and `history`
+  modules behind `build_seed_plan`; canonical seed digest remains
+  `5c186dd854c46fe2e6fe71e49dfc7a7922f3f558a2e0255ec74e620bbef4fe3f`.
+- Scenario: compatibility facade retained in `algorithms/scenario.py`; event, snapshot,
+  transformation, serialization and evaluation responsibilities separated.
+- Redistribution: compatibility facade retained in `algorithms/redistribution.py`; recipient,
+  allocation, donor-safety, candidate and public-options modules added.
+- Procurement workflow: moved to a package facade with create, decision, fulfilment, common and
+  query/presentation modules.
+- Scenario service: moved to a package facade with snapshot, conversion, run, query, comparison
+  and proposal modules.
+- Copilot frontend: route orchestration now composes an extracted conversation component module
+  for answer/evidence, turn and context rendering.
+- OpenAPI generator: deferred after the latest `openapi-typescript` package rejected TypeScript 6
+  peer constraints. Existing OpenAPI export freshness and Ajv runtime validation remain active.
 
 ## Feature and data boundaries
 
