@@ -135,7 +135,9 @@ All routes below require an authenticated session and CSRF validation for unsafe
 router additionally requires `user.read` for the group; each operation has the narrower permission
 shown. System administrators can manage all accounts. Organization administrators can manage only
 accounts already in their organization scope; pending unassigned signup requests are visible only
-to system administrators.
+to system administrators. Organization administrators also cannot see or manage accounts that hold
+an administrative role (`system_admin` or `organization_admin`); those targets return 404 as if out
+of scope `[D-075]`.
 
 | Method and path | Request / response | Required permission |
 |---|---|---|

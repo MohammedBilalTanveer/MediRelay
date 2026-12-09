@@ -41,9 +41,25 @@ ALL_PERMISSIONS: tuple[str, ...] = (
 )
 
 
+SYSTEM_ADMIN_ROLE = "system_admin"
+ORGANIZATION_ADMIN_ROLE = "organization_admin"
+# Roles that administer accounts. Only system administrators may manage holders of these roles.
+ADMINISTRATIVE_ROLES = frozenset({SYSTEM_ADMIN_ROLE, ORGANIZATION_ADMIN_ROLE})
+# Roles an organization administrator may grant within its own organization.
+OPERATIONAL_ROLES = frozenset(
+    {
+        "approver",
+        "facility_manager",
+        "inventory_officer",
+        "logistics_officer",
+        "procurement_officer",
+        "viewer",
+    }
+)
+
 ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
-    "system_admin": ALL_PERMISSIONS,
-    "organization_admin": (
+    SYSTEM_ADMIN_ROLE: ALL_PERMISSIONS,
+    ORGANIZATION_ADMIN_ROLE: (
         "dashboard.read_network",
         "facility.read",
         "audit.read",

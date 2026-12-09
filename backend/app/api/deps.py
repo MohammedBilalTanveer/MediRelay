@@ -23,6 +23,7 @@ from app.core.errors import (
     FacilityScopeError,
     PermissionDeniedError,
 )
+from app.core.permissions import SYSTEM_ADMIN_ROLE
 from app.core.policy import get_policy
 from app.core.sessions import secure_hash
 from app.db.session import get_db
@@ -154,7 +155,7 @@ def accessible_facility_ids(
     context: AuthenticatedContext | None,
 ) -> frozenset[uuid.UUID] | None:
     """Return scoped facilities, or None for a system-wide administrator."""
-    if context is not None and "system_admin" in context.roles:
+    if context is not None and SYSTEM_ADMIN_ROLE in context.roles:
         return None
     if context is None:
         return frozenset()

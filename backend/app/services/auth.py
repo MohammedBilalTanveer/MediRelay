@@ -17,7 +17,7 @@ from app.core.passwords import (
     validate_password,
     verify_password,
 )
-from app.core.permissions import ROLE_PERMISSIONS
+from app.core.permissions import ROLE_PERMISSIONS, SYSTEM_ADMIN_ROLE
 from app.models.identity import (
     Organization,
     Role,
@@ -116,7 +116,7 @@ def effective_access(
     permissions = set(ROLE_PERMISSIONS.get(role.code, ()))
     organization_ids: set[uuid.UUID] = set()
     facility_ids: set[uuid.UUID] = set()
-    if role.code == "system_admin":
+    if role.code == SYSTEM_ADMIN_ROLE:
         return (
             [],
             [],

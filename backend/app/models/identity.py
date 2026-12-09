@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from enum import StrEnum
 
 from sqlalchemy import (
     Boolean,
@@ -19,6 +20,22 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.models._common import Timestamps, UuidPrimaryKey
+
+
+class AccountStatus(StrEnum):
+    """`users.status` values (mirrors the `user_status_valid` check constraint)."""
+
+    PENDING_APPROVAL = "pending_approval"
+    ACTIVE = "active"
+    SUSPENDED = "suspended"
+    DEACTIVATED = "deactivated"
+
+
+class MembershipStatus(StrEnum):
+    """`user_facility_memberships.status` values (`membership_status_valid`)."""
+
+    ACTIVE = "active"
+    REVOKED = "revoked"
 
 
 class Organization(UuidPrimaryKey, Timestamps, Base):

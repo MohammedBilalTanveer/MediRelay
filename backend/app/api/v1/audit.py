@@ -14,6 +14,7 @@ from app.algorithms.enums import ActorType
 from app.api.deps import ApiAccess, DbSession, require_permission
 from app.api.pagination import PageDep, count_rows
 from app.core.errors import PermissionDeniedError
+from app.core.permissions import SYSTEM_ADMIN_ROLE
 from app.models import AuditLog
 from app.schemas.dashboard import AuditLogEntry
 from app.schemas.refs import Page
@@ -48,7 +49,7 @@ def list_audit_logs(
     stmt = select(AuditLog)
     if access is None:
         raise PermissionDeniedError("An authenticated account is required.")
-    if "system_admin" not in access.roles:
+    if SYSTEM_ADMIN_ROLE not in access.roles:
         scope_filters: list[ColumnElement[bool]] = []
         scope_filters.extend(
             AuditLog.scope_organization_ids.contains([str(value)])

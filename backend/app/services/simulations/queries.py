@@ -13,6 +13,7 @@ from app.algorithms.enums import CreatedSource, ScenarioEventType
 from app.api.pagination import count_rows
 from app.core.actors import ActorContext
 from app.core.errors import NotFoundError
+from app.core.permissions import SYSTEM_ADMIN_ROLE
 from app.models import ScenarioRun
 from app.schemas import simulations as sch
 from app.schemas.refs import Page
@@ -57,7 +58,7 @@ def get_run(
     row = session.get(ScenarioRun, scenario_id)
     if row is None:
         raise NotFoundError("Scenario run not found.")
-    if actor.role_code != "system_admin":
+    if actor.role_code != SYSTEM_ADMIN_ROLE:
         saved_scope = row.input_parameters.get("scope_facility_ids")
         allowed_scope = {str(value) for value in facility_ids or ()}
         if (
@@ -77,7 +78,7 @@ def list_runs(
     actor: ActorContext,
 ) -> Page[sch.ScenarioRunSummary]:
     statement = select(ScenarioRun)
-    if actor.role_code != "system_admin":
+    if actor.role_code != SYSTEM_ADMIN_ROLE:
         statement = statement.where(ScenarioRun.created_by_user_id == actor.user_id)
     statement = statement.order_by(
         ScenarioRun.created_at.desc(),
