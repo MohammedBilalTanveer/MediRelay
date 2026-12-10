@@ -1,5 +1,5 @@
 import type { ErrorResponse } from '../../types/api';
-import { validateApiResponse } from './response-validation';
+import type * as ResponseValidator from './response-validation';
 
 let csrfToken: string | null = null;
 
@@ -68,12 +68,37 @@ function buildHeaders(method: string, hasJson: boolean, headers: HeadersInit | u
   return result;
 }
 
+let validatorModule: Promise<typeof ResponseValidator> | undefined;
+
+/**
+ * The response contract is loaded on first use, not in the startup bundle (D-081). A failed
+ * download is forgotten so that the next request retries it.
+ */
+function loadValidator(): Promise<typeof ResponseValidator> {
+  validatorModule ??= import('./response-validation').catch((error: unknown) => {
+    validatorModule = undefined;
+    throw error;
+  });
+  return validatorModule;
+}
+
 /** A successful body must be present and match the documented OpenAPI response. */
-function checkedSuccessBody<T>(path: string, method: string, status: number, body: unknown): T {
+async function checkedSuccessBody<T>(
+  path: string,
+  method: string,
+  status: number,
+  body: unknown,
+): Promise<T> {
   if (body === null) {
     throw new ApiError(status, 'INVALID_RESPONSE', 'The API returned an empty response.');
   }
-  const validation = validateApiResponse(path, method, status, body);
+  let validator: typeof ResponseValidator;
+  try {
+    validator = await loadValidator();
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', 'Unable to load the API response contract.');
+  }
+  const validation = validator.validateApiResponse(path, method, status, body);
   if (!validation.valid) {
     throw new ApiError(
       status,
@@ -99,6 +124,8 @@ function failure(status: number, body: unknown): ApiError {
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { acceptStatuses = [], json, headers, ...init } = options;
   const method = init.method ?? 'GET';
+  // Start fetching the contract alongside the request; errors surface when it is awaited.
+  loadValidator().catch(() => undefined);
 
   let response: Response;
   try {

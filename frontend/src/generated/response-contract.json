@@ -1,0 +1,6285 @@
+{
+  "paths": {
+    "/api/v1/admin/users": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/Page_AdminUserOut_"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/admin/users/access-options": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/AdminAccessOptions"
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/AdminUserOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}/activate": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/AdminUserOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}/deactivate": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/AdminUserOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}/memberships": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/AdminUserOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}/memberships/{facility_id}": {
+      "delete": {
+        "200": {
+          "$ref": "#/components/schemas/AdminUserOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}/password-reset": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/AdminPasswordResetOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}/reject": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/AdminUserOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}/role": {
+      "put": {
+        "200": {
+          "$ref": "#/components/schemas/AdminUserOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}/role/revoke": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/AdminUserOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}/suspend": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/AdminUserOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/anomalies": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/AnomalyPage"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/assistant/chat": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/AssistantChatResponse"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/assistant/status": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/AssistantStatus"
+        }
+      }
+    },
+    "/api/v1/audit-logs": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/Page_AuditLogEntry_"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/auth/change-password": {
+      "post": {
+        "200": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "type": "object"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/auth/csrf": {
+      "get": {
+        "200": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/AuthMeResponse"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "200": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "type": "object"
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/AuthMeResponse"
+        }
+      }
+    },
+    "/api/v1/auth/sessions": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/AuthSessionListResponse"
+        }
+      }
+    },
+    "/api/v1/auth/sessions/{session_id}": {
+      "delete": {
+        "200": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "type": "object"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/auth/signup": {
+      "post": {
+        "202": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/consumption/trend": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/ConsumptionTrend"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/dashboard/summary": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/DashboardSummary"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/demo/reset": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/ResetResponse"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/expiry/risks": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/ExpiryRiskPage"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/facilities": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/Page_FacilitySummary_"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/facilities/{facility_id}": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/FacilityDetail"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/facilities/{facility_id}/inventory-summary": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/FacilityInventorySummary"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/forecasts/backtest": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/BacktestReport"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/forecasts/stockout": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/StockoutRiskPage"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/forecasts/stockout/{facility_id}/{medicine_id}": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/StockoutForecastDetail"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/inventory": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/Page_BatchRow_"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/inventory/batches/{batch_id}": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/BatchDetail"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/inventory/batches/{batch_id}/status": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/BatchRow"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/medicines": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/Page_Medicine_"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/medicines/{medicine_id}": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/Medicine"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/meta": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/MetaResponse"
+        }
+      }
+    },
+    "/api/v1/network/equity": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/EquityReport"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/network/overview": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/NetworkOverview"
+        }
+      }
+    },
+    "/api/v1/procurement/proposals": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/Page_ProcurementProposalOut_"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      },
+      "post": {
+        "201": {
+          "$ref": "#/components/schemas/ProcurementProposalOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/procurement/proposals/{proposal_id}": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/ProcurementProposalOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/procurement/recommendations": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/ProcurementRecommendationPage"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/procurement/{proposal_id}/approve": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/ProcurementProposalOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/procurement/{proposal_id}/cancel": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/ProcurementProposalOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/procurement/{proposal_id}/order-simulated": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/ProcurementProposalOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/procurement/{proposal_id}/receive-simulated": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/ProcurementProposalOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/procurement/{proposal_id}/reject": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/ProcurementProposalOut"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/redistribution/optimise": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/StrategyComparison"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/redistribution/options": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/RedistributionOptions"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/redistribution/recipient-options": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/RecipientOptions"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/simulations": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/Page_ScenarioRunSummary_"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/simulations/run": {
+      "post": {
+        "201": {
+          "$ref": "#/components/schemas/ScenarioRun"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/simulations/{scenario_id}": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/ScenarioRun"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/simulations/{scenario_id}/comparison": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/ScenarioComparison"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/simulations/{scenario_id}/proposals": {
+      "post": {
+        "201": {
+          "$ref": "#/components/schemas/TransferDetail"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/transfers": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/Page_TransferSummary_"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      },
+      "post": {
+        "201": {
+          "$ref": "#/components/schemas/TransferDetail"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/transfers/{proposal_id}": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/TransferDetail"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/transfers/{proposal_id}/approve": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/TransferDetail"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/transfers/{proposal_id}/cancel": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/TransferDetail"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/transfers/{proposal_id}/dispatch-simulated": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/TransferDetail"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/transfers/{proposal_id}/receive-simulated": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/TransferDetail"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/api/v1/transfers/{proposal_id}/reject": {
+      "post": {
+        "200": {
+          "$ref": "#/components/schemas/TransferDetail"
+        },
+        "422": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "200": {
+          "$ref": "#/components/schemas/HealthResponse"
+        },
+        "503": {
+          "$ref": "#/components/schemas/HealthResponse"
+        }
+      }
+    }
+  },
+  "schemas": {
+    "ActorType": {
+      "enum": [
+        "demo_operator",
+        "system",
+        "seed"
+      ],
+      "type": "string"
+    },
+    "AdcMethod": {
+      "enum": [
+        "weighted_30_7",
+        "adc_30_only",
+        "adc_7_only",
+        "undefined"
+      ],
+      "type": "string"
+    },
+    "AdminAccessOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "facilities": {
+          "items": {
+            "$ref": "#/components/schemas/AdminFacilityOption"
+          },
+          "type": "array"
+        },
+        "organizations": {
+          "items": {
+            "$ref": "#/components/schemas/AdminOrganizationOption"
+          },
+          "type": "array"
+        },
+        "role_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "role_codes",
+        "organizations",
+        "facilities"
+      ],
+      "type": "object"
+    },
+    "AdminFacilityOption": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "organization_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "organization_id",
+        "code",
+        "name"
+      ],
+      "type": "object"
+    },
+    "AdminMembershipBody": {
+      "additionalProperties": false,
+      "properties": {
+        "facility_id": {
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason",
+        "facility_id"
+      ],
+      "type": "object"
+    },
+    "AdminOrganizationOption": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name"
+      ],
+      "type": "object"
+    },
+    "AdminPasswordResetOut": {
+      "additionalProperties": false,
+      "properties": {
+        "must_change_password": {
+          "type": "boolean"
+        },
+        "temporary_password": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "temporary_password",
+        "must_change_password"
+      ],
+      "type": "object"
+    },
+    "AdminReason": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "type": "object"
+    },
+    "AdminRoleAssignment": {
+      "additionalProperties": false,
+      "properties": {
+        "facility_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facility_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "organization_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+        },
+        "role_code": {
+          "maxLength": 32,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason",
+        "role_code"
+      ],
+      "type": "object"
+    },
+    "AdminUserOut": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "type": "string"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "facility_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "last_login_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "must_change_password": {
+          "type": "boolean"
+        },
+        "organization_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "role_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "role_facility_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "role_organization_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "display_name",
+        "status",
+        "must_change_password",
+        "last_login_at",
+        "created_at",
+        "role_code",
+        "role_organization_id",
+        "role_facility_id",
+        "organization_ids",
+        "facility_ids"
+      ],
+      "type": "object"
+    },
+    "AnalyticsMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm_version": {
+          "type": "string"
+        },
+        "as_of": {
+          "type": "string"
+        },
+        "assumptions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "policy": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "type": "object"
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/components/schemas/WarningItem"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "as_of",
+        "algorithm_version",
+        "policy"
+      ],
+      "type": "object"
+    },
+    "AnomalyPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/AnomalyRow"
+          },
+          "type": "array"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "page",
+        "page_size",
+        "meta"
+      ],
+      "type": "object"
+    },
+    "AnomalyRow": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_median": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string"
+        },
+        "deviation_abs": {
+          "type": "number"
+        },
+        "deviation_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "mad": {
+          "type": "number"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "observed_quantity": {
+          "type": "integer"
+        },
+        "projected_stockout_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "projected_stockout_date_without_anomalies": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "robust_z": {
+          "type": "number"
+        },
+        "window_days": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "facility",
+        "medicine",
+        "date",
+        "observed_quantity",
+        "baseline_median",
+        "mad",
+        "robust_z",
+        "deviation_abs",
+        "deviation_pct",
+        "window_days",
+        "projected_stockout_date",
+        "projected_stockout_date_without_anomalies",
+        "reason_codes"
+      ],
+      "type": "object"
+    },
+    "AssistantChatRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/AssistantContext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "type": "object"
+    },
+    "AssistantChatResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/components/schemas/AssistantEvidence"
+          },
+          "type": "array"
+        },
+        "intent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "links": {
+          "items": {
+            "$ref": "#/components/schemas/AssistantLink"
+          },
+          "type": "array"
+        },
+        "mode": {
+          "enum": [
+            "llm",
+            "fallback"
+          ],
+          "type": "string"
+        },
+        "provider_status": {
+          "enum": [
+            "available",
+            "not_configured",
+            "error"
+          ],
+          "type": "string"
+        },
+        "suggested_prompts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tool_calls": {
+          "items": {
+            "$ref": "#/components/schemas/AssistantToolCall"
+          },
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/components/schemas/WarningItem"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "mode",
+        "provider_status",
+        "answer",
+        "intent",
+        "tool_calls",
+        "evidence",
+        "links",
+        "suggested_prompts",
+        "warnings"
+      ],
+      "type": "object"
+    },
+    "AssistantContext": {
+      "additionalProperties": false,
+      "properties": {
+        "facility_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "medicine_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "AssistantEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "type": "string"
+        },
+        "entity_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity_type": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "value",
+        "entity_type",
+        "entity_id",
+        "as_of"
+      ],
+      "type": "object"
+    },
+    "AssistantLink": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "path"
+      ],
+      "type": "object"
+    },
+    "AssistantStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "provider_status": {
+          "enum": [
+            "available",
+            "not_configured",
+            "error"
+          ],
+          "type": "string"
+        },
+        "suggested_prompts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "provider_status",
+        "suggested_prompts"
+      ],
+      "type": "object"
+    },
+    "AssistantToolCall": {
+      "additionalProperties": false,
+      "properties": {
+        "input": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "output_summary": {
+          "type": "string"
+        },
+        "tool": {
+          "enum": [
+            "get_network_summary",
+            "get_stockout_risks",
+            "get_facility_inventory",
+            "get_expiry_risks",
+            "find_redistribution_options",
+            "compare_supply_strategies",
+            "get_procurement_plan",
+            "run_scenario_simulation",
+            "explain_recommendation"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "input",
+        "output_summary"
+      ],
+      "type": "object"
+    },
+    "AuditLogEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "actor_label": {
+          "type": "string"
+        },
+        "actor_role_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actor_type": {
+          "$ref": "#/components/schemas/ActorType"
+        },
+        "actor_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after_state": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "before_state": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "entity_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity_type": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scope_facility_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "scope_organization_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "actor_type",
+        "actor_label",
+        "actor_user_id",
+        "actor_role_code",
+        "scope_organization_ids",
+        "scope_facility_ids",
+        "action",
+        "entity_type",
+        "entity_id",
+        "before_state",
+        "after_state",
+        "reason",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "AuthMeResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "csrf_token": {
+          "type": "string"
+        },
+        "user": {
+          "$ref": "#/components/schemas/AuthUser"
+        }
+      },
+      "required": [
+        "user",
+        "csrf_token"
+      ],
+      "type": "object"
+    },
+    "AuthSessionListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/AuthSessionOut"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "AuthSessionOut": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_expires_at": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "idle_expires_at": {
+          "type": "string"
+        },
+        "is_current": {
+          "type": "boolean"
+        },
+        "last_seen_at": {
+          "type": "string"
+        },
+        "user_agent_summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "is_current",
+        "created_at",
+        "last_seen_at",
+        "idle_expires_at",
+        "absolute_expires_at",
+        "user_agent_summary"
+      ],
+      "type": "object"
+    },
+    "AuthUser": {
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "facility_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "must_change_password": {
+          "type": "boolean"
+        },
+        "organization_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "permissions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "roles": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "display_name",
+        "status",
+        "must_change_password",
+        "organization_ids",
+        "facility_ids",
+        "roles",
+        "permissions"
+      ],
+      "type": "object"
+    },
+    "BacktestMethodScore": {
+      "additionalProperties": false,
+      "properties": {
+        "evaluated_points": {
+          "type": "integer"
+        },
+        "mae": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "method": {
+          "enum": [
+            "weighted_30_7",
+            "adc_30_only",
+            "adc_7_only"
+          ],
+          "type": "string"
+        },
+        "wape": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "method",
+        "mae",
+        "wape",
+        "evaluated_points"
+      ],
+      "type": "object"
+    },
+    "BacktestPairRow": {
+      "additionalProperties": false,
+      "properties": {
+        "evaluated_points": {
+          "type": "integer"
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "mae": {
+          "type": "number"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "wape": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "facility",
+        "medicine",
+        "mae",
+        "wape",
+        "evaluated_points"
+      ],
+      "type": "object"
+    },
+    "BacktestReport": {
+      "additionalProperties": false,
+      "properties": {
+        "excluded_pairs": {
+          "type": "integer"
+        },
+        "horizon_days": {
+          "type": "integer"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        },
+        "methods": {
+          "items": {
+            "$ref": "#/components/schemas/BacktestMethodScore"
+          },
+          "type": "array"
+        },
+        "origins": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "pairs": {
+          "items": {
+            "$ref": "#/components/schemas/BacktestPairRow"
+          },
+          "type": "array"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "meta",
+        "origins",
+        "horizon_days",
+        "excluded_pairs",
+        "methods",
+        "pairs",
+        "total",
+        "page",
+        "page_size"
+      ],
+      "type": "object"
+    },
+    "BatchDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "available_quantity": {
+          "type": "integer"
+        },
+        "batch_number": {
+          "type": "string"
+        },
+        "days_to_expiry": {
+          "type": "integer"
+        },
+        "expires_on": {
+          "type": "string"
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "fefo_position": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "is_expired": {
+          "type": "boolean"
+        },
+        "is_usable": {
+          "type": "boolean"
+        },
+        "manufactured_on": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "movements": {
+          "items": {
+            "$ref": "#/components/schemas/Movement"
+          },
+          "type": "array"
+        },
+        "on_hand_quantity": {
+          "type": "integer"
+        },
+        "reservations": {
+          "items": {
+            "$ref": "#/components/schemas/Reservation"
+          },
+          "type": "array"
+        },
+        "reserved_quantity": {
+          "type": "integer"
+        },
+        "source_reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/BatchStatus"
+        },
+        "storage_condition_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "facility",
+        "medicine",
+        "batch_number",
+        "manufactured_on",
+        "expires_on",
+        "days_to_expiry",
+        "on_hand_quantity",
+        "reserved_quantity",
+        "available_quantity",
+        "status",
+        "is_usable",
+        "is_expired",
+        "storage_condition_status",
+        "source_reference",
+        "fefo_position",
+        "reservations",
+        "movements"
+      ],
+      "type": "object"
+    },
+    "BatchRecallEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_id": {
+          "type": "string"
+        },
+        "type": {
+          "const": "batch_recall",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "batch_id"
+      ],
+      "type": "object"
+    },
+    "BatchRow": {
+      "additionalProperties": false,
+      "properties": {
+        "available_quantity": {
+          "type": "integer"
+        },
+        "batch_number": {
+          "type": "string"
+        },
+        "days_to_expiry": {
+          "type": "integer"
+        },
+        "expires_on": {
+          "type": "string"
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "id": {
+          "type": "string"
+        },
+        "is_expired": {
+          "type": "boolean"
+        },
+        "is_usable": {
+          "type": "boolean"
+        },
+        "manufactured_on": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "on_hand_quantity": {
+          "type": "integer"
+        },
+        "reserved_quantity": {
+          "type": "integer"
+        },
+        "source_reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/BatchStatus"
+        },
+        "storage_condition_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "facility",
+        "medicine",
+        "batch_number",
+        "manufactured_on",
+        "expires_on",
+        "days_to_expiry",
+        "on_hand_quantity",
+        "reserved_quantity",
+        "available_quantity",
+        "status",
+        "is_usable",
+        "is_expired",
+        "storage_condition_status",
+        "source_reference"
+      ],
+      "type": "object"
+    },
+    "BatchStatus": {
+      "enum": [
+        "available",
+        "quarantined",
+        "recalled",
+        "damaged",
+        "blocked"
+      ],
+      "type": "string"
+    },
+    "BatchStatusBody": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/BatchStatus"
+        }
+      },
+      "required": [
+        "status",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "CandidateBatch": {
+      "additionalProperties": false,
+      "properties": {
+        "absorbable_units": {
+          "type": "integer"
+        },
+        "available_quantity": {
+          "type": "integer"
+        },
+        "batch_id": {
+          "type": "string"
+        },
+        "batch_number": {
+          "type": "string"
+        },
+        "expires_on": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "batch_id",
+        "batch_number",
+        "expires_on",
+        "available_quantity",
+        "absorbable_units",
+        "quantity"
+      ],
+      "type": "object"
+    },
+    "CandidateStatus": {
+      "enum": [
+        "feasible",
+        "rejected"
+      ],
+      "type": "string"
+    },
+    "ChangePasswordRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "current_password": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "type": "string"
+        },
+        "new_password": {
+          "maxLength": 1024,
+          "minLength": 15,
+          "type": "string"
+        }
+      },
+      "required": [
+        "current_password",
+        "new_password"
+      ],
+      "type": "object"
+    },
+    "ChangedPair": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_days_of_cover": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "baseline_expiry_residual_units": {
+          "type": "integer"
+        },
+        "baseline_recommended_action": {
+          "$ref": "#/components/schemas/RecommendedActionOut"
+        },
+        "baseline_risk": {
+          "$ref": "#/components/schemas/StockoutRiskLevel"
+        },
+        "baseline_stockout_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "baseline_unmet_units": {
+          "type": "integer"
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "recommended_action": {
+          "$ref": "#/components/schemas/RecommendedActionOut"
+        },
+        "scenario_days_of_cover": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scenario_expiry_residual_units": {
+          "type": "integer"
+        },
+        "scenario_risk": {
+          "$ref": "#/components/schemas/StockoutRiskLevel"
+        },
+        "scenario_stockout_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scenario_unmet_units": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "facility",
+        "medicine",
+        "baseline_risk",
+        "scenario_risk",
+        "baseline_stockout_date",
+        "scenario_stockout_date",
+        "recommended_action",
+        "baseline_recommended_action",
+        "baseline_days_of_cover",
+        "scenario_days_of_cover",
+        "baseline_unmet_units",
+        "scenario_unmet_units",
+        "baseline_expiry_residual_units",
+        "scenario_expiry_residual_units"
+      ],
+      "type": "object"
+    },
+    "CommentBody": {
+      "additionalProperties": false,
+      "properties": {
+        "comment": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ComparisonSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "changed_pairs": {
+          "type": "integer"
+        },
+        "newly_critical_or_high": {
+          "type": "integer"
+        },
+        "pairs_evaluated": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pairs_evaluated",
+        "changed_pairs",
+        "newly_critical_or_high"
+      ],
+      "type": "object"
+    },
+    "ConsumptionDataStatus": {
+      "enum": [
+        "observed",
+        "imputed",
+        "missing"
+      ],
+      "type": "string"
+    },
+    "ConsumptionPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "facilities_missing": {
+          "type": "integer"
+        },
+        "facilities_reported": {
+          "type": "integer"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "date",
+        "quantity",
+        "facilities_reported",
+        "facilities_missing"
+      ],
+      "type": "object"
+    },
+    "ConsumptionTrend": {
+      "additionalProperties": false,
+      "properties": {
+        "average_daily_quantity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end_date": {
+          "type": "string"
+        },
+        "facilities_in_scope": {
+          "type": "integer"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/components/schemas/ConsumptionPoint"
+          },
+          "type": "array"
+        },
+        "start_date": {
+          "type": "string"
+        },
+        "total_reported_quantity": {
+          "type": "integer"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "window_days": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "meta",
+        "medicine",
+        "unit",
+        "window_days",
+        "start_date",
+        "end_date",
+        "facilities_in_scope",
+        "points",
+        "total_reported_quantity",
+        "average_daily_quantity"
+      ],
+      "type": "object"
+    },
+    "CreatedSource": {
+      "enum": [
+        "demo_ui",
+        "assistant_read_only",
+        "seed"
+      ],
+      "type": "string"
+    },
+    "DashboardKpis": {
+      "additionalProperties": false,
+      "properties": {
+        "approved_transfers_in_window": {
+          "type": "integer"
+        },
+        "demand_anomalies_in_window": {
+          "type": "integer"
+        },
+        "expiry_at_risk_batches": {
+          "type": "integer"
+        },
+        "facilities_monitored": {
+          "type": "integer"
+        },
+        "medicines_tracked": {
+          "type": "integer"
+        },
+        "pending_approvals": {
+          "type": "integer"
+        },
+        "pending_procurement_approvals": {
+          "type": "integer"
+        },
+        "pending_transfer_approvals": {
+          "type": "integer"
+        },
+        "procurement_actions": {
+          "type": "integer"
+        },
+        "stockout_risk_counts": {
+          "$ref": "#/components/schemas/RiskCounts"
+        },
+        "transfers_in_transit": {
+          "type": "integer"
+        },
+        "window_days": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "facilities_monitored",
+        "medicines_tracked",
+        "stockout_risk_counts",
+        "expiry_at_risk_batches",
+        "pending_transfer_approvals",
+        "pending_procurement_approvals",
+        "pending_approvals",
+        "transfers_in_transit",
+        "window_days",
+        "approved_transfers_in_window",
+        "demand_anomalies_in_window",
+        "procurement_actions"
+      ],
+      "type": "object"
+    },
+    "DashboardSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "critical_items": {
+          "items": {
+            "$ref": "#/components/schemas/StockoutRiskRow"
+          },
+          "type": "array"
+        },
+        "facility_health": {
+          "items": {
+            "$ref": "#/components/schemas/FacilityHealth"
+          },
+          "type": "array"
+        },
+        "kpis": {
+          "$ref": "#/components/schemas/DashboardKpis"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        },
+        "recent_activity": {
+          "items": {
+            "$ref": "#/components/schemas/AuditLogEntry"
+          },
+          "type": "array"
+        },
+        "upcoming_expiry": {
+          "items": {
+            "$ref": "#/components/schemas/ExpiryRiskRow"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "meta",
+        "kpis",
+        "critical_items",
+        "facility_health",
+        "upcoming_expiry",
+        "recent_activity"
+      ],
+      "type": "object"
+    },
+    "DataQualityStatus": {
+      "enum": [
+        "sufficient",
+        "limited",
+        "insufficient"
+      ],
+      "type": "string"
+    },
+    "Demand": {
+      "additionalProperties": false,
+      "properties": {
+        "adc_30": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "adc_7": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "adc_90": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "adjusted_adc": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completeness_30": {
+          "type": "number"
+        },
+        "imputed_days_30": {
+          "type": "integer"
+        },
+        "method": {
+          "$ref": "#/components/schemas/AdcMethod"
+        },
+        "missing_days_30": {
+          "type": "integer"
+        },
+        "observed_days_30": {
+          "type": "integer"
+        },
+        "observed_days_7": {
+          "type": "integer"
+        },
+        "observed_days_90": {
+          "type": "integer"
+        },
+        "weights": {
+          "$ref": "#/components/schemas/DemandWeights"
+        }
+      },
+      "required": [
+        "adc_7",
+        "adc_30",
+        "adc_90",
+        "observed_days_7",
+        "observed_days_30",
+        "observed_days_90",
+        "imputed_days_30",
+        "missing_days_30",
+        "completeness_30",
+        "adjusted_adc",
+        "method",
+        "weights"
+      ],
+      "type": "object"
+    },
+    "DemandSurgeEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "facility_id": {
+          "type": "string"
+        },
+        "medicine_id": {
+          "type": "string"
+        },
+        "multiplier": {
+          "maximum": 5.0,
+          "minimum": 1.1,
+          "type": "number"
+        },
+        "type": {
+          "const": "demand_surge",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "facility_id",
+        "medicine_id",
+        "multiplier"
+      ],
+      "type": "object"
+    },
+    "DemandWeights": {
+      "additionalProperties": false,
+      "properties": {
+        "adc_30": {
+          "type": "number"
+        },
+        "adc_7": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "adc_30",
+        "adc_7"
+      ],
+      "type": "object"
+    },
+    "DonorCandidateOut": {
+      "additionalProperties": false,
+      "properties": {
+        "batches": {
+          "items": {
+            "$ref": "#/components/schemas/CandidateBatch"
+          },
+          "type": "array"
+        },
+        "donor": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "donor_protected_quantity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "donor_surplus": {
+          "type": "integer"
+        },
+        "donor_usable_available_after": {
+          "type": "integer"
+        },
+        "donor_usable_available_before": {
+          "type": "integer"
+        },
+        "estimated_arrival_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimated_transport_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "is_preventive": {
+          "type": "boolean"
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "route_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/CandidateStatus"
+        },
+        "transfer_quantity": {
+          "type": "integer"
+        },
+        "units_rescued_from_expiry": {
+          "type": "integer"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/components/schemas/WarningItem"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "donor",
+        "status",
+        "is_preventive",
+        "transfer_quantity",
+        "route_id",
+        "estimated_transport_days",
+        "estimated_arrival_date",
+        "batches",
+        "donor_usable_available_before",
+        "donor_protected_quantity",
+        "donor_surplus",
+        "donor_usable_available_after",
+        "units_rescued_from_expiry",
+        "reason_codes",
+        "warnings"
+      ],
+      "type": "object"
+    },
+    "EmptyBody": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "EquityReport": {
+      "additionalProperties": false,
+      "properties": {
+        "facilities": {
+          "items": {
+            "$ref": "#/components/schemas/FacilityEquityRow"
+          },
+          "type": "array"
+        },
+        "lookback_days": {
+          "type": "integer"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        }
+      },
+      "required": [
+        "meta",
+        "lookback_days",
+        "facilities"
+      ],
+      "type": "object"
+    },
+    "ExpiryAssessmentStatus": {
+      "enum": [
+        "assessed",
+        "expired",
+        "blocked",
+        "expiry_unknown",
+        "demand_unknown"
+      ],
+      "type": "string"
+    },
+    "ExpiryRiskLevel": {
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "type": "string"
+    },
+    "ExpiryRiskPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ExpiryRiskRow"
+          },
+          "type": "array"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "page",
+        "page_size",
+        "meta"
+      ],
+      "type": "object"
+    },
+    "ExpiryRiskRow": {
+      "additionalProperties": false,
+      "properties": {
+        "adjusted_adc": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assessment_status": {
+          "$ref": "#/components/schemas/ExpiryAssessmentStatus"
+        },
+        "available_quantity": {
+          "type": "integer"
+        },
+        "batch_id": {
+          "type": "string"
+        },
+        "batch_number": {
+          "type": "string"
+        },
+        "data_quality_status": {
+          "$ref": "#/components/schemas/DataQualityStatus"
+        },
+        "days_to_expiry": {
+          "type": "integer"
+        },
+        "expires_on": {
+          "type": "string"
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "on_hand_quantity": {
+          "type": "integer"
+        },
+        "projected_consumed_before_expiry": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "projected_residual_at_expiry": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reserved_quantity": {
+          "type": "integer"
+        },
+        "risk_level": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ExpiryRiskLevel"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "batch_id",
+        "batch_number",
+        "facility",
+        "medicine",
+        "expires_on",
+        "days_to_expiry",
+        "on_hand_quantity",
+        "reserved_quantity",
+        "available_quantity",
+        "adjusted_adc",
+        "projected_consumed_before_expiry",
+        "projected_residual_at_expiry",
+        "assessment_status",
+        "risk_level",
+        "data_quality_status",
+        "reason_codes"
+      ],
+      "type": "object"
+    },
+    "FacilityDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_count": {
+          "type": "integer"
+        },
+        "code": {
+          "type": "string"
+        },
+        "facility_type": {
+          "$ref": "#/components/schemas/FacilityType"
+        },
+        "has_cold_chain_storage": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "location_is_synthetic": {
+          "const": true,
+          "type": "boolean"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "open_transfers_in": {
+          "type": "integer"
+        },
+        "open_transfers_out": {
+          "type": "integer"
+        },
+        "priority_tier": {
+          "type": "integer"
+        },
+        "region": {
+          "type": "string"
+        },
+        "risk_counts": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/RiskCounts"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/FacilityStatus"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "facility_type",
+        "status",
+        "region",
+        "priority_tier",
+        "has_cold_chain_storage",
+        "latitude",
+        "longitude",
+        "risk_counts",
+        "open_transfers_in",
+        "open_transfers_out",
+        "batch_count"
+      ],
+      "type": "object"
+    },
+    "FacilityEffect": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline": {
+          "$ref": "#/components/schemas/RiskCounts"
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "scenario": {
+          "$ref": "#/components/schemas/RiskCounts"
+        }
+      },
+      "required": [
+        "facility",
+        "baseline",
+        "scenario"
+      ],
+      "type": "object"
+    },
+    "FacilityEquityRow": {
+      "additionalProperties": false,
+      "properties": {
+        "critical_pairs": {
+          "type": "integer"
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "high_pairs": {
+          "type": "integer"
+        },
+        "inbound_pending": {
+          "type": "integer"
+        },
+        "priority_tier": {
+          "type": "integer"
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "region": {
+          "type": "string"
+        },
+        "share_of_network_critical_high_pct": {
+          "type": "number"
+        },
+        "transfers_received": {
+          "type": "integer"
+        },
+        "transfers_sent": {
+          "type": "integer"
+        },
+        "underserved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "facility",
+        "region",
+        "priority_tier",
+        "critical_pairs",
+        "high_pairs",
+        "share_of_network_critical_high_pct",
+        "transfers_received",
+        "transfers_sent",
+        "inbound_pending",
+        "underserved",
+        "reason_codes"
+      ],
+      "type": "object"
+    },
+    "FacilityHealth": {
+      "additionalProperties": false,
+      "properties": {
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "risk_counts": {
+          "$ref": "#/components/schemas/RiskCounts"
+        }
+      },
+      "required": [
+        "facility",
+        "risk_counts"
+      ],
+      "type": "object"
+    },
+    "FacilityInventoryItem": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_count": {
+          "type": "integer"
+        },
+        "blocked_quantity": {
+          "type": "integer"
+        },
+        "days_of_cover": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expired_quantity": {
+          "type": "integer"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "nearest_expiry": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "on_hand_total": {
+          "type": "integer"
+        },
+        "reserved_quantity": {
+          "type": "integer"
+        },
+        "risk_level": {
+          "$ref": "#/components/schemas/StockoutRiskLevel"
+        },
+        "usable_available_quantity": {
+          "type": "integer"
+        },
+        "usable_quantity": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "medicine",
+        "on_hand_total",
+        "usable_quantity",
+        "reserved_quantity",
+        "usable_available_quantity",
+        "blocked_quantity",
+        "expired_quantity",
+        "batch_count",
+        "nearest_expiry",
+        "days_of_cover",
+        "risk_level"
+      ],
+      "type": "object"
+    },
+    "FacilityInventorySummary": {
+      "additionalProperties": false,
+      "properties": {
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/FacilityInventoryItem"
+          },
+          "type": "array"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        }
+      },
+      "required": [
+        "meta",
+        "facility",
+        "items"
+      ],
+      "type": "object"
+    },
+    "FacilityOutageEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "facility_id": {
+          "type": "string"
+        },
+        "type": {
+          "const": "facility_outage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "facility_id"
+      ],
+      "type": "object"
+    },
+    "FacilityRef": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "facility_type": {
+          "$ref": "#/components/schemas/FacilityType"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/FacilityStatus"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "facility_type",
+        "status"
+      ],
+      "type": "object"
+    },
+    "FacilityStatus": {
+      "enum": [
+        "active",
+        "temporarily_closed",
+        "inactive"
+      ],
+      "type": "string"
+    },
+    "FacilitySummary": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "facility_type": {
+          "$ref": "#/components/schemas/FacilityType"
+        },
+        "has_cold_chain_storage": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "location_is_synthetic": {
+          "const": true,
+          "type": "boolean"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "priority_tier": {
+          "type": "integer"
+        },
+        "region": {
+          "type": "string"
+        },
+        "risk_counts": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/RiskCounts"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/FacilityStatus"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "facility_type",
+        "status",
+        "region",
+        "priority_tier",
+        "has_cold_chain_storage",
+        "latitude",
+        "longitude",
+        "risk_counts"
+      ],
+      "type": "object"
+    },
+    "FacilityType": {
+      "enum": [
+        "regional_hospital",
+        "district_hospital",
+        "community_health_centre",
+        "primary_clinic",
+        "central_store"
+      ],
+      "type": "string"
+    },
+    "HTTPValidationError": {
+      "properties": {
+        "detail": {
+          "items": {
+            "$ref": "#/components/schemas/ValidationError"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "HealthResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "database": {
+          "enum": [
+            "ok",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "degraded"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "database"
+      ],
+      "type": "object"
+    },
+    "HistoryDay": {
+      "additionalProperties": false,
+      "properties": {
+        "data_status": {
+          "$ref": "#/components/schemas/ConsumptionDataStatus"
+        },
+        "date": {
+          "type": "string"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "date",
+        "quantity",
+        "data_status"
+      ],
+      "type": "object"
+    },
+    "InboundClassification": {
+      "enum": [
+        "confirmed",
+        "conditional",
+        "proposed",
+        "overdue"
+      ],
+      "type": "string"
+    },
+    "InboundOut": {
+      "additionalProperties": false,
+      "properties": {
+        "classification": {
+          "$ref": "#/components/schemas/InboundClassification"
+        },
+        "counted": {
+          "type": "boolean"
+        },
+        "expected_arrival_date": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "reference_code": {
+          "type": "string"
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "source_type": {
+          "$ref": "#/components/schemas/InboundSourceType"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_type",
+        "source_id",
+        "reference_code",
+        "quantity",
+        "expected_arrival_date",
+        "status",
+        "classification",
+        "counted"
+      ],
+      "type": "object"
+    },
+    "InboundSourceType": {
+      "enum": [
+        "supplier_shipment",
+        "transfer"
+      ],
+      "type": "string"
+    },
+    "LoginRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "email": {
+          "maxLength": 254,
+          "minLength": 3,
+          "type": "string"
+        },
+        "password": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "email",
+        "password"
+      ],
+      "type": "object"
+    },
+    "Medicine": {
+      "additionalProperties": false,
+      "properties": {
+        "active_ingredient": {
+          "type": "string"
+        },
+        "base_unit": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "dosage_form": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "route": {
+          "type": "string"
+        },
+        "storage_requirement": {
+          "$ref": "#/components/schemas/StorageRequirement"
+        },
+        "strength": {
+          "type": "string"
+        },
+        "units_per_pack": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "strength",
+        "dosage_form",
+        "route",
+        "base_unit",
+        "storage_requirement",
+        "active_ingredient",
+        "units_per_pack",
+        "is_active"
+      ],
+      "type": "object"
+    },
+    "MedicineRef": {
+      "additionalProperties": false,
+      "properties": {
+        "base_unit": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "dosage_form": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "route": {
+          "type": "string"
+        },
+        "storage_requirement": {
+          "$ref": "#/components/schemas/StorageRequirement"
+        },
+        "strength": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "strength",
+        "dosage_form",
+        "route",
+        "base_unit",
+        "storage_requirement"
+      ],
+      "type": "object"
+    },
+    "MetaResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "ai_provider_status": {
+          "enum": [
+            "available",
+            "not_configured"
+          ],
+          "type": "string"
+        },
+        "algorithm_versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "app_data_mode": {
+          "enum": [
+            "synthetic",
+            "live"
+          ],
+          "type": "string"
+        },
+        "app_mode": {
+          "enum": [
+            "demo",
+            "live",
+            "readonly"
+          ],
+          "type": "string"
+        },
+        "app_name": {
+          "const": "MediRelay Sentinel",
+          "type": "string"
+        },
+        "business_date": {
+          "type": "string"
+        },
+        "business_date_fixed": {
+          "type": "boolean"
+        },
+        "data_notice": {
+          "type": "string"
+        },
+        "demo_actions_enabled": {
+          "type": "boolean"
+        },
+        "demo_mode": {
+          "type": "boolean"
+        },
+        "supported_scenario_types": {
+          "items": {
+            "$ref": "#/components/schemas/ScenarioEventType"
+          },
+          "type": "array"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "app_name",
+        "version",
+        "demo_mode",
+        "app_mode",
+        "app_data_mode",
+        "demo_actions_enabled",
+        "business_date",
+        "business_date_fixed",
+        "ai_provider_status",
+        "supported_scenario_types",
+        "algorithm_versions",
+        "data_notice"
+      ],
+      "type": "object"
+    },
+    "Movement": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actor_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "business_date": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "movement_type": {
+          "$ref": "#/components/schemas/MovementType"
+        },
+        "quantity_delta": {
+          "type": "integer"
+        },
+        "reference_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reference_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "movement_type",
+        "quantity_delta",
+        "reference_type",
+        "reference_id",
+        "business_date",
+        "created_at",
+        "actor_label"
+      ],
+      "type": "object"
+    },
+    "MovementType": {
+      "enum": [
+        "opening_balance",
+        "consumption",
+        "transfer_dispatch",
+        "transfer_receipt",
+        "procurement_receipt",
+        "stock_correction",
+        "expiry_write_off"
+      ],
+      "type": "string"
+    },
+    "NetworkEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "cold_chain_capable": {
+          "type": "boolean"
+        },
+        "distance_km": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "from_facility_id": {
+          "type": "string"
+        },
+        "is_synthetic": {
+          "const": true,
+          "type": "boolean"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/RouteStatus"
+        },
+        "to_facility_id": {
+          "type": "string"
+        },
+        "transit_days": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "route_id",
+        "from_facility_id",
+        "to_facility_id",
+        "transit_days",
+        "distance_km",
+        "cold_chain_capable",
+        "status"
+      ],
+      "type": "object"
+    },
+    "NetworkNode": {
+      "additionalProperties": false,
+      "properties": {
+        "expiry_at_risk_batches": {
+          "type": "integer"
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "has_cold_chain_storage": {
+          "type": "boolean"
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "layout": {
+          "$ref": "#/components/schemas/NodeLayout"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "risk_counts": {
+          "$ref": "#/components/schemas/RiskCounts"
+        },
+        "surplus_medicine_count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "facility",
+        "layout",
+        "latitude",
+        "longitude",
+        "has_cold_chain_storage",
+        "risk_counts",
+        "expiry_at_risk_batches",
+        "surplus_medicine_count"
+      ],
+      "type": "object"
+    },
+    "NetworkOverview": {
+      "additionalProperties": false,
+      "properties": {
+        "coordinate_system": {
+          "const": "schematic_normalised",
+          "type": "string"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/components/schemas/NetworkEdge"
+          },
+          "type": "array"
+        },
+        "location_is_synthetic": {
+          "const": true,
+          "type": "boolean"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/components/schemas/NetworkNode"
+          },
+          "type": "array"
+        },
+        "transfers": {
+          "items": {
+            "$ref": "#/components/schemas/NetworkTransfer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "meta",
+        "nodes",
+        "edges",
+        "transfers"
+      ],
+      "type": "object"
+    },
+    "NetworkTransfer": {
+      "additionalProperties": false,
+      "properties": {
+        "donor_facility_id": {
+          "type": "string"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "proposal_code": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "recipient_facility_id": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/TransferStatus"
+        },
+        "transfer_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "transfer_id",
+        "proposal_code",
+        "donor_facility_id",
+        "recipient_facility_id",
+        "medicine",
+        "status",
+        "quantity"
+      ],
+      "type": "object"
+    },
+    "NodeLayout": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "type": "object"
+    },
+    "OptimiseRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "horizon_days": {
+          "maximum": 90.0,
+          "minimum": 7.0,
+          "type": "integer"
+        },
+        "medicine_id": {
+          "type": "string"
+        },
+        "recipient_facility_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "recipient_facility_id",
+        "medicine_id"
+      ],
+      "type": "object"
+    },
+    "Page_AdminUserOut_": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/AdminUserOut"
+          },
+          "type": "array"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "page",
+        "page_size"
+      ],
+      "type": "object"
+    },
+    "Page_AuditLogEntry_": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/AuditLogEntry"
+          },
+          "type": "array"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "page",
+        "page_size"
+      ],
+      "type": "object"
+    },
+    "Page_BatchRow_": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/BatchRow"
+          },
+          "type": "array"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "page",
+        "page_size"
+      ],
+      "type": "object"
+    },
+    "Page_FacilitySummary_": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/FacilitySummary"
+          },
+          "type": "array"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "page",
+        "page_size"
+      ],
+      "type": "object"
+    },
+    "Page_Medicine_": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/Medicine"
+          },
+          "type": "array"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "page",
+        "page_size"
+      ],
+      "type": "object"
+    },
+    "Page_ProcurementProposalOut_": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ProcurementProposalOut"
+          },
+          "type": "array"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "page",
+        "page_size"
+      ],
+      "type": "object"
+    },
+    "Page_ScenarioRunSummary_": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ScenarioRunSummary"
+          },
+          "type": "array"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "page",
+        "page_size"
+      ],
+      "type": "object"
+    },
+    "Page_TransferSummary_": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/TransferSummary"
+          },
+          "type": "array"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "page",
+        "page_size"
+      ],
+      "type": "object"
+    },
+    "PerMedicineEffect": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_expiry_residual_units": {
+          "type": "integer"
+        },
+        "baseline_procurement_units": {
+          "type": "integer"
+        },
+        "baseline_unmet_units": {
+          "type": "integer"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "scenario_expiry_residual_units": {
+          "type": "integer"
+        },
+        "scenario_procurement_units": {
+          "type": "integer"
+        },
+        "scenario_unmet_units": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "medicine",
+        "baseline_unmet_units",
+        "scenario_unmet_units",
+        "baseline_expiry_residual_units",
+        "scenario_expiry_residual_units",
+        "baseline_procurement_units",
+        "scenario_procurement_units"
+      ],
+      "type": "object"
+    },
+    "ProcurementCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "facility_id": {
+          "type": "string"
+        },
+        "justification": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "medicine_id": {
+          "type": "string"
+        },
+        "quantity": {
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "supplier_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "facility_id",
+        "medicine_id",
+        "quantity"
+      ],
+      "type": "object"
+    },
+    "ProcurementProposalOut": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "type": "string"
+        },
+        "created_by_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_source": {
+          "$ref": "#/components/schemas/CreatedSource"
+        },
+        "estimated_lead_time_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ProcurementRecommendationOut"
+            },
+            {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          ]
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "history": {
+          "items": {
+            "$ref": "#/components/schemas/AuditLogEntry"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "ordered_by_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "proposal_code": {
+          "type": "string"
+        },
+        "reason_summary": {
+          "type": "string"
+        },
+        "received_by_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recommended_quantity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requested_quantity": {
+          "type": "integer"
+        },
+        "reviewed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewed_by_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewed_by_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shipment_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/ProcurementStatus"
+        },
+        "status_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "supplier": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SupplierRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "proposal_code",
+        "facility",
+        "medicine",
+        "status",
+        "requested_quantity",
+        "recommended_quantity",
+        "supplier",
+        "estimated_lead_time_days",
+        "reason_summary",
+        "evidence",
+        "shipment_id",
+        "created_source",
+        "created_at",
+        "reviewed_by_label",
+        "reviewed_at",
+        "status_reason",
+        "history"
+      ],
+      "type": "object"
+    },
+    "ProcurementReceive": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_number": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "expires_on": {
+          "type": "string"
+        },
+        "manufactured_on": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "batch_number",
+        "expires_on"
+      ],
+      "type": "object"
+    },
+    "ProcurementRecommendationOut": {
+      "additionalProperties": false,
+      "properties": {
+        "adjusted_adc": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "conditional_inbound_quantity": {
+          "type": "integer"
+        },
+        "estimated_arrival_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "forecast_demand": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lead_time_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lead_time_known": {
+          "type": "boolean"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "minimum_order_quantity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "net_requirement": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "net_requirement_if_conditional_received": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pack_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "planning_horizon_days": {
+          "type": "integer"
+        },
+        "projected_expiry_loss": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "projected_stockout_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "qualifying_inbound_quantity": {
+          "type": "integer"
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "recommendation_status": {
+          "$ref": "#/components/schemas/ProcurementRecommendationStatus"
+        },
+        "review_period_days": {
+          "type": "integer"
+        },
+        "safety_stock": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stockout_before_supplier_arrival": {
+          "type": "boolean"
+        },
+        "suggested_order_quantity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "supplier": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SupplierRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target_stock": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "usable_available_quantity": {
+          "type": "integer"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/components/schemas/WarningItem"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "facility",
+        "medicine",
+        "recommendation_status",
+        "lead_time_days",
+        "lead_time_known",
+        "review_period_days",
+        "planning_horizon_days",
+        "adjusted_adc",
+        "forecast_demand",
+        "safety_stock",
+        "target_stock",
+        "usable_available_quantity",
+        "qualifying_inbound_quantity",
+        "projected_expiry_loss",
+        "net_requirement",
+        "conditional_inbound_quantity",
+        "net_requirement_if_conditional_received",
+        "supplier",
+        "pack_size",
+        "minimum_order_quantity",
+        "suggested_order_quantity",
+        "estimated_arrival_date",
+        "projected_stockout_date",
+        "stockout_before_supplier_arrival",
+        "reason_codes",
+        "warnings"
+      ],
+      "type": "object"
+    },
+    "ProcurementRecommendationPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ProcurementRecommendationOut"
+          },
+          "type": "array"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "page",
+        "page_size",
+        "meta"
+      ],
+      "type": "object"
+    },
+    "ProcurementRecommendationStatus": {
+      "enum": [
+        "order_recommended",
+        "no_order_needed",
+        "not_computable"
+      ],
+      "type": "string"
+    },
+    "ProcurementStatus": {
+      "enum": [
+        "proposed",
+        "approved",
+        "rejected",
+        "cancelled",
+        "ordered_simulated",
+        "received_simulated"
+      ],
+      "type": "string"
+    },
+    "ProjectionDayOut": {
+      "additionalProperties": false,
+      "properties": {
+        "arrivals": {
+          "type": "number"
+        },
+        "closing_available": {
+          "type": "number"
+        },
+        "consumed": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string"
+        },
+        "expired": {
+          "type": "number"
+        },
+        "opening_available": {
+          "type": "number"
+        },
+        "unmet": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "date",
+        "opening_available",
+        "arrivals",
+        "expired",
+        "consumed",
+        "unmet",
+        "closing_available"
+      ],
+      "type": "object"
+    },
+    "Quantities": {
+      "additionalProperties": false,
+      "properties": {
+        "blocked_quantity": {
+          "type": "integer"
+        },
+        "expired_quantity": {
+          "type": "integer"
+        },
+        "on_hand_total": {
+          "type": "integer"
+        },
+        "reserved_quantity": {
+          "type": "integer"
+        },
+        "usable_available_quantity": {
+          "type": "integer"
+        },
+        "usable_quantity": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "on_hand_total",
+        "usable_quantity",
+        "reserved_quantity",
+        "usable_available_quantity",
+        "blocked_quantity",
+        "expired_quantity"
+      ],
+      "type": "object"
+    },
+    "ReasonBody": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "type": "object"
+    },
+    "RecipientCandidateOut": {
+      "additionalProperties": false,
+      "properties": {
+        "absorbable_units": {
+          "type": "integer"
+        },
+        "estimated_arrival_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "is_preventive": {
+          "type": "boolean"
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "recipient": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "recipient_gap": {
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/components/schemas/CandidateStatus"
+        },
+        "transfer_quantity": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "recipient",
+        "status",
+        "is_preventive",
+        "transfer_quantity",
+        "estimated_arrival_date",
+        "absorbable_units",
+        "recipient_gap",
+        "reason_codes"
+      ],
+      "type": "object"
+    },
+    "RecipientOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "batch": {
+          "$ref": "#/components/schemas/BatchRow"
+        },
+        "candidates": {
+          "items": {
+            "$ref": "#/components/schemas/RecipientCandidateOut"
+          },
+          "type": "array"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        }
+      },
+      "required": [
+        "meta",
+        "batch",
+        "candidates"
+      ],
+      "type": "object"
+    },
+    "RecipientSummaryOut": {
+      "additionalProperties": false,
+      "properties": {
+        "adjusted_adc": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "horizon_days": {
+          "type": "integer"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "projected_stockout_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recipient_gap": {
+          "type": "integer"
+        },
+        "usable_available_quantity": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "facility",
+        "medicine",
+        "usable_available_quantity",
+        "adjusted_adc",
+        "projected_stockout_date",
+        "recipient_gap",
+        "horizon_days"
+      ],
+      "type": "object"
+    },
+    "RecommendedActionOut": {
+      "additionalProperties": false,
+      "properties": {
+        "donor": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FacilityRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "enum": [
+            "redistribution",
+            "procurement",
+            "none"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "RedistributionOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "candidates": {
+          "items": {
+            "$ref": "#/components/schemas/DonorCandidateOut"
+          },
+          "type": "array"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        },
+        "recipient": {
+          "$ref": "#/components/schemas/RecipientSummaryOut"
+        }
+      },
+      "required": [
+        "meta",
+        "recipient",
+        "candidates"
+      ],
+      "type": "object"
+    },
+    "Reservation": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "proposal_code": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "released_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/ReservationStatus"
+        },
+        "transfer_proposal_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "transfer_proposal_id",
+        "proposal_code",
+        "quantity",
+        "status",
+        "created_at",
+        "released_at"
+      ],
+      "type": "object"
+    },
+    "ReservationStatus": {
+      "enum": [
+        "active",
+        "released",
+        "consumed"
+      ],
+      "type": "string"
+    },
+    "ResetBody": {
+      "additionalProperties": false,
+      "properties": {
+        "confirm": {
+          "const": "RESET_DEMO_DATA",
+          "type": "string"
+        }
+      },
+      "required": [
+        "confirm"
+      ],
+      "type": "object"
+    },
+    "ResetResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "business_date": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "reset_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reset_at",
+        "business_date",
+        "message"
+      ],
+      "type": "object"
+    },
+    "Revalidation": {
+      "additionalProperties": false,
+      "properties": {
+        "checked_at": {
+          "type": "string"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "checked_at",
+        "passed",
+        "reason_codes"
+      ],
+      "type": "object"
+    },
+    "RiskCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "critical": {
+          "type": "integer"
+        },
+        "high": {
+          "type": "integer"
+        },
+        "low": {
+          "type": "integer"
+        },
+        "medium": {
+          "type": "integer"
+        },
+        "unknown": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "RiskCountsPair": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline": {
+          "$ref": "#/components/schemas/RiskCounts"
+        },
+        "scenario": {
+          "$ref": "#/components/schemas/RiskCounts"
+        }
+      },
+      "required": [
+        "baseline",
+        "scenario"
+      ],
+      "type": "object"
+    },
+    "RouteDisruptionEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "extra_days": {
+          "anyOf": [
+            {
+              "maximum": 30.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mode": {
+          "enum": [
+            "unavailable",
+            "delay"
+          ],
+          "type": "string"
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "type": {
+          "const": "route_disruption",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "route_id",
+        "mode"
+      ],
+      "type": "object"
+    },
+    "RouteStatus": {
+      "enum": [
+        "available",
+        "unavailable"
+      ],
+      "type": "string"
+    },
+    "ScenarioComparison": {
+      "additionalProperties": false,
+      "properties": {
+        "changed_pairs": {
+          "items": {
+            "$ref": "#/components/schemas/ChangedPair"
+          },
+          "type": "array"
+        },
+        "facility_effects": {
+          "items": {
+            "$ref": "#/components/schemas/FacilityEffect"
+          },
+          "type": "array"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        },
+        "per_medicine": {
+          "items": {
+            "$ref": "#/components/schemas/PerMedicineEffect"
+          },
+          "type": "array"
+        },
+        "risk_counts": {
+          "$ref": "#/components/schemas/RiskCountsPair"
+        },
+        "simulation_label": {
+          "const": "SIMULATION ONLY \u2014 live inventory unchanged",
+          "type": "string"
+        },
+        "summary": {
+          "$ref": "#/components/schemas/ComparisonSummary"
+        }
+      },
+      "required": [
+        "meta",
+        "summary",
+        "risk_counts",
+        "per_medicine",
+        "facility_effects",
+        "changed_pairs"
+      ],
+      "type": "object"
+    },
+    "ScenarioEventType": {
+      "enum": [
+        "demand_surge",
+        "supplier_delay",
+        "facility_outage",
+        "batch_recall",
+        "route_disruption"
+      ],
+      "type": "string"
+    },
+    "ScenarioProposalCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "donor_facility_id": {
+          "type": "string"
+        },
+        "medicine_id": {
+          "type": "string"
+        },
+        "recipient_facility_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "recipient_facility_id",
+        "medicine_id",
+        "donor_facility_id"
+      ],
+      "type": "object"
+    },
+    "ScenarioRun": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm_version": {
+          "type": "string"
+        },
+        "as_of": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "created_source": {
+          "$ref": "#/components/schemas/CreatedSource"
+        },
+        "event_types": {
+          "items": {
+            "$ref": "#/components/schemas/ScenarioEventType"
+          },
+          "type": "array"
+        },
+        "events": {
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DemandSurgeEvent"
+              },
+              {
+                "$ref": "#/components/schemas/SupplierDelayEvent"
+              },
+              {
+                "$ref": "#/components/schemas/FacilityOutageEvent"
+              },
+              {
+                "$ref": "#/components/schemas/BatchRecallEvent"
+              },
+              {
+                "$ref": "#/components/schemas/RouteDisruptionEvent"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "horizon_days": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "live_inventory_unchanged": {
+          "const": true,
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "results_sha256": {
+          "type": "string"
+        },
+        "simulation_label": {
+          "const": "SIMULATION ONLY \u2014 live inventory unchanged",
+          "type": "string"
+        },
+        "snapshot_sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "as_of",
+        "event_types",
+        "created_source",
+        "created_at",
+        "events",
+        "horizon_days",
+        "algorithm_version",
+        "snapshot_sha256",
+        "results_sha256"
+      ],
+      "type": "object"
+    },
+    "ScenarioRunCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "events": {
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DemandSurgeEvent"
+              },
+              {
+                "$ref": "#/components/schemas/SupplierDelayEvent"
+              },
+              {
+                "$ref": "#/components/schemas/FacilityOutageEvent"
+              },
+              {
+                "$ref": "#/components/schemas/BatchRecallEvent"
+              },
+              {
+                "$ref": "#/components/schemas/RouteDisruptionEvent"
+              }
+            ]
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "type": "array"
+        },
+        "horizon_days": {
+          "maximum": 90.0,
+          "minimum": 7.0,
+          "type": "integer"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 3,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "events"
+      ],
+      "type": "object"
+    },
+    "ScenarioRunSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "created_source": {
+          "$ref": "#/components/schemas/CreatedSource"
+        },
+        "event_types": {
+          "items": {
+            "$ref": "#/components/schemas/ScenarioEventType"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "as_of",
+        "event_types",
+        "created_source",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "SignupRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "maxLength": 100,
+          "minLength": 2,
+          "type": "string"
+        },
+        "email": {
+          "maxLength": 254,
+          "minLength": 3,
+          "type": "string"
+        },
+        "password": {
+          "maxLength": 1024,
+          "minLength": 15,
+          "type": "string"
+        },
+        "password_confirmation": {
+          "maxLength": 1024,
+          "minLength": 15,
+          "type": "string"
+        }
+      },
+      "required": [
+        "display_name",
+        "email",
+        "password",
+        "password_confirmation"
+      ],
+      "type": "object"
+    },
+    "StockoutForecastDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "data_quality_status": {
+          "$ref": "#/components/schemas/DataQualityStatus"
+        },
+        "days_of_cover": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "days_until_stockout": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "demand": {
+          "$ref": "#/components/schemas/Demand"
+        },
+        "effective_horizon_days": {
+          "type": "integer"
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "history": {
+          "items": {
+            "$ref": "#/components/schemas/HistoryDay"
+          },
+          "type": "array"
+        },
+        "horizon_days": {
+          "type": "integer"
+        },
+        "inbound": {
+          "items": {
+            "$ref": "#/components/schemas/InboundOut"
+          },
+          "type": "array"
+        },
+        "lead_time_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lead_time_known": {
+          "type": "boolean"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        },
+        "projected_stockout_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "projection": {
+          "items": {
+            "$ref": "#/components/schemas/ProjectionDayOut"
+          },
+          "type": "array"
+        },
+        "quantities": {
+          "$ref": "#/components/schemas/Quantities"
+        },
+        "reorder_point": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "risk_level": {
+          "$ref": "#/components/schemas/StockoutRiskLevel"
+        },
+        "safety_buffer_days": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "meta",
+        "facility",
+        "medicine",
+        "quantities",
+        "demand",
+        "history",
+        "projection",
+        "inbound",
+        "days_of_cover",
+        "projected_stockout_date",
+        "days_until_stockout",
+        "reorder_point",
+        "lead_time_days",
+        "lead_time_known",
+        "safety_buffer_days",
+        "horizon_days",
+        "effective_horizon_days",
+        "risk_level",
+        "data_quality_status",
+        "explanation"
+      ],
+      "type": "object"
+    },
+    "StockoutRiskLevel": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "StockoutRiskPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/StockoutRiskRow"
+          },
+          "type": "array"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "page",
+        "page_size",
+        "meta"
+      ],
+      "type": "object"
+    },
+    "StockoutRiskRow": {
+      "additionalProperties": false,
+      "properties": {
+        "adjusted_adc": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "data_quality_status": {
+          "$ref": "#/components/schemas/DataQualityStatus"
+        },
+        "days_of_cover": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "days_until_stockout": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facility": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "lead_time_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lead_time_known": {
+          "type": "boolean"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "projected_stockout_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "risk_level": {
+          "$ref": "#/components/schemas/StockoutRiskLevel"
+        },
+        "usable_available_quantity": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "facility",
+        "medicine",
+        "usable_available_quantity",
+        "adjusted_adc",
+        "days_of_cover",
+        "projected_stockout_date",
+        "days_until_stockout",
+        "lead_time_days",
+        "lead_time_known",
+        "risk_level",
+        "data_quality_status",
+        "reason_codes"
+      ],
+      "type": "object"
+    },
+    "StorageRequirement": {
+      "enum": [
+        "room_temperature",
+        "cold_chain"
+      ],
+      "type": "string"
+    },
+    "StrategyBatchOut": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_id": {
+          "type": "string"
+        },
+        "batch_number": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "batch_id",
+        "batch_number",
+        "quantity"
+      ],
+      "type": "object"
+    },
+    "StrategyCode": {
+      "enum": [
+        "A_SINGLE_DONOR",
+        "B_MULTI_DONOR",
+        "C_TRANSFER_PLUS_PROCUREMENT",
+        "D_PROCUREMENT_ONLY"
+      ],
+      "type": "string"
+    },
+    "StrategyComparison": {
+      "additionalProperties": false,
+      "properties": {
+        "meta": {
+          "$ref": "#/components/schemas/AnalyticsMeta"
+        },
+        "plans": {
+          "items": {
+            "$ref": "#/components/schemas/StrategyPlanOut"
+          },
+          "type": "array"
+        },
+        "recipient": {
+          "$ref": "#/components/schemas/RecipientSummaryOut"
+        },
+        "recommended_plan_code": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StrategyCode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "solver": {
+          "$ref": "#/components/schemas/StrategySolver"
+        }
+      },
+      "required": [
+        "meta",
+        "recipient",
+        "plans",
+        "recommended_plan_code",
+        "solver"
+      ],
+      "type": "object"
+    },
+    "StrategyPlanOut": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/components/schemas/StrategyCode"
+        },
+        "donors_used": {
+          "type": "integer"
+        },
+        "expiry_units_rescued": {
+          "type": "integer"
+        },
+        "feasible": {
+          "type": "boolean"
+        },
+        "is_preventive": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "latest_arrival_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "procurement": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StrategyProcurementOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "projected_unmet_units_after": {
+          "type": "integer"
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "total_transfer_units": {
+          "type": "integer"
+        },
+        "transfers": {
+          "items": {
+            "$ref": "#/components/schemas/StrategyTransferOut"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "feasible",
+        "transfers",
+        "total_transfer_units",
+        "donors_used",
+        "latest_arrival_date",
+        "procurement",
+        "projected_unmet_units_after",
+        "expiry_units_rescued",
+        "is_preventive",
+        "reason_codes"
+      ],
+      "type": "object"
+    },
+    "StrategyProcurementOut": {
+      "additionalProperties": false,
+      "properties": {
+        "estimated_arrival_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raw_quantity": {
+          "type": "integer"
+        },
+        "suggested_quantity": {
+          "type": "integer"
+        },
+        "supplier": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SupplierRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "raw_quantity",
+        "suggested_quantity",
+        "supplier",
+        "estimated_arrival_date"
+      ],
+      "type": "object"
+    },
+    "StrategySolver": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "completed",
+          "type": "string"
+        },
+        "type": {
+          "const": "deterministic_baseline",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "StrategyTransferOut": {
+      "additionalProperties": false,
+      "properties": {
+        "batches": {
+          "items": {
+            "$ref": "#/components/schemas/StrategyBatchOut"
+          },
+          "type": "array"
+        },
+        "donor": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "estimated_arrival_date": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "donor",
+        "quantity",
+        "estimated_arrival_date",
+        "batches"
+      ],
+      "type": "object"
+    },
+    "SupplierDelayEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "delay_days": {
+          "maximum": 90.0,
+          "minimum": 1.0,
+          "type": "integer"
+        },
+        "shipment_id": {
+          "type": "string"
+        },
+        "type": {
+          "const": "supplier_delay",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "shipment_id",
+        "delay_days"
+      ],
+      "type": "object"
+    },
+    "SupplierRef": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name"
+      ],
+      "type": "object"
+    },
+    "TransferCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "donor_facility_id": {
+          "type": "string"
+        },
+        "horizon_days": {
+          "anyOf": [
+            {
+              "maximum": 90.0,
+              "minimum": 7.0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/TransferItemIn"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "type": "array"
+        },
+        "medicine_id": {
+          "type": "string"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recipient_facility_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "donor_facility_id",
+        "recipient_facility_id",
+        "medicine_id",
+        "items"
+      ],
+      "type": "object"
+    },
+    "TransferDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm_version": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "created_by_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_source": {
+          "$ref": "#/components/schemas/CreatedSource"
+        },
+        "decision_summary": {
+          "type": "string"
+        },
+        "dispatched_by_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "donor": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "estimated_transport_days": {
+          "type": "integer"
+        },
+        "evidence": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "expected_arrival_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "history": {
+          "items": {
+            "$ref": "#/components/schemas/AuditLogEntry"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/TransferItemOut"
+          },
+          "type": "array"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "proposal_code": {
+          "type": "string"
+        },
+        "proposed_arrival_date": {
+          "type": "string"
+        },
+        "proposed_quantity": {
+          "type": "integer"
+        },
+        "received_by_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recipient": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "reservations": {
+          "items": {
+            "$ref": "#/components/schemas/Reservation"
+          },
+          "type": "array"
+        },
+        "revalidation": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Revalidation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewed_by_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewed_by_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/TransferStatus"
+        },
+        "status_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "proposal_code",
+        "donor",
+        "recipient",
+        "medicine",
+        "status",
+        "proposed_quantity",
+        "estimated_transport_days",
+        "proposed_arrival_date",
+        "expected_arrival_date",
+        "created_source",
+        "created_at",
+        "reviewed_by_label",
+        "reviewed_at",
+        "items",
+        "decision_summary",
+        "evidence",
+        "algorithm_version",
+        "notes",
+        "status_reason",
+        "reservations",
+        "history",
+        "revalidation"
+      ],
+      "type": "object"
+    },
+    "TransferItemIn": {
+      "additionalProperties": false,
+      "properties": {
+        "inventory_batch_id": {
+          "type": "string"
+        },
+        "quantity": {
+          "minimum": 1.0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "inventory_batch_id",
+        "quantity"
+      ],
+      "type": "object"
+    },
+    "TransferItemOut": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_number": {
+          "type": "string"
+        },
+        "expiry_date_at_proposal": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "inventory_batch_id": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "inventory_batch_id",
+        "batch_number",
+        "quantity",
+        "expiry_date_at_proposal"
+      ],
+      "type": "object"
+    },
+    "TransferStatus": {
+      "enum": [
+        "draft",
+        "proposed",
+        "approved",
+        "rejected",
+        "cancelled",
+        "dispatched_simulated",
+        "received_simulated"
+      ],
+      "type": "string"
+    },
+    "TransferSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "type": "string"
+        },
+        "created_by_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_source": {
+          "$ref": "#/components/schemas/CreatedSource"
+        },
+        "dispatched_by_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "donor": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "estimated_transport_days": {
+          "type": "integer"
+        },
+        "expected_arrival_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "medicine": {
+          "$ref": "#/components/schemas/MedicineRef"
+        },
+        "proposal_code": {
+          "type": "string"
+        },
+        "proposed_arrival_date": {
+          "type": "string"
+        },
+        "proposed_quantity": {
+          "type": "integer"
+        },
+        "received_by_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recipient": {
+          "$ref": "#/components/schemas/FacilityRef"
+        },
+        "reviewed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewed_by_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewed_by_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/TransferStatus"
+        }
+      },
+      "required": [
+        "id",
+        "proposal_code",
+        "donor",
+        "recipient",
+        "medicine",
+        "status",
+        "proposed_quantity",
+        "estimated_transport_days",
+        "proposed_arrival_date",
+        "expected_arrival_date",
+        "created_source",
+        "created_at",
+        "reviewed_by_label",
+        "reviewed_at"
+      ],
+      "type": "object"
+    },
+    "ValidationError": {
+      "properties": {
+        "ctx": {
+          "type": "object"
+        },
+        "input": {},
+        "loc": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "msg": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "loc",
+        "msg",
+        "type"
+      ],
+      "type": "object"
+    },
+    "WarningItem": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    }
+  }
+}

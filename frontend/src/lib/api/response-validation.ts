@@ -1,27 +1,30 @@
-import openApiDocument from '../../generated/openapi.json';
+import responseContract from '../../generated/response-contract.json';
 import { type JsonSchema, type SchemaIssue, validateSchema } from './json-schema';
+
+/**
+ * Validates API responses against `generated/response-contract.json`: the OpenAPI response
+ * schemas without descriptive keywords, exported by `backend/scripts/export_openapi.py` (D-081).
+ * `client.ts` loads this module on demand, so the contract stays out of the startup bundle.
+ */
 
 type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
-interface ApiResponse {
-  content?: Record<string, { schema?: unknown }>;
+interface ResponseContract {
+  /** path template → method → HTTP status (or `default`) → JSON response schema */
+  paths: Record<string, Partial<Record<HttpMethod, Record<string, unknown>>>>;
+  schemas: Record<string, unknown>;
 }
-
-interface ApiOperation {
-  responses?: Record<string, ApiResponse>;
-}
-
-interface OpenApiDocument {
-  paths: Record<string, Partial<Record<HttpMethod, ApiOperation>>>;
-  components: { schemas: Record<string, unknown> };
-}
-
-type ContractIssue = SchemaIssue;
 
 export type ResponseValidation =
-  { valid: true } | { valid: false; reason: string; issues: ContractIssue[] };
+  { valid: true } | { valid: false; reason: string; issues: SchemaIssue[] };
 
-const API_SPEC: OpenApiDocument = openApiDocument;
+const CONTRACT: ResponseContract = responseContract;
+
+/** Templates split once, so each request only compares path segments. */
+const TEMPLATES = Object.entries(CONTRACT.paths).map(([template, operations]) => ({
+  parts: template.split('/'),
+  operations,
+}));
 
 function httpMethod(value: string): HttpMethod | undefined {
   const normalized = value.toLowerCase();
@@ -37,9 +40,7 @@ function httpMethod(value: string): HttpMethod | undefined {
   }
 }
 
-function matchesPath(template: string, pathname: string): boolean {
-  const templateParts = template.split('/');
-  const pathParts = pathname.split('/');
+function matchesPath(templateParts: string[], pathParts: string[]): boolean {
   return (
     templateParts.length === pathParts.length &&
     templateParts.every(
@@ -48,13 +49,12 @@ function matchesPath(template: string, pathname: string): boolean {
   );
 }
 
-function findOperation(path: string, method: HttpMethod): ApiOperation | undefined {
-  const pathname = new URL(path, 'http://medirelay.local').pathname;
-
-  for (const [template, pathItem] of Object.entries(API_SPEC.paths)) {
-    if (!matchesPath(template, pathname)) continue;
-    const operation = pathItem[method];
-    if (operation) return operation;
+function findResponses(path: string, method: HttpMethod): Record<string, unknown> | undefined {
+  const pathParts = new URL(path, 'http://medirelay.local').pathname.split('/');
+  for (const { parts, operations } of TEMPLATES) {
+    if (!matchesPath(parts, pathParts)) continue;
+    const responses = operations[method];
+    if (responses) return responses;
   }
   return undefined;
 }
@@ -66,16 +66,12 @@ export function validateApiResponse(
   body: unknown,
 ): ResponseValidation {
   const normalizedMethod = httpMethod(method);
-  if (!normalizedMethod) {
+  const responses = normalizedMethod ? findResponses(path, normalizedMethod) : undefined;
+  if (!responses) {
     return { valid: false, reason: 'No matching API operation was found.', issues: [] };
   }
 
-  const operation = findOperation(path, normalizedMethod);
-  if (!operation)
-    return { valid: false, reason: 'No matching API operation was found.', issues: [] };
-
-  const response = operation.responses?.[String(status)] ?? operation.responses?.default;
-  const schema = response?.content?.['application/json']?.schema;
+  const schema = responses[String(status)] ?? responses.default;
   if (schema === undefined) {
     return {
       valid: false,
@@ -84,7 +80,7 @@ export function validateApiResponse(
     };
   }
 
-  const issues = validateSchema(schema as JsonSchema, body, API_SPEC.components.schemas);
+  const issues = validateSchema(schema as JsonSchema, body, CONTRACT.schemas);
   if (issues.length === 0) return { valid: true };
 
   return {

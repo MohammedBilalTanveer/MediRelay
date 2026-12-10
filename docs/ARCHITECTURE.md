@@ -99,8 +99,10 @@ frontend/src/
 └── test/               # setup, MSW-free fixtures for component tests only
 ```
 - Server state: TanStack Query only. UI state: React state (no Zustand unless needed).
-- The backend-generated OpenAPI snapshot in `src/generated/openapi.json` is checked for freshness
-  in CI; the API client validates successful JSON responses against it before returning data.
+- The backend-generated OpenAPI snapshot in `src/generated/openapi.json` and the trimmed
+  `src/generated/response-contract.json` are checked for freshness in CI; the API client validates
+  successful JSON responses against the contract before returning data, loading it on first use
+  rather than in the startup bundle (D-081).
   Validation uses `lib/api/json-schema.ts`, a schema interpreter for the keyword subset the backend
   emits (no `new Function`/`eval`), so the production CSP can omit `'unsafe-eval'` (D-077).
 - Feature pages keep request building and permission rules in pure modules beside their components
