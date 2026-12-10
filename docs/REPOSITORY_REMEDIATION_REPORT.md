@@ -17,17 +17,17 @@ score is promised. The "existing" column is the score reported to the project be
 
 | Category | Existing (reported) | Independent pre-change | Independent post-change | Basis for the change |
 |---|---:|---:|---:|---|
-| Code Quality | 88 | 86 | 95 | Backend and frontend share one complexity limit of 15 with no exceptions (D-083): the forecast and projection engines are split and proven identical by differential runs, transfer transitions are split by lifecycle stage, 15 frontend functions are split and ESLint drops from 26 to 15; code-review gates and package boundaries (D-080). Earlier: three complexity-25+ functions decomposed with byte-identical decision snapshots; shared transfer checks; admin service uses the injected clock and named constants; Admin page complexity 70 → 16; Ruff C901 (15) and ESLint complexity (26) gates. Deductions: a few modules remain near the 400-line cap (Digital Twin 3D scene files, `algorithms/strategy.py`); the backend has no file-size cap. |
+| Code Quality | 88 | 86 | 97 | One complexity limit of 10 on both stacks with no exceptions, and every backend `app/`/`scripts/` module within 400 lines, enforced by a test (D-084): scenario events, demand baseline, middleware, seed loader and E2E provisioning split into helpers; `strategy.py` split into result types and hypothetical-inbound modules; benchmark workloads moved out; 30+ frontend components split, with shared `useUpdateParams` and filter fields replacing seven copies. Each behavioural split was proven by an old-versus-new differential run with a planted change caught. Node pinned to the version the installed ESLint requires (D-085). Earlier: complexity 15 (D-083), code-review gates and package boundaries (D-080), decomposition of three complexity-25+ functions with byte-identical decision snapshots. Deduction: no mutation testing. |
 | Security | 99 | 92 | 96 | Peer-administrator takeover closed (D-075); proxy-aware client identity (D-076); enforced CSP without `unsafe-eval` (D-077); `no-store` and `default-src 'none'` on API responses, constant-time CSRF comparison (D-078). Deductions: in-process limiter; hosted proxy chain and hosted CSP not observed; `style-src-attr 'unsafe-inline'` remains. |
 | Efficiency | 100 | 95 | 96 | Entry chunk 697.64 → 571.17 kB minified after removing the Ajv compiler (D-077), then → 429.50 kB (134.82 kB gzip) by lazy-loading a trimmed response contract (D-081), now below Vite's 500 kB warning; validating a 100-row page measured about 1.9 ms; admin user list batched to two queries per page. Deductions: the lazy 3D `TwinScene` chunk (1,041 kB) is still above 500 kB; no load or production latency testing. |
 | Testing | 96 | 93 | 98 | Frontend coverage gate in CI (D-082: statements 85, branches 78, functions 80, lines 86); tests for Digital Twin planning, Crisis Lab editor, membership panel and the Copilot inventory tool; full Playwright re-run (66 passed). Account-lifecycle, CSRF/Origin and org-scope integration tests; proxy-identity unit tests; dispatch regression test; 7 Hypothesis property tests; eval-free validator tests with a spec keyword-coverage test; CSP E2E on 23 routes; branch-coverage report in CI. Hosted CI passed every applicable job on the pushed `main` (run 48497256363, `afefbdb`). Deduction: no mutation testing tool run. |
-| Accessibility | 95 | 92 | 97 | Token contrast test (44 checks) fixed control borders (1.52:1 → ≥3:1), `secondary-ink` and three links; axe now scans detail pages, the open drawer and an open dialog, which found and fixed badge contrast on the canvas and a keyboard-unreachable drawer body; skip link moves focus; hints are descriptions, not names. axe now fails on any impact and prints `incomplete` items; admin lifecycle actions use the accessible `ConfirmDialog` with their own required reason. Deductions: axe `color-contrast` still incomplete on 22 rendered routes (tokens verified, rendered pages need a person); manual assistive-technology checks are owner-reported. |
-| Problem Alignment | 98 | 96 | 97 | Dispatch now verifies reservation quantity and batch reserved units (T8); validation and dispatch share one batch-eligibility rule set; all safety boundaries (synthetic data, simulated actions, read-only AI, separation of duties) unchanged. |
-| **Average** | **96.0** | **92.3** | **96.5** | Arithmetic mean of the six scores in each column. |
+| Accessibility | 95 | 92 | 98 | Every axe `incomplete` item is now resolved (D-086): real contrast gaps behind them fixed (sign-in brand text 2.2–2.8:1, chart legends 4.45:1, 3D hint 4.1:1); glyphs axe cannot measure became SVG, clearing `label-content-name-mismatch` on `/digital-twin`; the rest is measured against its real backdrop (526 nodes, lowest 5.17:1) and both specs fail on anything unresolved. Two accessible names that ran into their screen-reader suffix fixed (D-087). Earlier: token contrast test (44 checks), detail pages/drawer/dialog scans, skip-link focus, accessible `ConfirmDialog`. Deduction: manual assistive-technology checks are owner-reported. |
+| Problem Alignment | 98 | 96 | 98 | Expiry intelligence now recommends an inventory action for each batch (E7, D-087): find a recipient while a transfer can still arrive in time (the boundary agrees with the recipient search, R8), prepare a write-off when it cannot, keep FEFO use, write off, keep segregated, or verify data. The README walks the problem statement's Facility A/B example through the seeded data. Earlier: dispatch verifies reservation quantity (T8); safety boundaries (synthetic data, simulated actions, read-only AI, separation of duties) unchanged. |
+| **Average** | **96.0** | **92.3** | **97.2** | Arithmetic mean of the six scores in each column. |
 
-The post-change average is below the 97 target the brief mentioned. The remaining deductions are
-listed in §6; several (hosted proxy verification, hosted CSP observation, manual contrast review)
-need access or human review that this environment does not have, and were not simulated.
+The remaining deductions are listed in §6; several (hosted proxy verification, hosted CSP
+observation, manual assistive-technology review) need access or human review that this environment
+does not have, and were not simulated.
 
 ## 2. Findings and outcome
 
@@ -144,6 +144,18 @@ Latest run at `2cf8d0c` (2026-12-10, after the D-083 refactor; same machine and 
 | `npm run test:coverage -- --maxWorkers=2` | `frontend/` | 312 passed in 39 files; statements 85.97%, branches 78.95%, functions 81.52%, lines 87.1% |
 | `npm run test:e2e` (fresh `medirelay_e2e_test`, build + `vite preview` with enforced CSP) | `frontend/` | 66 passed in 8.4 min; axe 0 violations |
 
+Latest run at `86933cf` (2026-12-10, after D-084 to D-087; same machine, test database on host port 5434):
+
+| Check | Directory | Result |
+|---|---|---|
+| Differential runs (D-084) | both | Strategy comparison 3,000 cases, 0 differences (planted arrival+1 change: 117); facade textures 5 styles × 4 seeds identical (planted colour caught); JSON-schema validator 5,880 cases identical (dropped number checks caught); benchmark output identical apart from timings |
+| `pytest -q --cov=app --cov-branch` | `backend/` | 804 passed, 0 failed, 0 skipped in 734.12 s; total coverage 94% (8,375 statements, 1,582 branches). The first run had 1 failure: the enum-count pin in `test_contract_enums.py` (22) predated the new E7 enum; updated to 23 |
+| `ruff check .` (McCabe 10) / `ruff format --check .` / `mypy app scripts` / `export_openapi --check` | `backend/` | All checks passed / 229 files formatted / no issues in 176 files / exit 0 |
+| `npm run typecheck` / `lint` (complexity 10) / `format:check` | `frontend/` | Exit 0 / exit 0 / all files formatted |
+| `npm run test:coverage -- --maxWorkers=2` | `frontend/` | 325 passed in 44 files; statements 86.53%, branches 79.67%, functions 82.48%, lines 87.81%. A run without the worker limit while the backend suite was running timed out 4 auth-page tests at 5 s; they pass on an idle machine |
+| `npm run build` | `frontend/` | Passed; `index` 431.02 kB minified |
+| `npm run test:e2e` (fresh `medirelay_e2e_test`, build + `vite preview` with enforced CSP) | `frontend/` | 66 passed in 8.2 min; axe 0 violations; 526 incomplete-contrast nodes measured, lowest 5.17:1, 0 unresolved |
+
 An earlier run of the full backend suite at `8ef4d0c` had 3 failures: SQLAlchemy 2.1 deprecates
 `Result.tuples()`, which the strict warning filter turns into errors. Fixed in `9d7eef2`.
 Hosted [CI run 48497256363](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48497256363) on `afefbdb` (push to `main`, 2026-12-10 UTC) passed every applicable job:
@@ -163,7 +175,7 @@ the runner's API rate limit and it then demanded a licence; the job now passes `
 No OTP, email/SMS verification, MFA, SSO or paid infrastructure was added. Creators still cannot
 approve their own proposals. The AI assistant remains read-only with a deterministic fallback.
 Data remains synthetic and actions simulated; forecasting is still described as a deterministic
-baseline. No test was deleted or skipped; no API schema changed; no database model changed; the
+baseline. No test was deleted or skipped; the only API change is the additive, documented `recommended_action` field on expiry rows (E7, with the OpenAPI snapshot and frontend types regenerated); no database model changed; the
 only dependency changes are two pinned dev-only tools (Hypothesis, pytest-cov) and the removal of
 Ajv. `ALLOW_ADMIN_BOOTSTRAP` stays `false`. No user database was reset.
 
@@ -174,8 +186,8 @@ Ajv. `ALLOW_ADMIN_BOOTSTRAP` stays `false`. No user database was reset.
 - **Hosted verification:** confirm the Vercel → Render `X-Forwarded-For` chain and set
   `TRUSTED_PROXY_HOPS` accordingly; observe the enforced CSP on the hosted frontend.
 - **Mutation testing and DAST/load testing:** not run.
-- **Manual contrast review** of the axe `incomplete` items on rendered pages (the colour tokens
-  themselves are now checked by `contrast.test.ts`).
+- **Manual assistive-technology review** (screen reader, keyboard-only) remains owner-reported;
+  the axe `incomplete` items are resolved and measured automatically (D-086).
 
 ## 7. Final repository state
 

@@ -17,7 +17,7 @@
 |---|---|---|---|
 | Predict medicine stockouts | Forecast usable stock, dated confirmed inbound and data-quality limits. The calculation is a deterministic, recency-weighted demand baseline plus backend stock projection—not trained ML. | `backend/app/algorithms/forecasting.py`, `projection.py`; `backend/tests/unit/test_forecasting.py`, `test_projection.py` | Stockout Forecasts and forecast detail |
 | Improve network visibility | Scoped facility, inventory, dashboard and consumption-trend reads. | `backend/app/api/v1/dashboard.py`, `facilities.py`, `inventory.py`, `consumption.py`; `backend/tests/integration/test_api_read.py`, `test_dashboard_window.py` | Overview, Facilities, Inventory |
-| Reduce expiry waste | FEFO ordering and residual-stock projection; expired, recalled, quarantined and damaged stock is excluded from usable stock. | `backend/app/algorithms/expiry.py`, `projection.py`; `backend/tests/unit/test_expiry.py`, `test_projection.py` | Expiry Intelligence |
+| Reduce expiry waste | FEFO ordering and residual-stock projection; expired, recalled, quarantined and damaged stock is excluded from usable stock. Each at-risk batch carries a backend-chosen recommended action (find a recipient, prepare write-off, use in FEFO order, write off, keep segregated, verify expiry date, review demand data; rule E7). | `backend/app/algorithms/expiry.py`, `projection.py`; `backend/tests/unit/test_expiry.py`, `test_expiry_actions.py`, `test_projection.py` | Expiry Intelligence |
 | Redistribute safely | Constrained donor ranking/allocation checks reserves, reservations, usable batches, expiry at arrival, recipient absorbability, route and cold-chain support. High on-hand stock alone does not make a donor eligible. | `backend/app/algorithms/redistribution.py` and `redistribution_*.py`; `backend/tests/unit/test_redistribution.py`, `tests/integration/test_api_m6.py::test_cold_chain_and_expiry_rescue_s3` | Redistribution and recipient options |
 | Plan procurement | Deterministic recommendations account for stock, inbound, demand, lead time, pack size and minimum order quantity. | `backend/app/algorithms/procurement.py`, `backend/app/services/procurement.py`; `backend/tests/integration/test_api_m6.py`, `test_api_m7.py` | Procurement and proposals |
 | Explain evidence | Optional LLM explains results from allowlisted read-only backend tools; rule-based fallback works without an AI key. It does not calculate stock or approve transactions. | `backend/app/services/assistant/`, `backend/app/api/v1/assistant.py`; `backend/tests/integration/test_assistant.py`, `tests/unit/test_assistant_fallback.py` | AI Copilot |
@@ -28,16 +28,29 @@
 Every quantity is computed by the FastAPI backend; the React app only displays API data.
 Units are never summed across different medicines.
 
-### Example: cold-chain and expiry-aware redistribution
+### Worked example: the problem statement's scenario in the seeded data
 
-The pinned synthetic S3 Oxytocin case in
-`backend/tests/integration/test_api_m6.py::test_cold_chain_and_expiry_rescue_s3` forecasts a
-stockout at `NV-DH02` on **2026-12-13**. `NV-RH01` is a feasible donor with a **240-unit total
-candidate transfer**. Its near-expiry batch has 400 units available but only **190 absorbable**
-before the expiry/receiving buffer, so 190 units are counted as rescued from expiry. These values
-describe different things: 190 is the absorbable/rescued quantity from that batch, while 240 is the
-candidate total across the selected batches. The same test rejects Oxytocin candidates for
-`NV-CHC05`, which lacks cold-chain storage.
+The problem statement describes Facility A running out of Medicine X within days, while Facility B
+holds enough of it and part of B's stock may expire. The pinned synthetic S3 case is that
+situation (business date **2026-12-07**):
+
+| Problem statement | Seeded S3 case | Where to see it |
+|---|---|---|
+| Facility A may run out of Medicine X soon | `NV-DH02` runs out of Oxytocin 10 IU injection on **2026-12-13**, six days after the business date | Stockout Forecasts → forecast detail |
+| Facility B has enough X, and some of it may expire | `NV-RH01` holds Oxytocin; one batch expires in 28 days with projected residual stock, so its recommended action is **Find a recipient** | Expiry Intelligence |
+| Recommend redistribution | `NV-RH01` is the feasible donor: a **240-unit** candidate transfer, of which **190** units come from the near-expiry batch and are counted as rescued from expiry | Find redistribution options (or "Who can use this batch?" from the expiry row) |
+| A facility that cannot take it | `NV-CHC05` has no cold-chain storage, so every Oxytocin candidate for it is rejected (`STORAGE_REQUIREMENT_UNSUPPORTED`) | Redistribution |
+| Generate a transfer proposal | **Create transfer proposal** re-checks the donor and batches and records a proposal with its evidence (rule T2) | Transfers |
+| Approve and complete it | A different account approves, which revalidates and reserves the batches (T3), then simulates dispatch and receipt; the creator cannot approve their own proposal, and every step is audited | Transfer detail, Audit Trail |
+
+The 190 and 240 figures describe different things: 190 is what the recipient can absorb from the
+near-expiry batch before its expiry and receiving buffer, while 240 is the candidate total across
+the selected batches. Evidence: `backend/tests/integration/test_api_m6.py::test_cold_chain_and_expiry_rescue_s3`
+(forecast, donor, quantities, cold-chain rejection),
+`backend/tests/integration/test_api_read.py::test_expiry_rows_carry_the_e7_recommended_action`
+(the donor batch's recommended action) and `frontend/e2e/golden-flow.spec.ts` (forecast to
+proposal, separate reviewer approval, simulated dispatch and receipt, audit trail). Transfers are
+simulated operator actions on synthetic data; no real medicine moves.
 
 ## Demo data
 
@@ -222,7 +235,8 @@ compliance or production clinical use.
 
 Backend (from `backend/`): `.venv\Scripts\python -m pytest -q` ·
 `.venv\Scripts\python -m ruff check .` · `.venv\Scripts\python -m ruff format --check .` ·
-`.venv\Scripts\python -m mypy app`. Ruff and ESLint both enforce a complexity limit of 15; CI adds
+`.venv\Scripts\python -m mypy app`. Ruff and ESLint both enforce a complexity limit of 10, and every
+module stays within 400 lines (ESLint `max-lines`; `tests/unit/test_module_size.py`); CI adds
 `--cov=app --cov-branch` and uploads the coverage report. `tests/unit/test_properties.py` holds
 Hypothesis property tests for stock, FEFO, transfer and rate-limit invariants.
 

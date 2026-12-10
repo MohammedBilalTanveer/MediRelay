@@ -27,7 +27,8 @@ backend/
 │   ├── algorithms/           # pure domain calculations, no DB/IO/clock
 │   │   ├── demand.py, projection.py, forecasting.py, expiry.py
 │   │   ├── redistribution.py facade + redistribution_* domain-stage modules
-│   │   ├── strategy.py, procurement.py
+│   │   ├── strategy.py facade + strategy_types.py (results), strategy_inbound.py (hypothetical inbound)
+│   │   ├── procurement.py
 │   │   └── scenario.py facade + scenario_* event/snapshot/serialization/evaluation modules
 │   ├── services/             # read orchestration, simulated workflows, audit and locking
 │   │   ├── dashboard.py      # dashboard aggregation coordinator

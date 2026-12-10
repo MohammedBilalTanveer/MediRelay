@@ -44,8 +44,14 @@ the runner's API rate limit and it then demanded a licence; the job now passes `
 Latest full run at `2cf8d0c` (2026-12-10): backend **609 passed**, 0 failed, 0 skipped in 671 s with 94% branch-inclusive coverage (test database on host port 5434); frontend **312 passed** in 39 files with the D-082 coverage gate met (statements 85.97%, branches 78.95%, functions 81.52%, lines 87.1%); Ruff, Ruff format, Mypy, the OpenAPI snapshot check, ESLint (complexity 15), TypeScript and Prettier clean; Playwright **66 passed** against a fresh disposable database and the production build. Earlier: backend 599 / frontend 298 / Playwright 66 at `43ad7eb`; backend 596 and Playwright 62 at `1d4b372`. Rows below that cite run 48408059147 describe `e816709`; the hosted result for the pushed
 remediation is the run above. Detail: `docs/REPOSITORY_REMEDIATION_REPORT.md`.
 
+Local run at `86933cf` (2026-12-10, Windows 11; test database on host port 5434): backend **804 passed**, 0 failed, 0 skipped in 734 s with 94% branch-inclusive coverage; frontend **325 passed** in 44 files (statements 86.53%, branches 79.67%, functions 82.48%, lines 87.81%; thresholds met); Ruff (McCabe 10), Ruff format, Mypy, the OpenAPI snapshot check, ESLint (complexity 10), TypeScript and Prettier clean; Playwright **66 passed** in 8.2 min against a fresh disposable database and the production build, with 526 axe-incomplete contrast nodes measured (lowest 5.17:1), 0 unresolved and 0 violations. Not yet pushed, so no hosted run covers it.
+
 | Requirement | Branch evidence (local, 2026-12-10) |
 |---|---|
+| D-084 Complexity 10, 400-line module cap | Ruff C901 and ESLint `complexity` 10 clean; `tests/unit/test_module_size.py`; differential runs with 0 differences (remediation report §4); backend 804, frontend 325, Playwright 66 at `86933cf` |
+| D-085 Node 22.13 alignment | `src/test/node-version.test.ts`; `npm ci` on 22.13.0 succeeds, an unsatisfiable engine fails with `EBADENGINE` |
+| D-086 axe incomplete items resolved | `e2e/contrast.ts`; both accessibility specs: 526 nodes measured, lowest 5.17:1, 0 unresolved, 0 violations at `86933cf` |
+| D-087 / E7 Expiry recommended action | `tests/unit/test_expiry_actions.py` (incl. recipient-search cross-check); `test_api_read.py::test_expiry_rows_carry_the_e7_recommended_action`; `analytics.test.tsx` Expiry page test; backend 804 and frontend 325 passed |
 | D-075 Org admins cannot manage administrators | `tests/integration/test_account_lifecycle.py` (6 tests: session revocation, CSRF/Origin, org scope); full backend run passed |
 | D-076 Proxy-aware client identity | `tests/unit/test_client_identity.py` and property test; full backend run passed |
 | D-077 Enforced CSP, eval-free validation | `src/lib/api/json-schema.test.ts`, `src/test/security-headers.test.ts`; Playwright `csp.spec.ts` 0 violations on 23 routes (66/66 passed at `2cf8d0c`) |

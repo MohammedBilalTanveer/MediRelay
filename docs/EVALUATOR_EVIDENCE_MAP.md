@@ -10,10 +10,12 @@ Nothing here is a certification.
 | Claim | Evidence |
 |---|---|
 | Domain calculations live in a pure algorithms layer | `backend/app/algorithms/` (no database imports); `docs/ARCHITECTURE.md` §1-2 |
-| Complexity is gated | `backend/pyproject.toml` (`C90`, max 15, no exceptions); `frontend/eslint.config.js` (`complexity` 15); D-079, D-083 |
-| Large functions were decomposed with proof of equivalence | `redistribution_candidate.py`, `strategy.py`, `transfer_checks.py`: differential snapshot of 2,976 decisions byte-identical; `forecasting.py`, `projection.py`: 60,000 generated cases with 0 differences (D-083; remediation report §4) |
+| Complexity and size are gated | `backend/pyproject.toml` (`C90`, max 10, no exceptions); `frontend/eslint.config.js` (`complexity` 10, `max-lines` 400); `backend/tests/unit/test_module_size.py` (every `app/` and `scripts/` module within 400 lines); D-079, D-083, D-084 |
+| Large functions were decomposed with proof of equivalence | `redistribution_candidate.py`, `strategy.py`, `transfer_checks.py`: differential snapshot of 2,976 decisions byte-identical; `forecasting.py`, `projection.py`: 60,000 generated cases with 0 differences (D-083); scenario events, demand baseline, strategy comparison, facade textures and the JSON-schema validator: 0 differences over generated inputs with a planted change detected in each (D-084; remediation report §4) |
+| Shared building blocks instead of copies | `frontend/src/lib/useUpdateParams.ts` used by every filtered list page; `components/common/FacilityMedicineFilters.tsx` and `FilterFields.tsx` (D-084) |
 | Admin UI is split into focused, tested parts | `frontend/src/features/admin/` (`adminAccess.ts`, `adminActions.ts`, `AccessForm`, `AccountsTable`, `MembershipPanel`, `LifecycleActions`) and their tests |
 | Static checks | Ruff, Ruff format, Mypy strict (`backend/`); ESLint, TypeScript, Prettier (`frontend/`) |
+| Toolchain matches its dependencies | `frontend/.nvmrc` (Node 22.13) read by every CI `setup-node` step; `engines` `^22.13.0` with `engine-strict`; `src/test/node-version.test.ts`; D-085 |
 
 ## Security
 
@@ -51,6 +53,7 @@ Nothing here is a certification.
 
 | Claim | Evidence |
 |---|---|
+| axe `incomplete` items are resolved, not left for review | `frontend/e2e/contrast.ts` measures every remaining contrast item against its real backdrop; both accessibility specs fail on an unresolved item or a ratio below 4.5:1 (3:1 large text); D-086 |
 | WCAG 2.2 A/AA automated scans fail on any violation | `frontend/e2e/accessibility.spec.ts` (23 routes); `frontend/e2e/accessibility-states.spec.ts` (detail pages, open drawer and dialog, skip-link and focus behaviour, D-082); `docs/ACCESSIBILITY_AUDIT.md` |
 | Colour tokens meet WCAG contrast minimums | `frontend/src/styles/contrast.test.ts` (text 4.5:1, focus, icons and form-control boundaries 3:1) |
 | Accessible confirmations instead of `window.confirm` | `frontend/src/components/common/ConfirmDialog.tsx` (focus trap, labelled dialog, Escape) used by admin actions |
@@ -62,6 +65,8 @@ Nothing here is a certification.
 | Claim | Evidence |
 |---|---|
 | Challenge-to-capability mapping | `README.md` capability table |
+| The problem statement's worked example runs end to end | `README.md` "Worked example" (Facility A/B, Medicine X mapped to the seeded S3 Oxytocin case); `test_api_m6.py::test_cold_chain_and_expiry_rescue_s3`; `frontend/e2e/golden-flow.spec.ts` |
+| Expiry intelligence recommends an inventory action | Rule E7 (`docs/DOMAIN_RULES.md`); `recommend_expiry_action` in `backend/app/algorithms/expiry.py`; `tests/unit/test_expiry_actions.py` (including the cross-check with the recipient search); `test_api_read.py::test_expiry_rows_carry_the_e7_recommended_action`; Expiry page "Recommended action" column; D-087 |
 | Domain rules and contracts | `docs/DOMAIN_RULES.md`, `docs/API_CONTRACT.md` |
 | Synthetic data and simulated actions are labelled | `docs/ASSUMPTIONS_AND_LIMITATIONS.md`; persistent `DEMO MODE · SYNTHETIC DATA` banner |
 | Deterministic forecasting, not ML | `README.md`; `backend/app/algorithms/forecasting.py` |

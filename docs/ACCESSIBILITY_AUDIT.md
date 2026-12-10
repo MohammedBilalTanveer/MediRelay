@@ -1,6 +1,10 @@
 # Accessibility audit — authenticated application
 
-## Latest local run (2026-12-10, quality-hardening at `43ad7eb`, repeated at `2cf8d0c`)
+## Latest local run (2026-12-10, quality-hardening at `86933cf`)
+
+Same runner and stack as below. **66 tests passed** in 8.2 minutes. The axe `incomplete` items listed below are now resolved (D-086). The real contrast problems behind them were fixed: brand text on the navy sign-in panel (2.2–2.8:1), chart legend text in series colours (4.45:1) and the 3D view hint over a dark scene (4.1:1). Symbol glyphs that axe cannot measure became SVG shapes and icons, which also cleared `label-content-name-mismatch` on `/digital-twin`. A nested `main` landmark and a prohibited `aria-label` were removed. Everything axe still cannot decide is measured against its real backdrop by `e2e/contrast.ts`, and both accessibility specs fail on any unresolved item or any ratio below 4.5:1 (3:1 for large text). This run measured **526 nodes, lowest 5.17:1, 0 unresolved, 0 violations**. Colours planted below the threshold were caught on `/forecasts`, `/equity` and `/forecasts/accuracy`. Two accessible names that ran their screen-reader suffix into the visible text ("…batch?Batch LOT-777") were also fixed (D-087).
+
+## Earlier local run (2026-12-10, quality-hardening at `43ad7eb`, repeated at `2cf8d0c`)
 
 - **Runner/browser:** Windows 11 x64; installed Microsoft Edge (headless); Playwright 1.65.2;
   axe-core 4.14.1.

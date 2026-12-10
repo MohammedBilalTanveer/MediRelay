@@ -115,6 +115,8 @@ rate-limit tests verify this boundary.
 | 26 | Missing LLM key → fallback mode, app works | Plan §12.4 | `tests/integration/test_assistant.py` |
 | 27 | Assistant cannot call a non-allowlisted/mutating tool; prompt injection | Plan §12 | `test_assistant.py` |
 | 28 | Seed reconciles: on_hand = Σ movements, reserved = Σ active reservations | I2, T8 | `tests/integration/test_seed_scenarios.py`, `tests/unit/test_seed_builder.py` |
+| 29 | Expiry recommended action per status; transfer boundary `dispatch_handling_days + receiving_buffer_days` agrees with the recipient search | E7, B4, R8 | `tests/unit/test_expiry_actions.py`; `test_api_read.py::test_expiry_rows_carry_the_e7_recommended_action`; `analytics.test.tsx` (Expiry page) |
+| 30 | Every module within the size cap | D-084 | `tests/unit/test_module_size.py`; ESLint `max-lines` |
 
 ## 3. API integration tests (M3+)
 Status codes and schemas for every mounted route; all operational reads and writes in both data

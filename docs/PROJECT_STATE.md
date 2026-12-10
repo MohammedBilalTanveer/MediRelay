@@ -5,6 +5,10 @@ documented synthetic seed anchor is 2026-12-07 when that setting is configured.
 
 _Last verified: 2026-12-10 · source commit `e8167098819e47eb0c7236beffabb2cdeffb07d2`._
 
+## Local hardening after the push (2026-12-10, committed on `quality-hardening`, not pushed)
+
+D-084 to D-087: complexity 10 on both stacks with a backend 400-line module cap, Node 22.13 pinned for CI, packages and Vercel, every axe `incomplete` item resolved or measured (and gated), and an E7 recommended inventory action on each expiry row, with a README walkthrough of the problem statement's example. Local run at `86933cf` (2026-12-10, Windows 11; test database on host port 5434): backend **804 passed**, 0 failed, 0 skipped in 734 s with 94% branch-inclusive coverage; frontend **325 passed** in 44 files (statements 86.53%, branches 79.67%, functions 82.48%, lines 87.81%; thresholds met); Ruff (McCabe 10), Ruff format, Mypy, the OpenAPI snapshot check, ESLint (complexity 10), TypeScript and Prettier clean; Playwright **66 passed** in 8.2 min against a fresh disposable database and the production build, with 526 axe-incomplete contrast nodes measured (lowest 5.17:1), 0 unresolved and 0 violations. Hosted CI has not run on these commits.
+
 ## Remediation branch, merged and pushed (2026-12-10)
 
 Branch `quality-hardening` was fast-forwarded into `main` and pushed on 2026-12-10 (`3338417`,
