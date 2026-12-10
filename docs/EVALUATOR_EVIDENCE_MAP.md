@@ -26,7 +26,7 @@ Nothing here is a certification.
 | Proxy-aware, unforgeable rate-limit identity | `backend/app/api/client_identity.py`; `tests/unit/test_client_identity.py`; property test in `test_properties.py`; D-076 |
 | API responses not cached; load-nothing CSP | `backend/app/core/middleware.py`; `tests/unit/test_api_foundation.py`; D-078 |
 | Enforced browser CSP without `unsafe-eval` | `frontend/vercel.json`; `src/test/security-headers.test.ts`; `e2e/csp.spec.ts`; `src/lib/api/json-schema.ts`; D-077 |
-| Separation of duties | `require_independent_reviewer`; `tests/integration/test_api_m7.py`; E2E creator/reviewer identities (D-074) |
+| Separation of duties | `require_independent_reviewer`; `tests/integration/test_api_m7*.py`; E2E creator/reviewer identities (D-074) |
 | Dependency and secret hygiene | CI `security` job (pip-audit, npm audit, Gitleaks, tracked env-file check) |
 | Threats and residual risk | `docs/SECURITY_THREAT_MODEL.md` |
 
@@ -44,7 +44,7 @@ Nothing here is a certification.
 |---|---|
 | Backend unit and PostgreSQL integration tests | `backend/tests/`; CI `backend` job with branch coverage artifact |
 | Property-based invariants | `backend/tests/unit/test_properties.py` (Hypothesis) |
-| Regression for the dispatch reservation bug | `test_api_m7.py::test_dispatch_rejects_a_reservation_that_no_longer_matches_the_item` (failed before the fix) |
+| Regression for the dispatch reservation bug | `test_api_m7_guards.py::test_dispatch_rejects_a_reservation_that_no_longer_matches_the_item` (failed before the fix) |
 | Frontend unit/component tests | `frontend/src/**/*.test.ts(x)` (Vitest); coverage thresholds enforced in CI by `vite.config.ts` (D-082) |
 | Browser workflows, accessibility, CSP and layout | `frontend/e2e/*.spec.ts` (Playwright) |
 | Requirement traceability | `docs/TEST_PLAN.md`, `docs/TEST_MATRIX.md` |

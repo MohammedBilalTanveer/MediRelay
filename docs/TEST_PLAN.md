@@ -87,42 +87,42 @@ rate-limit tests verify this boundary.
 
 | # | Case | Rule IDs | Test location (planned) |
 |---|---|---|---|
-| 1 | Zero usable stock | Q4, S5 | `tests/unit/test_forecasting.py` |
-| 2 | Zero demand (sufficient history) | F6, S1, E4 | `test_demand.py`, `test_forecasting.py`, `test_expiry.py` |
+| 1 | Zero usable stock | Q4, S5 | `tests/unit/test_forecasting*.py` |
+| 2 | Zero demand (sufficient history) | F6, S1, E4 | `test_demand.py`, `test_forecasting*.py`, `test_expiry.py` |
 | 3 | Missing / insufficient history (not treated as zero) | F2, F5, F6, S5 | `test_demand.py` |
 | 4 | Imputed and duplicate observations | F3, F4 | `test_demand.py` |
-| 5 | Inbound before vs after projected stockout; overdue inbound | Q9, Q12, S2 | `test_projection.py`, `test_forecasting.py` |
-| 6 | Proposed / approved-not-dispatched inbound not counted | Q10, Q11, PR7 | `test_forecasting.py`, `test_procurement.py` |
+| 5 | Inbound before vs after projected stockout; overdue inbound | Q9, Q12, S2 | `test_projection.py`, `test_forecasting*.py` |
+| 6 | Proposed / approved-not-dispatched inbound not counted | Q10, Q11, PR7 | `test_forecasting*.py`, `test_procurement.py` |
 | 7 | FEFO across ≥2 batches, no double counting | §6, P4 | `test_projection.py` |
 | 8 | Expired batch (incl. expiry date = as_of) | B1, E3 | `test_projection.py`, `test_expiry.py` |
-| 9 | Recalled / quarantined / damaged batch excluded everywhere | B5 | `test_expiry.py`, `test_redistribution.py`, integration recall flow |
-| 10 | Donor protected-stock breach; no double-subtracted reservations | Q6, Q7, R4.6, R4.10 | `test_redistribution.py` |
-| 11 | Batch expires before arrival + receiving buffer | B4, R4.7 | `test_redistribution.py` |
-| 12 | Recipient cannot absorb before expiry | R4.9 | `test_redistribution.py` |
-| 13 | Late transport → non-preventive / beyond horizon | R4.8, R5 | `test_redistribution.py` |
-| 14 | Cold chain unsupported; route missing/unavailable; donor closed | R4.1–R4.4 | `test_redistribution.py` |
+| 9 | Recalled / quarantined / damaged batch excluded everywhere | B5 | `test_expiry.py`, `test_redistribution*.py`, integration recall flow |
+| 10 | Donor protected-stock breach; no double-subtracted reservations | Q6, Q7, R4.6, R4.10 | `test_redistribution*.py` |
+| 11 | Batch expires before arrival + receiving buffer | B4, R4.7 | `test_redistribution*.py` |
+| 12 | Recipient cannot absorb before expiry | R4.9 | `test_redistribution*.py` |
+| 13 | Late transport → non-preventive / beyond horizon | R4.8, R5 | `test_redistribution*.py` |
+| 14 | Cold chain unsupported; route missing/unavailable; donor closed | R4.1–R4.4 | `test_redistribution*.py` |
 | 15 | Medicine presentation mismatch | M3 | `test_redistribution.py::test_unverified_presentation_is_excluded`; `test_api_m7.py::test_create_transfer_rejects_breach_ineligible_and_oversized` |
 | 16 | Multi-donor totals never exceed availability | ST1, ST3 | `test_strategy.py::test_multi_donor_totals_never_exceed_any_donor_surplus_or_batch` |
-| 17 | Lead time unknown | Q6, S3, PR1 | `test_forecasting.py`, `test_procurement.py` |
+| 17 | Lead time unknown | Q6, S3, PR1 | `test_forecasting*.py`, `test_procurement.py` |
 | 18 | Supplier pack size + MOQ rounding; no supplier data | PR8 | `test_procurement.py` |
 | 19 | Procurement does not double-count stock/inbound; expiry loss added | PR4–PR6 | `test_procurement.py` |
-| 20 | Invalid state transitions; repeated transition | T1, PW1 | `tests/integration/test_api_m7.py` (`test_full_lifecycle_quantities_reconcile`, `test_reject_and_cancel_release_everything`, `test_procurement_lifecycle`) |
-| 21 | Approval creates reservations exactly once; reject/cancel releases | T3–T5, T8 | `test_api_m7.py` (`test_full_lifecycle_quantities_reconcile`, `test_reject_and_cancel_release_everything`, `test_competing_proposals_second_approval_fails_revalidation`) |
-| 22 | Operational access requires an active session and backend permission/scope checks in both data modes; mutations remain simulated and demo-mode-only | D-068, D-070, T3 | `test_auth.py`, `test_api_foundation.py`, `test_workflow_concurrency.py`, frontend workflow E2E |
+| 20 | Invalid state transitions; repeated transition | T1, PW1 | `tests/integration/test_api_m7.py::test_full_lifecycle_quantities_reconcile`, `test_api_m7_guards.py::test_reject_and_cancel_release_everything`, `test_api_m7_procurement.py::test_procurement_lifecycle` |
+| 21 | Approval creates reservations exactly once; reject/cancel releases | T3–T5, T8 | `test_api_m7.py::test_full_lifecycle_quantities_reconcile`; `test_api_m7_guards.py` (`test_reject_and_cancel_release_everything`, `test_competing_proposals_second_approval_fails_revalidation`) |
+| 22 | Operational access requires an active session and backend permission/scope checks in both data modes; mutations remain simulated and demo-mode-only | D-068, D-070, T3 | `test_auth.py`, `test_auth_admin.py`, `test_api_foundation.py`, `test_workflow_concurrency.py`, frontend workflow E2E |
 | 23 | Concurrent approvals cannot over-allocate (real PostgreSQL, two sessions) | T3, T8 | `tests/integration/test_workflow_concurrency.py` |
-| 24 | Dispatch/receipt update ledger exactly once; batch identity preserved | T6, T7, I1, I2 | `test_api_m7.py` (`test_full_lifecycle_quantities_reconcile`, `test_receive_increases_existing_batch_and_detects_identity_conflict`, `test_dispatch_rejects_a_reservation_that_no_longer_matches_the_item`) |
+| 24 | Dispatch/receipt update ledger exactly once; batch identity preserved | T6, T7, I1, I2 | `test_api_m7.py` (`test_full_lifecycle_quantities_reconcile`, `test_receive_increases_existing_batch_and_detects_identity_conflict`); `test_api_m7_guards.py::test_dispatch_rejects_a_reservation_that_no_longer_matches_the_item` |
 | 25 | Scenario deterministic + live inventory unchanged | SC6 | `test_scenario.py`, `tests/integration/test_api_simulations.py` |
 | 26 | Missing LLM key → fallback mode, app works | Plan §12.4 | `tests/integration/test_assistant.py` |
 | 27 | Assistant cannot call a non-allowlisted/mutating tool; prompt injection | Plan §12 | `test_assistant.py` |
 | 28 | Seed reconciles: on_hand = Σ movements, reserved = Σ active reservations | I2, T8 | `tests/integration/test_seed_scenarios.py`, `tests/unit/test_seed_builder.py` |
-| 29 | Expiry recommended action per status; transfer boundary `dispatch_handling_days + receiving_buffer_days` agrees with the recipient search | E7, B4, R8 | `tests/unit/test_expiry_actions.py`; `test_api_read.py::test_expiry_rows_carry_the_e7_recommended_action`; `analytics.test.tsx` (Expiry page) |
+| 29 | Expiry recommended action per status; transfer boundary `dispatch_handling_days + receiving_buffer_days` agrees with the recipient search | E7, B4, R8 | `tests/unit/test_expiry_actions.py`; `test_api_read.py::test_expiry_rows_carry_the_e7_recommended_action`; `src/features/expiry/expiry.test.tsx` |
 | 30 | Every module within the size cap | D-084 | `tests/unit/test_module_size.py`; ESLint `max-lines` |
 
 ## 3. API integration tests (M3+)
 Status codes and schemas for every mounted route; all operational reads and writes in both data
 modes require an active session and applicable permission/scope; health and minimal metadata remain
 public; signup stays pending until approved; login/session/CSRF/password flows are covered by
-`tests/integration/test_auth.py`; session revocation on suspend, deactivate and password reset,
+`tests/integration/test_auth.py` and `test_auth_admin.py`; session revocation on suspend, deactivate and password reset,
 CSRF/Origin rejection and organization-administrator scope (including the D-075 peer-administrator
 rule) are covered by `tests/integration/test_account_lifecycle.py`; 403 `DEMO_ACTIONS_DISABLED` for state changes when
 `APP_MODE=readonly`; 404 unknown IDs; 422 invalid filters/bodies; error shape conformance;
@@ -142,8 +142,8 @@ Planned scenarios and where they are covered:
 4. Dispatch + receive (simulated) → status received — `golden-flow.spec.ts`; ledger effects are asserted in `tests/integration/test_api_m7.py`.
 5. Demand-surge scenario on an isolated snapshot → scenario detail — `golden-flow.spec.ts`; "live inventory unchanged" is asserted in `tests/integration/test_api_simulations.py`, not in E2E.
 6. Recall/quarantine batches → simulated status update and one-way recall UI — `golden-flow.spec.ts`;
-   API usability/transfer assertions remain in `tests/integration/test_api_m7.py` and
-   `test_api_m6.py`.
+   API usability/transfer assertions remain in `tests/integration/test_api_m7*.py` and
+   `test_api_m6*.py`.
 7. Procurement recommendation → simulated proposal, approval, order and receipt — `golden-flow.spec.ts`.
 Also: Copilot answers with an honest mode label (rule-based or AI) — `golden-flow.spec.ts`;
 axe WCAG 2.2 A/AA scan of 23 routes, failing on a violation of any impact and printing `incomplete`
@@ -248,18 +248,3 @@ Historical dashboard follow-up (2026-12-09; `main` at `34c6526` with uncommitted
 statements and returned identical 20,985-byte responses. The complete backend suite after these
 changes passed 503 tests in 497.72 seconds; details and per-endpoint results are in
 `docs/PERFORMANCE_BASELINE.md`.
-
-## 8. Historical modularization verification (2026-12-09)
-
-After the seed, scenario, redistribution, procurement workflow and simulation refactors:
-
-- Seed unit/integration suites passed and the canonical seed digest remained
-  `5c186dd854c46fe2e6fe71e49dfc7a7922f3f558a2e0255ec74e620bbef4fe3f`.
-- The complete backend suite passed 502 tests against the isolated `_test` database.
-- Backend Ruff, Ruff format, Mypy and OpenAPI freshness passed.
-- Frontend typecheck, ESLint, Prettier, 166 Vitest tests and production build passed.
-- Playwright passed 28 tests, including 17 axe scans and six responsive viewport checks.
-
-The above modularization results are historical and predate the current `e816709` verification.
-The local E2E attempt at that point was stopped before a final result; the later hosted run
-48408059147 passed all 37 Playwright tests, as recorded above.

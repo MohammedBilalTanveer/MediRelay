@@ -29,7 +29,7 @@ Rule IDs (e.g. `Q4`, `R2`) are referenced by tests and code comments.
 
 ## 1. Canonical enums
 
-Mirrored exactly in DB check constraints, Pydantic enums and `frontend/src/types/api.ts`.
+Mirrored exactly in DB check constraints, Pydantic enums and `frontend/src/types/api/`.
 
 | Enum | Values |
 |---|---|

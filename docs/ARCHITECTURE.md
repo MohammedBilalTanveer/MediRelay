@@ -95,7 +95,7 @@ frontend/src/
 │                       # redistribution, procurement, transfers, simulations, assistant,
 │                       # admin, account, anomalies, equity, digital-twin, activity
 ├── lib/                # API client (eval-free OpenAPI response validation, fetch/error mapping), query keys and formatters
-├── types/api.ts        # TS mirror of backend schemas — lead-owned
+├── types/api/          # TS mirror of backend schemas, one file per contract area — lead-owned
 ├── styles/             # tokens.css (plan §10.2 tokens), globals
 └── test/               # setup, MSW-free fixtures for component tests only
 ```
