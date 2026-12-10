@@ -12,12 +12,7 @@ import {
 } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Pagination } from '../../components/common/Pagination';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  UpdatingIndicator,
-} from '../../components/common/QueryState';
+import { EmptyState, QueryContent, UpdatingIndicator } from '../../components/common/QueryState';
 import { labelize } from '../../components/common/labels';
 import { StockHealthBar, StockHealthLegend } from '../../components/common/StockHealthBar';
 import { WidgetHeader } from '../../components/common/WidgetPanel';
@@ -171,105 +166,107 @@ export function FacilitiesPage() {
           </div>
         </form>
 
-        {query.isPending ? (
-          <LoadingState label="Loading facilities…" />
-        ) : query.isError ? (
-          <div className="p-4">
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          </div>
-        ) : query.data.items.length === 0 ? (
-          <EmptyState
-            title="No facilities match these filters."
-            hint="Clear a filter or change the search text."
-          />
-        ) : (
-          <>
-            <DataTable caption="Facilities">
-              <thead>
-                <tr>
-                  <th scope="col" className={thClass}>
-                    Code
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Name
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Type
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Region
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Priority tier
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Cold chain
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Status
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Stock health
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Medicines monitored
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Synthetic location
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {query.data.items.map((facility) => (
-                  <tr key={facility.id}>
-                    <th
-                      scope="row"
-                      className={`${tdClass} whitespace-nowrap text-left font-medium`}
-                    >
-                      {facility.code}
-                    </th>
-                    <td className={`${tdClass} min-w-48`}>
-                      <Link to={`/facilities/${facility.id}`} className={linkClass}>
-                        {facility.name}
-                      </Link>
-                    </td>
-                    <td className={tdClass}>{labelize(facility.facility_type)}</td>
-                    <td className={tdClass}>{facility.region}</td>
-                    <td className={tdNumClass}>{facility.priority_tier}</td>
-                    <td className={tdClass}>{facility.has_cold_chain_storage ? 'Yes' : 'No'}</td>
-                    <td className={tdClass}>
-                      <StatusBadge
-                        tone={facility.status === 'active' ? 'success' : 'neutral'}
-                        label={labelize(facility.status)}
-                      />
-                    </td>
-                    <td className={tdClass}>
-                      <StockHealthCell counts={facility.risk_counts} />
-                    </td>
-                    <td className={tdNumClass}>{monitored(facility.risk_counts)}</td>
-                    <td className={`${tdClass} tabular whitespace-nowrap text-xs`}>
-                      {facility.latitude.toFixed(2)}, {facility.longitude.toFixed(2)}
-                    </td>
-                    <td className={`${tdClass} whitespace-nowrap`}>
-                      <Link to={`/facilities/${facility.id}`} className={linkClass}>
-                        View details <span className="sr-only">for {facility.name}</span>
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </DataTable>
-            <Pagination
-              page={query.data.page}
-              pageSize={query.data.page_size}
-              total={query.data.total}
-              onPageChange={(next) => update({ page: next > 1 ? String(next) : '' })}
+        <QueryContent
+          query={query}
+          loadingLabel="Loading facilities…"
+          insetError
+          isEmpty={(data) => data.items.length === 0}
+          empty={
+            <EmptyState
+              title="No facilities match these filters."
+              hint="Clear a filter or change the search text."
             />
-          </>
-        )}
+          }
+        >
+          {(data) => (
+            <>
+              <DataTable caption="Facilities">
+                <thead>
+                  <tr>
+                    <th scope="col" className={thClass}>
+                      Code
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Name
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Type
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Region
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      Priority tier
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Cold chain
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Status
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Stock health
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      Medicines monitored
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Synthetic location
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.items.map((facility) => (
+                    <tr key={facility.id}>
+                      <th
+                        scope="row"
+                        className={`${tdClass} whitespace-nowrap text-left font-medium`}
+                      >
+                        {facility.code}
+                      </th>
+                      <td className={`${tdClass} min-w-48`}>
+                        <Link to={`/facilities/${facility.id}`} className={linkClass}>
+                          {facility.name}
+                        </Link>
+                      </td>
+                      <td className={tdClass}>{labelize(facility.facility_type)}</td>
+                      <td className={tdClass}>{facility.region}</td>
+                      <td className={tdNumClass}>{facility.priority_tier}</td>
+                      <td className={tdClass}>{facility.has_cold_chain_storage ? 'Yes' : 'No'}</td>
+                      <td className={tdClass}>
+                        <StatusBadge
+                          tone={facility.status === 'active' ? 'success' : 'neutral'}
+                          label={labelize(facility.status)}
+                        />
+                      </td>
+                      <td className={tdClass}>
+                        <StockHealthCell counts={facility.risk_counts} />
+                      </td>
+                      <td className={tdNumClass}>{monitored(facility.risk_counts)}</td>
+                      <td className={`${tdClass} tabular whitespace-nowrap text-xs`}>
+                        {facility.latitude.toFixed(2)}, {facility.longitude.toFixed(2)}
+                      </td>
+                      <td className={`${tdClass} whitespace-nowrap`}>
+                        <Link to={`/facilities/${facility.id}`} className={linkClass}>
+                          View details <span className="sr-only">for {facility.name}</span>
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+              <Pagination
+                page={data.page}
+                pageSize={data.page_size}
+                total={data.total}
+                onPageChange={(next) => update({ page: next > 1 ? String(next) : '' })}
+              />
+            </>
+          )}
+        </QueryContent>
       </Card>
     </div>
   );

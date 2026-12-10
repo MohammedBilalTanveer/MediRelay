@@ -24,7 +24,7 @@ import { useChangeBatchStatus } from '../../lib/api/workflow';
 import { allowedBatchStatuses, useDemoActions } from '../../lib/workflow';
 import { formatDate, formatQuantity } from '../../lib/format';
 import type { BatchRow, BatchStatus } from '../../types/api';
-import { describeExpiry } from './expiry';
+import { batchUsability, describeExpiry } from './expiry';
 
 function batchErrorMessage(error: ApiError): string | undefined {
   if (error.status === 404) return 'This batch could not be found.';
@@ -192,10 +192,7 @@ export function BatchDetailPage() {
             <BatchStatusBadge status={b.status} />
           </Fact>
           <Fact label="Usability">
-            <StatusBadge
-              tone={b.is_expired ? 'critical' : b.is_usable ? 'success' : 'warning'}
-              label={b.is_expired ? 'Expired' : b.is_usable ? 'Usable' : 'Not usable'}
-            />
+            <StatusBadge {...batchUsability(b)} />
           </Fact>
           <Fact label="FEFO position">
             {b.fefo_position === null

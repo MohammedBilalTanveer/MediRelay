@@ -12,12 +12,7 @@ import {
 } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Pagination } from '../../components/common/Pagination';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  UpdatingIndicator,
-} from '../../components/common/QueryState';
+import { EmptyState, QueryContent, UpdatingIndicator } from '../../components/common/QueryState';
 import { WidgetHeader } from '../../components/common/WidgetPanel';
 import { labelize, medicineLabel } from '../../components/common/labels';
 import { useFacilities, useMedicines } from '../../lib/api/inventory';
@@ -220,106 +215,108 @@ export function ExpiryPage() {
           </div>
         </form>
 
-        {query.isPending ? (
-          <LoadingState label="Loading expiry risks…" />
-        ) : query.isError ? (
-          <div className="p-4">
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          </div>
-        ) : query.data.items.length === 0 ? (
-          <EmptyState
-            title="No batches match these filters."
-            hint="Clear a filter or widen the expiry window."
-          />
-        ) : (
-          <>
-            <DataTable caption="Expiry risks">
-              <thead>
-                <tr>
-                  <th scope="col" className={thClass}>
-                    Medicine / Batch
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Facility
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Expires
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Free quantity
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Projected consumed
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Projected residual
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Risk / status
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Details
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {query.data.items.map((row) => (
-                  <tr key={row.batch_id}>
-                    <td className={`${tdClass} min-w-44`}>
-                      <div className="font-medium">{medicineLabel(row.medicine)}</div>
-                      <Link
-                        to={`/inventory/batches/${encodeURIComponent(row.batch_id)}`}
-                        className={`${linkClass} text-xs`}
-                      >
-                        {row.batch_number}
-                      </Link>
-                    </td>
-                    <td className={`${tdClass} min-w-32`}>{row.facility.name}</td>
-                    <td className={`${tdClass} whitespace-nowrap`}>
-                      {formatDate(row.expires_on)}
-                      <span className="tabular block text-xs text-ink-muted">
-                        {row.days_to_expiry < 0
-                          ? `expired ${-row.days_to_expiry} d ago`
-                          : `in ${row.days_to_expiry} d`}
-                      </span>
-                    </td>
-                    <td className={tdNumClass}>
-                      {formatQuantity(row.available_quantity)} {row.medicine.base_unit}
-                    </td>
-                    <td className={tdNumClass}>
-                      {row.projected_consumed_before_expiry === null
-                        ? 'Not assessed'
-                        : formatQuantity(row.projected_consumed_before_expiry)}
-                    </td>
-                    <td className={tdNumClass}>
-                      {row.projected_residual_at_expiry === null
-                        ? 'Not assessed'
-                        : formatQuantity(row.projected_residual_at_expiry)}
-                    </td>
-                    <td className={tdClass}>
-                      <ExpiryRiskBadge level={row.risk_level} status={row.assessment_status} />
-                    </td>
-                    <td className={tdClass}>
-                      <Link
-                        to={`/redistribution/batch/${encodeURIComponent(row.batch_id)}`}
-                        className={linkClass}
-                      >
-                        Who can use this batch?
-                        <span className="sr-only"> Batch {row.batch_number}</span>
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </DataTable>
-            <Pagination
-              page={query.data.page}
-              pageSize={query.data.page_size}
-              total={query.data.total}
-              onPageChange={(next) => update({ page: String(next) })}
+        <QueryContent
+          query={query}
+          loadingLabel="Loading expiry risks…"
+          insetError
+          isEmpty={(data) => data.items.length === 0}
+          empty={
+            <EmptyState
+              title="No batches match these filters."
+              hint="Clear a filter or widen the expiry window."
             />
-          </>
-        )}
+          }
+        >
+          {(data) => (
+            <>
+              <DataTable caption="Expiry risks">
+                <thead>
+                  <tr>
+                    <th scope="col" className={thClass}>
+                      Medicine / Batch
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Facility
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Expires
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      Free quantity
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      Projected consumed
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      Projected residual
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Risk / status
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Details
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.items.map((row) => (
+                    <tr key={row.batch_id}>
+                      <td className={`${tdClass} min-w-44`}>
+                        <div className="font-medium">{medicineLabel(row.medicine)}</div>
+                        <Link
+                          to={`/inventory/batches/${encodeURIComponent(row.batch_id)}`}
+                          className={`${linkClass} text-xs`}
+                        >
+                          {row.batch_number}
+                        </Link>
+                      </td>
+                      <td className={`${tdClass} min-w-32`}>{row.facility.name}</td>
+                      <td className={`${tdClass} whitespace-nowrap`}>
+                        {formatDate(row.expires_on)}
+                        <span className="tabular block text-xs text-ink-muted">
+                          {row.days_to_expiry < 0
+                            ? `expired ${-row.days_to_expiry} d ago`
+                            : `in ${row.days_to_expiry} d`}
+                        </span>
+                      </td>
+                      <td className={tdNumClass}>
+                        {formatQuantity(row.available_quantity)} {row.medicine.base_unit}
+                      </td>
+                      <td className={tdNumClass}>
+                        {row.projected_consumed_before_expiry === null
+                          ? 'Not assessed'
+                          : formatQuantity(row.projected_consumed_before_expiry)}
+                      </td>
+                      <td className={tdNumClass}>
+                        {row.projected_residual_at_expiry === null
+                          ? 'Not assessed'
+                          : formatQuantity(row.projected_residual_at_expiry)}
+                      </td>
+                      <td className={tdClass}>
+                        <ExpiryRiskBadge level={row.risk_level} status={row.assessment_status} />
+                      </td>
+                      <td className={tdClass}>
+                        <Link
+                          to={`/redistribution/batch/${encodeURIComponent(row.batch_id)}`}
+                          className={linkClass}
+                        >
+                          Who can use this batch?
+                          <span className="sr-only"> Batch {row.batch_number}</span>
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+              <Pagination
+                page={data.page}
+                pageSize={data.page_size}
+                total={data.total}
+                onPageChange={(next) => update({ page: String(next) })}
+              />
+            </>
+          )}
+        </QueryContent>
       </Card>
     </div>
   );

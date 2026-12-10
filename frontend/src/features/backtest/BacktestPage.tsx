@@ -71,6 +71,15 @@ function MethodCard({ method, maxMae }: { method: BacktestMethod; maxMae: number
   );
 }
 
+/** " (first to last)" for the forecast origins, or nothing when there are none. */
+function originRange(origins: string[]): string {
+  const first = origins[0];
+  const last = origins.at(-1);
+  return first === undefined || last === undefined
+    ? ''
+    : ` (${formatDate(first)} to ${formatDate(last)})`;
+}
+
 export function BacktestPage() {
   const [params, update] = useUpdateParams();
   const facilityId = params.get('facility_id') ?? '';
@@ -124,11 +133,8 @@ export function BacktestPage() {
               )}
               <p className="mt-2 text-sm text-ink-muted">
                 {data.origins.length} forecast origin{data.origins.length === 1 ? '' : 's'}
-                {data.origins.length > 0
-                  ? ` (${formatDate(data.origins[0]!)} to ${formatDate(data.origins[data.origins.length - 1]!)})`
-                  : ''}
-                , {data.horizon_days}-day horizon. MAE is in units of the medicine; WAPE is a
-                percentage.
+                {originRange(data.origins)}, {data.horizon_days}-day horizon. MAE is in units of the
+                medicine; WAPE is a percentage.
               </p>
             </section>
           ) : null}

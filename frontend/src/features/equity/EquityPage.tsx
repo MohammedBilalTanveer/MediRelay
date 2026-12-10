@@ -29,7 +29,7 @@ import {
   thNumClass,
 } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
-import { EmptyState, ErrorState, LoadingState } from '../../components/common/QueryState';
+import { EmptyState, QueryContent } from '../../components/common/QueryState';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { labelize } from '../../components/common/labels';
 import { reasonText } from '../../components/common/reasonCodes';
@@ -169,95 +169,97 @@ export function EquityPage() {
         This view is diagnostic only — it never changes recommendations, rankings or approvals.
       </Callout>
 
-      {query.isPending ? (
-        <LoadingState label="Loading resource equity…" variant="page" />
-      ) : query.isError ? (
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-      ) : query.data.facilities.length === 0 ? (
-        <EmptyState title="No facilities to show." />
-      ) : (
-        <>
-          <ShareChart rows={query.data.facilities} />
-          <Card label="Facility equity">
-            <h2 className="px-4 pt-3 text-base font-semibold">
-              Facilities ({query.data.lookback_days}-day transfer lookback)
-            </h2>
-            <DataTable caption="Resource equity per facility" tall>
-              <thead>
-                <tr>
-                  <th scope="col" className={thClass}>
-                    Facility
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Tier
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Region
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Critical pairs
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    High pairs
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Share
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Received
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Sent
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Inbound pending
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {query.data.facilities.map((row) => (
-                  <tr key={row.facility.id}>
-                    <td className={tdClass}>
-                      <Link
-                        to={`/facilities/${encodeURIComponent(row.facility.id)}`}
-                        className={linkClass}
-                      >
-                        {row.facility.name}
-                      </Link>
-                    </td>
-                    <td className={tdClass}>Tier {row.priority_tier}</td>
-                    <td className={tdClass}>{labelize(row.region)}</td>
-                    <td className={tdNumClass}>{row.critical_pairs}</td>
-                    <td className={tdNumClass}>{row.high_pairs}</td>
-                    <td className={tdNumClass}>{row.share_of_network_critical_high_pct}%</td>
-                    <td className={tdNumClass}>{row.transfers_received}</td>
-                    <td className={tdNumClass}>{row.transfers_sent}</td>
-                    <td className={tdNumClass}>{row.inbound_pending}</td>
-                    <td className={tdClass}>
-                      {row.underserved ? (
-                        <div className="space-y-1">
-                          <StatusBadge tone="warning" label="Underserved" />
-                          {row.reason_codes.map((code) => (
-                            <p key={code} className="max-w-xs text-xs text-ink-muted">
-                              {reasonText(code)}
-                            </p>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-ink-muted">—</span>
-                      )}
-                    </td>
+      <QueryContent
+        query={query}
+        loadingLabel="Loading resource equity…"
+        loadingVariant="page"
+        isEmpty={(data) => data.facilities.length === 0}
+        empty={<EmptyState title="No facilities to show." />}
+      >
+        {(data) => (
+          <>
+            <ShareChart rows={data.facilities} />
+            <Card label="Facility equity">
+              <h2 className="px-4 pt-3 text-base font-semibold">
+                Facilities ({data.lookback_days}-day transfer lookback)
+              </h2>
+              <DataTable caption="Resource equity per facility" tall>
+                <thead>
+                  <tr>
+                    <th scope="col" className={thClass}>
+                      Facility
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Tier
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Region
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      Critical pairs
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      High pairs
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      Share
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      Received
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      Sent
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      Inbound pending
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Status
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </DataTable>
-          </Card>
-          <MetaNotes meta={query.data.meta} />
-        </>
-      )}
+                </thead>
+                <tbody>
+                  {data.facilities.map((row) => (
+                    <tr key={row.facility.id}>
+                      <td className={tdClass}>
+                        <Link
+                          to={`/facilities/${encodeURIComponent(row.facility.id)}`}
+                          className={linkClass}
+                        >
+                          {row.facility.name}
+                        </Link>
+                      </td>
+                      <td className={tdClass}>Tier {row.priority_tier}</td>
+                      <td className={tdClass}>{labelize(row.region)}</td>
+                      <td className={tdNumClass}>{row.critical_pairs}</td>
+                      <td className={tdNumClass}>{row.high_pairs}</td>
+                      <td className={tdNumClass}>{row.share_of_network_critical_high_pct}%</td>
+                      <td className={tdNumClass}>{row.transfers_received}</td>
+                      <td className={tdNumClass}>{row.transfers_sent}</td>
+                      <td className={tdNumClass}>{row.inbound_pending}</td>
+                      <td className={tdClass}>
+                        {row.underserved ? (
+                          <div className="space-y-1">
+                            <StatusBadge tone="warning" label="Underserved" />
+                            {row.reason_codes.map((code) => (
+                              <p key={code} className="max-w-xs text-xs text-ink-muted">
+                                {reasonText(code)}
+                              </p>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-ink-muted">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+            </Card>
+            <MetaNotes meta={data.meta} />
+          </>
+        )}
+      </QueryContent>
     </div>
   );
 }

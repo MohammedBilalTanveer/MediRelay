@@ -56,6 +56,42 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+const SAFE_METHODS = new Set(['GET', 'HEAD']);
+/** Auth endpoints answer 401 for bad credentials; that is not an expired session. */
+const CREDENTIAL_PATHS = new Set(['/api/v1/auth/login', '/api/v1/auth/signup']);
+
+function buildHeaders(method: string, hasJson: boolean, headers: HeadersInit | undefined): Headers {
+  const result = new Headers(headers);
+  result.set('Accept', 'application/json');
+  if (hasJson) result.set('Content-Type', 'application/json');
+  if (!SAFE_METHODS.has(method) && csrfToken) result.set('X-CSRF-Token', csrfToken);
+  return result;
+}
+
+/** A successful body must be present and match the documented OpenAPI response. */
+function checkedSuccessBody<T>(path: string, method: string, status: number, body: unknown): T {
+  if (body === null) {
+    throw new ApiError(status, 'INVALID_RESPONSE', 'The API returned an empty response.');
+  }
+  const validation = validateApiResponse(path, method, status, body);
+  if (!validation.valid) {
+    throw new ApiError(
+      status,
+      'INVALID_RESPONSE',
+      'The API response did not match its documented contract.',
+      { reason: validation.reason, issues: validation.issues },
+    );
+  }
+  return body as T;
+}
+
+function failure(status: number, body: unknown): ApiError {
+  if (isErrorResponse(body)) {
+    return new ApiError(status, body.error.code, body.error.message, body.error.details);
+  }
+  return new ApiError(status, 'HTTP_ERROR', `Request failed with status ${status}.`);
+}
+
 /**
  * Same-origin JSON request (Vite proxies /api and /health in development).
  * Never invents data: any failure becomes an ApiError for the UI's error state.
@@ -63,18 +99,12 @@ async function readJson(response: Response): Promise<unknown> {
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { acceptStatuses = [], json, headers, ...init } = options;
   const method = init.method ?? 'GET';
-  const requestHeaders = new Headers(headers);
-  requestHeaders.set('Accept', 'application/json');
-  if (json !== undefined) requestHeaders.set('Content-Type', 'application/json');
-  if (method !== 'GET' && method !== 'HEAD' && csrfToken) {
-    requestHeaders.set('X-CSRF-Token', csrfToken);
-  }
 
   let response: Response;
   try {
     response = await fetch(path, {
       ...init,
-      headers: requestHeaders,
+      headers: buildHeaders(method, json !== undefined, headers),
       body: json === undefined ? undefined : JSON.stringify(json),
       credentials: 'include',
     });
@@ -83,34 +113,11 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   }
 
   const body = await readJson(response);
-  if (response.status === 401 && path !== '/api/v1/auth/login' && path !== '/api/v1/auth/signup') {
+  if (response.status === 401 && !CREDENTIAL_PATHS.has(path)) {
     window.dispatchEvent(new Event('medirelay:unauthorized'));
   }
   if (response.ok || acceptStatuses.includes(response.status)) {
-    if (body === null) {
-      throw new ApiError(
-        response.status,
-        'INVALID_RESPONSE',
-        'The API returned an empty response.',
-      );
-    }
-    const validation = validateApiResponse(path, method, response.status, body);
-    if (!validation.valid) {
-      throw new ApiError(
-        response.status,
-        'INVALID_RESPONSE',
-        'The API response did not match its documented contract.',
-        { reason: validation.reason, issues: validation.issues },
-      );
-    }
-    return body as T;
+    return checkedSuccessBody<T>(path, method, response.status, body);
   }
-  if (isErrorResponse(body)) {
-    throw new ApiError(response.status, body.error.code, body.error.message, body.error.details);
-  }
-  throw new ApiError(
-    response.status,
-    'HTTP_ERROR',
-    `Request failed with status ${response.status}.`,
-  );
+  throw failure(response.status, body);
 }

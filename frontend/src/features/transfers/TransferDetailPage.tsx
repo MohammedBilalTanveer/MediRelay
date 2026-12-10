@@ -21,7 +21,7 @@ import { formatDateTime, useDemoActions } from '../../lib/workflow';
 import type { ApiError } from '../../lib/api/client';
 import { useTransfer, useTransferAction } from '../../lib/api/workflow';
 import { formatDate, formatQuantity } from '../../lib/format';
-import { TRANSFER_TRANSITIONS } from '../../lib/transitions';
+import { decisionBody, TRANSFER_TRANSITIONS } from '../../lib/transitions';
 import type { SeededEvidence, TransferAction, TransferDetail } from '../../types/api';
 
 const ACTION_DEFS: Record<TransferAction, ActionDef> = {
@@ -196,15 +196,7 @@ export function TransferDetailPage() {
           resetError={() => mutation.reset()}
           perform={(key, reason) => {
             const action = key as TransferAction;
-            const body =
-              action === 'approve'
-                ? reason
-                  ? { comment: reason }
-                  : {}
-                : action === 'reject' || action === 'cancel'
-                  ? { reason }
-                  : {};
-            return mutation.mutateAsync({ action, body });
+            return mutation.mutateAsync({ action, body: decisionBody(action, reason) });
           }}
           emptyText={`No further actions: this transfer is ${labelize(t.status).toLowerCase()}.`}
         />

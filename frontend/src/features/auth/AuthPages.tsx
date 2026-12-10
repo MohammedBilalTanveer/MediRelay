@@ -8,11 +8,11 @@ import { changePassword, login, signup } from '../../lib/api/auth';
 import {
   AuthErrorMessage,
   AuthInfoMessage,
-  AuthLayout,
   AuthSubmitButton,
   AuthTextField,
   PasswordField,
-} from './AuthLayout';
+} from './AuthFields';
+import { AuthLayout } from './AuthLayout';
 
 function AuthFormFooter({ children }: { children: ReactNode }) {
   return (

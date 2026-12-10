@@ -14,7 +14,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/common/Qu
 import { reasonText } from '../../components/common/reasonCodes';
 import { useRecipientOptions } from '../../lib/api/decisions';
 import { formatDate, formatQuantity } from '../../lib/format';
-import { CandidateBadges } from './RedistributionPage';
+import { CandidateBadges } from './candidateParts';
 import { medicineLabel } from '../../components/common/labels';
 
 export function RecipientOptionsPage() {

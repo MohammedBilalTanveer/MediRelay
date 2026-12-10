@@ -4,12 +4,7 @@ import { useSearchParams } from 'react-router';
 import { Card, DataTable, fieldClass, tdClass, thClass } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Pagination } from '../../components/common/Pagination';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  UpdatingIndicator,
-} from '../../components/common/QueryState';
+import { EmptyState, QueryContent, UpdatingIndicator } from '../../components/common/QueryState';
 import { WidgetHeader } from '../../components/common/WidgetPanel';
 import { labelize } from '../../components/common/labels';
 import { StateTable } from '../../components/common/workflowUi';
@@ -189,89 +184,89 @@ export function ActivityPage() {
           </div>
         </form>
 
-        {query.isPending ? (
-          <LoadingState label="Loading audit log…" />
-        ) : query.isError ? (
-          <div className="p-4">
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          </div>
-        ) : query.data.items.length === 0 ? (
-          <EmptyState title="No audit entries match these filters." />
-        ) : (
-          <>
-            <DataTable caption="Audit log entries, newest first">
-              <thead>
-                <tr>
-                  <th scope="col" className={thClass}>
-                    Time
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Action
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Entity
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Actor (demo attribution)
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Reason
-                  </th>
-                  <th scope="col" className={thClass}>
-                    State
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {query.data.items.map((entry) => {
-                  const open = expanded.has(entry.id);
-                  const detailId = `audit-${entry.id}`;
-                  return (
-                    <Fragment key={entry.id}>
-                      <tr>
-                        <td className={`${tdClass} whitespace-nowrap`}>
-                          {formatDateTime(entry.created_at)}
-                        </td>
-                        <td className={tdClass}>{entry.action}</td>
-                        <td className={tdClass}>{labelize(entry.entity_type)}</td>
-                        <td className={tdClass}>{entry.actor_label}</td>
-                        <td className={tdClass}>{entry.reason ?? '—'}</td>
-                        <td className={tdClass}>
-                          <button
-                            type="button"
-                            aria-expanded={open}
-                            aria-controls={detailId}
-                            onClick={() => toggle(entry.id)}
-                            className="whitespace-nowrap text-sm font-medium text-primary-ink hover:underline"
-                          >
-                            {open ? 'Hide' : 'Show'} before/after
-                            <span className="sr-only"> for {entry.action}</span>
-                          </button>
-                        </td>
-                      </tr>
-                      {open ? (
-                        <tr id={detailId}>
-                          <td colSpan={6} className="border-b border-line bg-surface-muted p-3">
-                            <div className="grid gap-4 md:grid-cols-2">
-                              <StateTable caption="Before" state={entry.before_state} />
-                              <StateTable caption="After" state={entry.after_state} />
-                            </div>
+        <QueryContent
+          query={query}
+          loadingLabel="Loading audit log…"
+          insetError
+          isEmpty={(data) => data.items.length === 0}
+          empty={<EmptyState title="No audit entries match these filters." />}
+        >
+          {(data) => (
+            <>
+              <DataTable caption="Audit log entries, newest first">
+                <thead>
+                  <tr>
+                    <th scope="col" className={thClass}>
+                      Time
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Action
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Entity
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Actor (demo attribution)
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Reason
+                    </th>
+                    <th scope="col" className={thClass}>
+                      State
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.items.map((entry) => {
+                    const open = expanded.has(entry.id);
+                    const detailId = `audit-${entry.id}`;
+                    return (
+                      <Fragment key={entry.id}>
+                        <tr>
+                          <td className={`${tdClass} whitespace-nowrap`}>
+                            {formatDateTime(entry.created_at)}
+                          </td>
+                          <td className={tdClass}>{entry.action}</td>
+                          <td className={tdClass}>{labelize(entry.entity_type)}</td>
+                          <td className={tdClass}>{entry.actor_label}</td>
+                          <td className={tdClass}>{entry.reason ?? '—'}</td>
+                          <td className={tdClass}>
+                            <button
+                              type="button"
+                              aria-expanded={open}
+                              aria-controls={detailId}
+                              onClick={() => toggle(entry.id)}
+                              className="whitespace-nowrap text-sm font-medium text-primary-ink hover:underline"
+                            >
+                              {open ? 'Hide' : 'Show'} before/after
+                              <span className="sr-only"> for {entry.action}</span>
+                            </button>
                           </td>
                         </tr>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </DataTable>
-            <Pagination
-              page={query.data.page}
-              pageSize={query.data.page_size}
-              total={query.data.total}
-              onPageChange={(next) => update({ page: String(next) })}
-            />
-          </>
-        )}
+                        {open ? (
+                          <tr id={detailId}>
+                            <td colSpan={6} className="border-b border-line bg-surface-muted p-3">
+                              <div className="grid gap-4 md:grid-cols-2">
+                                <StateTable caption="Before" state={entry.before_state} />
+                                <StateTable caption="After" state={entry.after_state} />
+                              </div>
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </DataTable>
+              <Pagination
+                page={data.page}
+                pageSize={data.page_size}
+                total={data.total}
+                onPageChange={(next) => update({ page: String(next) })}
+              />
+            </>
+          )}
+        </QueryContent>
       </Card>
     </div>
   );

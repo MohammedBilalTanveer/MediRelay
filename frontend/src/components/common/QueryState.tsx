@@ -1,3 +1,6 @@
+import type { UseQueryResult } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+
 import { ApiError } from '../../lib/api/client';
 import { errorMessage } from './labels';
 import { SkeletonLoader } from './Skeleton';
@@ -59,4 +62,38 @@ export function UpdatingIndicator({ active }: { active: boolean }) {
       {active ? 'Updating…' : ''}
     </span>
   );
+}
+
+interface QueryContentProps<T> {
+  query: UseQueryResult<T>;
+  loadingLabel: string;
+  loadingVariant?: 'page' | 'table' | 'panel';
+  /** Pads the error panel when the content sits flush inside a table card. */
+  insetError?: boolean;
+  /** When it returns true, `empty` is shown instead of the content. */
+  isEmpty?: (data: T) => boolean;
+  empty?: ReactNode;
+  children: (data: T) => ReactNode;
+}
+
+/**
+ * The one loading → error → empty → content sequence for a query-backed region, so every page
+ * shows the same accessible states and retries the same way.
+ */
+export function QueryContent<T>({
+  query,
+  loadingLabel,
+  loadingVariant,
+  insetError = false,
+  isEmpty,
+  empty,
+  children,
+}: QueryContentProps<T>) {
+  if (query.isPending) return <LoadingState label={loadingLabel} variant={loadingVariant} />;
+  if (query.isError) {
+    const error = <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+    return insetError ? <div className="p-4">{error}</div> : error;
+  }
+  if (isEmpty?.(query.data)) return <>{empty}</>;
+  return <>{children(query.data)}</>;
 }

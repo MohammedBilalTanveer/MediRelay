@@ -13,17 +13,12 @@ import {
 } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Pagination } from '../../components/common/Pagination';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  UpdatingIndicator,
-} from '../../components/common/QueryState';
+import { EmptyState, QueryContent, UpdatingIndicator } from '../../components/common/QueryState';
 import { labelize, medicineLabel } from '../../components/common/labels';
 import { BatchStatusBadge } from '../../components/common/RiskBadge';
 import { SlideOverDrawer } from '../../components/common/SlideOverDrawer';
 import { WidgetHeader } from '../../components/common/WidgetPanel';
-import { useBatch, useBatches, useFacilities, useMedicines } from '../../lib/api/inventory';
+import { useBatches, useFacilities, useMedicines } from '../../lib/api/inventory';
 import { formatDate, formatQuantity } from '../../lib/format';
 import {
   parseBoundedIntegerParam,
@@ -31,121 +26,14 @@ import {
   parseOptionalBoundedIntegerParam,
   parseOptionalEnumParam,
 } from '../../lib/url-params';
-import { describeExpiry, SORT_OPTIONS } from './expiry';
+import { batchUsability, describeExpiry, SORT_OPTIONS } from './expiry';
 import { BATCH_STATUSES, type BatchRow } from '../../types/api';
+
+import { BatchDrawerBody } from './BatchDrawerBody';
 
 const PAGE_SIZE = 25;
 
 const EXPIRY_WINDOWS = [7, 30, 60, 90];
-
-const NOT_RECORDED = 'Not recorded';
-
-function DetailList({ items }: { items: [string, string][] }) {
-  return (
-    <dl className="space-y-1.5">
-      {items.map(([label, value]) => (
-        <div key={label} className="flex items-baseline justify-between gap-3 text-sm">
-          <dt className="min-w-0 text-ink-muted">{label}</dt>
-          <dd className="tabular min-w-0 break-words text-right font-medium">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function BatchDrawerBody({ batchId }: { batchId: string }) {
-  const query = useBatch(batchId);
-  if (query.isPending) return <LoadingState label="Loading batch details…" />;
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
-  const b = query.data;
-  const unit = b.medicine.base_unit;
-  const qty = (n: number) => `${formatQuantity(n)} ${unit}`;
-  const sections: { title: string; items: [string, string][] }[] = [
-    {
-      title: 'Medicine',
-      items: [
-        ['Name', b.medicine.name],
-        ['Code', b.medicine.code],
-        ['Strength', b.medicine.strength || NOT_RECORDED],
-        ['Formulation', b.medicine.dosage_form ? labelize(b.medicine.dosage_form) : NOT_RECORDED],
-        ['Route', b.medicine.route ? labelize(b.medicine.route) : NOT_RECORDED],
-        [
-          'Storage requirement',
-          b.medicine.storage_requirement ? labelize(b.medicine.storage_requirement) : NOT_RECORDED,
-        ],
-      ],
-    },
-    {
-      title: 'Batch',
-      items: [
-        ['Batch number', b.batch_number],
-        ['Status', labelize(b.status)],
-        ['Usable', b.is_expired ? 'No (expired)' : b.is_usable ? 'Yes' : 'No'],
-        [
-          'FEFO position',
-          b.fefo_position === null ? 'Not in usable FEFO sequence' : `Position ${b.fefo_position}`,
-        ],
-        ['Storage condition', b.storage_condition_status ?? NOT_RECORDED],
-        ['Source reference', b.source_reference ?? NOT_RECORDED],
-        ['Facility', `${b.facility.name} (${b.facility.code})`],
-      ],
-    },
-    {
-      title: 'Dates',
-      items: [
-        ['Manufactured', b.manufactured_on ? formatDate(b.manufactured_on) : NOT_RECORDED],
-        ['Expires', formatDate(b.expires_on)],
-        ['Expiry', describeExpiry(b.days_to_expiry)],
-      ],
-    },
-    {
-      title: 'Quantities',
-      items: [
-        ['On hand', qty(b.on_hand_quantity)],
-        ['Reserved', qty(b.reserved_quantity)],
-        ['Free / available', qty(b.available_quantity)],
-      ],
-    },
-  ];
-  return (
-    <div className="space-y-5">
-      {sections.map((section) => (
-        <section key={section.title} aria-label={section.title}>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            {section.title}
-          </h3>
-          <DetailList items={section.items} />
-        </section>
-      ))}
-      <section aria-label="Recent movements">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-          Recent movements
-        </h3>
-        {b.movements.length === 0 ? (
-          <p className="text-sm text-ink-muted">No movements recorded.</p>
-        ) : (
-          <ul className="space-y-1 text-sm">
-            {b.movements.slice(0, 5).map((m) => (
-              <li key={m.id} className="flex justify-between gap-3">
-                <span className="min-w-0">
-                  {labelize(m.movement_type)} · {formatDate(m.business_date)}
-                </span>
-                <span className="tabular">
-                  {m.quantity_delta > 0 ? '+' : ''}
-                  {formatQuantity(m.quantity_delta)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <p className="text-xs text-ink-muted">
-        Position follows current expiry order among usable batches for this facility and medicine.
-        Reservations on this batch: {b.reservations.length}.
-      </p>
-    </div>
-  );
-}
 
 const detailsButton =
   'whitespace-nowrap rounded-md border border-line bg-surface px-2.5 py-1 text-sm font-medium text-ink hover:bg-surface-muted';
@@ -311,106 +199,108 @@ export function InventoryPage() {
           <UpdatingIndicator active={query.isFetching && !query.isPending} />
         </form>
 
-        {query.isPending ? (
-          <LoadingState label="Loading batches…" />
-        ) : query.isError ? (
-          <div className="p-4">
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          </div>
-        ) : query.data.items.length === 0 ? (
-          <EmptyState
-            title="No batches match these filters."
-            hint="Clear a filter or widen the expiry window."
-          />
-        ) : (
-          <>
-            <DataTable caption="Inventory batches">
-              <thead>
-                <tr>
-                  <th scope="col" className={thClass}>
-                    Medicine
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Batch
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Facility
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Expiry
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    On hand
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Reserved
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Free
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Status
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Details
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {query.data.items.map((batch) => (
-                  <tr key={batch.id}>
-                    <td className={`${tdClass} min-w-40`}>
-                      {batch.medicine.name}
-                      <span className="block text-xs text-ink-muted">
-                        {batch.medicine.strength} · {batch.medicine.base_unit}
-                      </span>
-                    </td>
-                    <th scope="row" className={`${tdClass} whitespace-nowrap text-left`}>
-                      <Link to={`/inventory/batches/${batch.id}`} className={linkClass}>
-                        {batch.batch_number}
-                      </Link>
-                    </th>
-                    <td className={`${tdClass} min-w-32`}>{batch.facility.name}</td>
-                    <td className={`${tdClass} whitespace-nowrap`}>
-                      {formatDate(batch.expires_on)}
-                      <span className="tabular block text-xs text-ink-muted">
-                        {describeExpiry(batch.days_to_expiry)}
-                      </span>
-                    </td>
-                    <td className={tdNumClass}>{formatQuantity(batch.on_hand_quantity)}</td>
-                    <td className={tdNumClass}>{formatQuantity(batch.reserved_quantity)}</td>
-                    <td className={tdNumClass}>{formatQuantity(batch.available_quantity)}</td>
-                    <td className={tdClass}>
-                      <BatchStatusBadge status={batch.status} />
-                      <span className="block text-xs text-ink-muted">
-                        {batch.is_expired ? 'Expired' : batch.is_usable ? 'Usable' : 'Not usable'}
-                      </span>
-                    </td>
-                    <td className={tdClass}>
-                      <button
-                        type="button"
-                        className={detailsButton}
-                        onClick={() => setSelected(batch)}
-                      >
-                        Details{' '}
-                        <span className="sr-only">
-                          {' '}
-                          for batch {batch.batch_number}, {batch.medicine.name}
-                        </span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </DataTable>
-            <Pagination
-              page={query.data.page}
-              pageSize={query.data.page_size}
-              total={query.data.total}
-              onPageChange={(next) => update({ page: next > 1 ? String(next) : '' })}
+        <QueryContent
+          query={query}
+          loadingLabel="Loading batches…"
+          insetError
+          isEmpty={(data) => data.items.length === 0}
+          empty={
+            <EmptyState
+              title="No batches match these filters."
+              hint="Clear a filter or widen the expiry window."
             />
-          </>
-        )}
+          }
+        >
+          {(data) => (
+            <>
+              <DataTable caption="Inventory batches">
+                <thead>
+                  <tr>
+                    <th scope="col" className={thClass}>
+                      Medicine
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Batch
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Facility
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Expiry
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      On hand
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      Reserved
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      Free
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Status
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Details
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.items.map((batch) => (
+                    <tr key={batch.id}>
+                      <td className={`${tdClass} min-w-40`}>
+                        {batch.medicine.name}
+                        <span className="block text-xs text-ink-muted">
+                          {batch.medicine.strength} · {batch.medicine.base_unit}
+                        </span>
+                      </td>
+                      <th scope="row" className={`${tdClass} whitespace-nowrap text-left`}>
+                        <Link to={`/inventory/batches/${batch.id}`} className={linkClass}>
+                          {batch.batch_number}
+                        </Link>
+                      </th>
+                      <td className={`${tdClass} min-w-32`}>{batch.facility.name}</td>
+                      <td className={`${tdClass} whitespace-nowrap`}>
+                        {formatDate(batch.expires_on)}
+                        <span className="tabular block text-xs text-ink-muted">
+                          {describeExpiry(batch.days_to_expiry)}
+                        </span>
+                      </td>
+                      <td className={tdNumClass}>{formatQuantity(batch.on_hand_quantity)}</td>
+                      <td className={tdNumClass}>{formatQuantity(batch.reserved_quantity)}</td>
+                      <td className={tdNumClass}>{formatQuantity(batch.available_quantity)}</td>
+                      <td className={tdClass}>
+                        <BatchStatusBadge status={batch.status} />
+                        <span className="block text-xs text-ink-muted">
+                          {batchUsability(batch).label}
+                        </span>
+                      </td>
+                      <td className={tdClass}>
+                        <button
+                          type="button"
+                          className={detailsButton}
+                          onClick={() => setSelected(batch)}
+                        >
+                          Details{' '}
+                          <span className="sr-only">
+                            {' '}
+                            for batch {batch.batch_number}, {batch.medicine.name}
+                          </span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+              <Pagination
+                page={data.page}
+                pageSize={data.page_size}
+                total={data.total}
+                onPageChange={(next) => update({ page: next > 1 ? String(next) : '' })}
+              />
+            </>
+          )}
+        </QueryContent>
       </Card>
       {selected ? (
         <SlideOverDrawer

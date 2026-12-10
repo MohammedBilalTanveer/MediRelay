@@ -13,12 +13,7 @@ import {
 import { ApprovalsTabs } from './ApprovalsTabs';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Pagination } from '../../components/common/Pagination';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  UpdatingIndicator,
-} from '../../components/common/QueryState';
+import { EmptyState, QueryContent, UpdatingIndicator } from '../../components/common/QueryState';
 import { labelize, medicineLabel } from '../../components/common/labels';
 import { TransferStatusBadge } from '../../components/common/workflowUi';
 import { useFacilities } from '../../lib/api/inventory';
@@ -100,75 +95,77 @@ export function TransfersPage() {
           <UpdatingIndicator active={query.isFetching && !query.isPending} />
         </form>
 
-        {query.isPending ? (
-          <LoadingState label="Loading transfers…" />
-        ) : query.isError ? (
-          <div className="p-4">
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          </div>
-        ) : query.data.items.length === 0 ? (
-          <EmptyState
-            title="No transfers match these filters."
-            hint="Clear a filter to see more."
-          />
-        ) : (
-          <>
-            <DataTable caption="Transfer proposals">
-              <thead>
-                <tr>
-                  <th scope="col" className={thClass}>
-                    Proposal
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Medicine
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Donor
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Recipient
-                  </th>
-                  <th scope="col" className={thNumClass}>
-                    Quantity
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Status
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Proposed arrival
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {query.data.items.map((t) => (
-                  <tr key={t.id}>
-                    <td className={`${tdClass} whitespace-nowrap`}>
-                      <Link to={`/transfers/${encodeURIComponent(t.id)}`} className={linkClass}>
-                        {t.proposal_code}
-                      </Link>
-                    </td>
-                    <td className={tdClass}>{medicineLabel(t.medicine)}</td>
-                    <td className={tdClass}>{t.donor.name}</td>
-                    <td className={tdClass}>{t.recipient.name}</td>
-                    <td className={tdNumClass}>
-                      {formatQuantity(t.proposed_quantity)} {t.medicine.base_unit}
-                    </td>
-                    <td className={tdClass}>
-                      <TransferStatusBadge status={t.status} />
-                    </td>
-                    <td className={tdClass}>{formatDate(t.proposed_arrival_date)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </DataTable>
-            <Pagination
-              page={query.data.page}
-              pageSize={query.data.page_size}
-              total={query.data.total}
-              onPageChange={(next) => update({ page: String(next) })}
+        <QueryContent
+          query={query}
+          loadingLabel="Loading transfers…"
+          insetError
+          isEmpty={(data) => data.items.length === 0}
+          empty={
+            <EmptyState
+              title="No transfers match these filters."
+              hint="Clear a filter to see more."
             />
-          </>
-        )}
+          }
+        >
+          {(data) => (
+            <>
+              <DataTable caption="Transfer proposals">
+                <thead>
+                  <tr>
+                    <th scope="col" className={thClass}>
+                      Proposal
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Medicine
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Donor
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Recipient
+                    </th>
+                    <th scope="col" className={thNumClass}>
+                      Quantity
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Status
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Proposed arrival
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.items.map((t) => (
+                    <tr key={t.id}>
+                      <td className={`${tdClass} whitespace-nowrap`}>
+                        <Link to={`/transfers/${encodeURIComponent(t.id)}`} className={linkClass}>
+                          {t.proposal_code}
+                        </Link>
+                      </td>
+                      <td className={tdClass}>{medicineLabel(t.medicine)}</td>
+                      <td className={tdClass}>{t.donor.name}</td>
+                      <td className={tdClass}>{t.recipient.name}</td>
+                      <td className={tdNumClass}>
+                        {formatQuantity(t.proposed_quantity)} {t.medicine.base_unit}
+                      </td>
+                      <td className={tdClass}>
+                        <TransferStatusBadge status={t.status} />
+                      </td>
+                      <td className={tdClass}>{formatDate(t.proposed_arrival_date)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+              <Pagination
+                page={data.page}
+                pageSize={data.page_size}
+                total={data.total}
+                onPageChange={(next) => update({ page: String(next) })}
+              />
+            </>
+          )}
+        </QueryContent>
       </Card>
     </div>
   );

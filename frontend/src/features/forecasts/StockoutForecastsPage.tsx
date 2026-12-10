@@ -3,12 +3,7 @@ import { useSearchParams } from 'react-router';
 import { Card, fieldClass } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Pagination } from '../../components/common/Pagination';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  UpdatingIndicator,
-} from '../../components/common/QueryState';
+import { EmptyState, QueryContent, UpdatingIndicator } from '../../components/common/QueryState';
 import { WidgetHeader } from '../../components/common/WidgetPanel';
 import { labelize, medicineLabel } from '../../components/common/labels';
 import { useFacilities, useMedicines } from '../../lib/api/inventory';
@@ -180,25 +175,25 @@ export function StockoutForecastsPage() {
           </div>
         </form>
 
-        {query.isPending ? (
-          <LoadingState label="Loading forecasts…" />
-        ) : query.isError ? (
-          <div className="p-4">
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          </div>
-        ) : query.data.items.length === 0 ? (
-          <EmptyState title="No forecasts match these filters." hint="Clear a filter." />
-        ) : (
-          <>
-            <ForecastsTable rows={query.data.items} caption="Stockout forecasts" />
-            <Pagination
-              page={query.data.page}
-              pageSize={query.data.page_size}
-              total={query.data.total}
-              onPageChange={(next) => update({ page: String(next) })}
-            />
-          </>
-        )}
+        <QueryContent
+          query={query}
+          loadingLabel="Loading forecasts…"
+          insetError
+          isEmpty={(data) => data.items.length === 0}
+          empty={<EmptyState title="No forecasts match these filters." hint="Clear a filter." />}
+        >
+          {(data) => (
+            <>
+              <ForecastsTable rows={data.items} caption="Stockout forecasts" />
+              <Pagination
+                page={data.page}
+                pageSize={data.page_size}
+                total={data.total}
+                onPageChange={(next) => update({ page: String(next) })}
+              />
+            </>
+          )}
+        </QueryContent>
       </Card>
     </div>
   );

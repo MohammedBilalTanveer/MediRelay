@@ -25,3 +25,16 @@ export const PROCUREMENT_TRANSITIONS: Record<ProcurementStatus, ProcurementActio
   ordered_simulated: ['receive-simulated'],
   received_simulated: [],
 };
+
+/**
+ * Request body for a decision action. Approval takes an optional comment; rejection and
+ * cancellation require a reason; other transitions send an empty body.
+ */
+export function decisionBody(
+  action: TransferAction | ProcurementAction,
+  reason: string | undefined,
+): { comment?: string; reason?: string } {
+  if (action === 'approve') return reason ? { comment: reason } : {};
+  if (action === 'reject' || action === 'cancel') return { reason };
+  return {};
+}

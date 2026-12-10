@@ -14,12 +14,7 @@ import {
 } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Pagination } from '../../components/common/Pagination';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  UpdatingIndicator,
-} from '../../components/common/QueryState';
+import { EmptyState, QueryContent, UpdatingIndicator } from '../../components/common/QueryState';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { useRunSimulation, useSimulations } from '../../lib/api/simulations';
 import { formatDate } from '../../lib/format';
@@ -207,69 +202,73 @@ function ScenarioHistory() {
         <h2 className="text-base font-semibold">Scenario history</h2>
         <UpdatingIndicator active={query.isFetching && !query.isPending} />
       </div>
-      {query.isPending ? (
-        <LoadingState label="Loading scenario history…" variant="table" />
-      ) : query.isError ? (
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-      ) : query.data.items.length === 0 ? (
-        <EmptyState
-          title="No scenarios yet"
-          hint="Build a scenario to compare it with the live baseline."
-        />
-      ) : (
-        <>
-          <DataTable caption="Scenario runs, newest first">
-            <thead>
-              <tr>
-                <th scope="col" className={thClass}>
-                  Scenario
-                </th>
-                <th scope="col" className={thClass}>
-                  Events
-                </th>
-                <th scope="col" className={thClass}>
-                  As of
-                </th>
-                <th scope="col" className={thClass}>
-                  Run at
-                </th>
-                <th scope="col" className={thClass}>
-                  Source
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {query.data.items.map((row) => (
-                <tr key={row.id}>
-                  <td className={tdClass}>
-                    <Link to={`/simulations/${row.id}`} className={linkClass}>
-                      {row.name}
-                    </Link>
-                  </td>
-                  <td className={tdClass}>
-                    <ul className="flex flex-wrap gap-1">
-                      {row.event_types.map((type, i) => (
-                        <li key={`${type}-${i}`}>
-                          <StatusBadge tone="neutral" label={EVENT_LABEL[type]} />
-                        </li>
-                      ))}
-                    </ul>
-                  </td>
-                  <td className={`${tdClass} tabular`}>{formatDate(row.as_of)}</td>
-                  <td className={`${tdClass} tabular`}>{formatDateTime(row.created_at)}</td>
-                  <td className={tdClass}>{SOURCE_LABEL[row.created_source]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </DataTable>
-          <Pagination
-            page={query.data.page}
-            pageSize={query.data.page_size}
-            total={query.data.total}
-            onPageChange={(next) => updateParams({ page: String(next) })}
+      <QueryContent
+        query={query}
+        loadingLabel="Loading scenario history…"
+        loadingVariant="table"
+        isEmpty={(data) => data.items.length === 0}
+        empty={
+          <EmptyState
+            title="No scenarios yet"
+            hint="Build a scenario to compare it with the live baseline."
           />
-        </>
-      )}
+        }
+      >
+        {(data) => (
+          <>
+            <DataTable caption="Scenario runs, newest first">
+              <thead>
+                <tr>
+                  <th scope="col" className={thClass}>
+                    Scenario
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Events
+                  </th>
+                  <th scope="col" className={thClass}>
+                    As of
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Run at
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Source
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((row) => (
+                  <tr key={row.id}>
+                    <td className={tdClass}>
+                      <Link to={`/simulations/${row.id}`} className={linkClass}>
+                        {row.name}
+                      </Link>
+                    </td>
+                    <td className={tdClass}>
+                      <ul className="flex flex-wrap gap-1">
+                        {row.event_types.map((type, i) => (
+                          <li key={`${type}-${i}`}>
+                            <StatusBadge tone="neutral" label={EVENT_LABEL[type]} />
+                          </li>
+                        ))}
+                      </ul>
+                    </td>
+                    <td className={`${tdClass} tabular`}>{formatDate(row.as_of)}</td>
+                    <td className={`${tdClass} tabular`}>{formatDateTime(row.created_at)}</td>
+                    <td className={tdClass}>{SOURCE_LABEL[row.created_source]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+            <Pagination
+              page={data.page}
+              pageSize={data.page_size}
+              total={data.total}
+              onPageChange={(next) => updateParams({ page: String(next) })}
+            />
+          </>
+        )}
+      </QueryContent>
     </Card>
   );
 }

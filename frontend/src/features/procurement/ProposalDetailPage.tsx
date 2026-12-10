@@ -13,7 +13,7 @@ import type { ApiError } from '../../lib/api/client';
 import { useMeta } from '../../lib/api/system';
 import { useProposal, useProposalAction } from '../../lib/api/workflow';
 import { formatDate, formatQuantity } from '../../lib/format';
-import { PROCUREMENT_TRANSITIONS } from '../../lib/transitions';
+import { decisionBody, PROCUREMENT_TRANSITIONS } from '../../lib/transitions';
 import type { ProcurementAction } from '../../types/api';
 
 const ACTION_DEFS: Record<ProcurementAction, ActionDef> = {
@@ -190,15 +190,14 @@ export function ProposalDetailPage() {
           }
           perform={(key, reason) => {
             const action = key as ProcurementAction;
-            let body: Parameters<typeof mutation.mutateAsync>[0]['body'] = {};
-            if (action === 'approve') body = reason ? { comment: reason } : {};
-            else if (action === 'reject' || action === 'cancel') body = { reason };
-            else if (action === 'receive-simulated')
-              body = {
-                batch_number: batchNumber.trim(),
-                expires_on: expiresOn,
-                ...(manufacturedOn ? { manufactured_on: manufacturedOn } : {}),
-              };
+            const body =
+              action === 'receive-simulated'
+                ? {
+                    batch_number: batchNumber.trim(),
+                    expires_on: expiresOn,
+                    ...(manufacturedOn ? { manufactured_on: manufacturedOn } : {}),
+                  }
+                : decisionBody(action, reason);
             return mutation.mutateAsync({ action, body });
           }}
         />

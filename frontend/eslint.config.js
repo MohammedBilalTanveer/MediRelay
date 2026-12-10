@@ -26,4 +26,13 @@ export default defineConfig([
       complexity: ['error', 26],
     },
   },
+  {
+    // Application modules (D-080): keep files focused and avoid unchecked non-null claims.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/types/api.ts'],
+    rules: {
+      'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
+      '@typescript-eslint/no-non-null-assertion': 'error',
+    },
+  },
 ]);
