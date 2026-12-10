@@ -16,6 +16,7 @@ import { EmptyState, QueryContent, UpdatingIndicator } from '../../components/co
 import { WidgetHeader } from '../../components/common/WidgetPanel';
 import { FacilityMedicineFilters } from '../../components/common/FacilityMedicineFilters';
 import { EnumFilter, ResetFiltersButton } from '../../components/common/FilterFields';
+import { EXPIRY_ACTION_TEXT } from '../../components/common/expiryActions';
 import { medicineLabel } from '../../components/common/labels';
 import { ExpiryRiskBadge } from '../../components/common/RiskBadge';
 import { useExpiryRisks } from '../../lib/api/analytics';
@@ -144,6 +145,25 @@ function daysText(days: number): string {
   return days < 0 ? `expired ${-days} d ago` : `in ${days} d`;
 }
 
+/** The backend's E7 action, with the recipient search when a transfer is still possible. */
+function RecommendedAction({ row }: { row: ExpiryRiskRow }) {
+  const text = EXPIRY_ACTION_TEXT[row.recommended_action];
+  return (
+    <>
+      <span className="block font-medium">{text.label}</span>
+      <span className="block text-xs text-ink-muted">{text.description}</span>
+      {row.recommended_action === 'find_recipient' ? (
+        <Link
+          to={`/redistribution/batch/${encodeURIComponent(row.batch_id)}`}
+          className={`${linkClass} mt-1 inline-block text-sm`}
+        >
+          Who can use this batch? <span className="sr-only">Batch {row.batch_number}</span>
+        </Link>
+      ) : null}
+    </>
+  );
+}
+
 function ExpiryRow({ row }: { row: ExpiryRiskRow }) {
   return (
     <tr>
@@ -169,14 +189,8 @@ function ExpiryRow({ row }: { row: ExpiryRiskRow }) {
       <td className={tdClass}>
         <ExpiryRiskBadge level={row.risk_level} status={row.assessment_status} />
       </td>
-      <td className={tdClass}>
-        <Link
-          to={`/redistribution/batch/${encodeURIComponent(row.batch_id)}`}
-          className={linkClass}
-        >
-          Who can use this batch?
-          <span className="sr-only"> Batch {row.batch_number}</span>
-        </Link>
+      <td className={`${tdClass} min-w-52`}>
+        <RecommendedAction row={row} />
       </td>
     </tr>
   );
@@ -190,7 +204,7 @@ const COLUMNS: [string, boolean][] = [
   ['Projected consumed', true],
   ['Projected residual', true],
   ['Risk / status', false],
-  ['Details', false],
+  ['Recommended action', false],
 ];
 
 function ExpiryTable({ rows }: { rows: ExpiryRiskRow[] }) {
@@ -233,7 +247,7 @@ export function ExpiryPage() {
     <div className="min-w-0">
       <PageHeader
         title="Expiry Intelligence"
-        description="Project FEFO batch consumption and identify unexpired inventory likely to remain unused."
+        description="Project FEFO batch consumption, identify inventory likely to remain unused and see the recommended action for each batch."
       />
       <Card label="Expiry risks">
         <div className="border-b border-line px-4 py-3">

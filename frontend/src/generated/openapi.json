@@ -2334,6 +2334,20 @@
         "title": "ExpiryAssessmentStatus",
         "type": "string"
       },
+      "ExpiryRecommendedAction": {
+        "description": "E7: the inventory action an expiry row recommends (advice only; nothing is executed).",
+        "enum": [
+          "keep_segregated",
+          "write_off",
+          "verify_expiry_date",
+          "review_demand_data",
+          "find_recipient",
+          "prepare_write_off",
+          "continue_fefo_use"
+        ],
+        "title": "ExpiryRecommendedAction",
+        "type": "string"
+      },
       "ExpiryRiskLevel": {
         "enum": [
           "high",
@@ -2460,6 +2474,9 @@
             "title": "Reason Codes",
             "type": "array"
           },
+          "recommended_action": {
+            "$ref": "#/components/schemas/ExpiryRecommendedAction"
+          },
           "reserved_quantity": {
             "title": "Reserved Quantity",
             "type": "integer"
@@ -2490,6 +2507,7 @@
           "projected_residual_at_expiry",
           "assessment_status",
           "risk_level",
+          "recommended_action",
           "data_quality_status",
           "reason_codes"
         ],

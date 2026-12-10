@@ -10,6 +10,7 @@ from app.algorithms.enums import (
     ActorType,
     DataQualityStatus,
     ExpiryAssessmentStatus,
+    ExpiryRecommendedAction,
     ExpiryRiskLevel,
 )
 from app.schemas.common import ApiModel
@@ -32,6 +33,7 @@ class ExpiryRiskRow(ApiModel):
     projected_residual_at_expiry: int | None
     assessment_status: ExpiryAssessmentStatus
     risk_level: ExpiryRiskLevel | None
+    recommended_action: ExpiryRecommendedAction
     data_quality_status: DataQualityStatus
     reason_codes: list[str]
 

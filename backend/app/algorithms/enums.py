@@ -156,6 +156,18 @@ class ExpiryRiskLevel(StrEnum):
     LOW = "low"
 
 
+class ExpiryRecommendedAction(StrEnum):
+    """E7: the inventory action an expiry row recommends (advice only; nothing is executed)."""
+
+    KEEP_SEGREGATED = "keep_segregated"
+    WRITE_OFF = "write_off"
+    VERIFY_EXPIRY_DATE = "verify_expiry_date"
+    REVIEW_DEMAND_DATA = "review_demand_data"
+    FIND_RECIPIENT = "find_recipient"
+    PREPARE_WRITE_OFF = "prepare_write_off"
+    CONTINUE_FEFO_USE = "continue_fefo_use"
+
+
 class CandidateStatus(StrEnum):
     FEASIBLE = "feasible"
     REJECTED = "rejected"

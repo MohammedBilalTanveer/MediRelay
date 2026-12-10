@@ -51,6 +51,7 @@ Mirrored exactly in DB check constraints, Pydantic enums and `frontend/src/types
 | `data_quality_status` | `sufficient`, `limited`, `insufficient` |
 | `expiry_assessment_status` | `assessed`, `expired`, `blocked`, `expiry_unknown`, `demand_unknown` |
 | `expiry_risk_level` | `high`, `medium`, `low` |
+| `expiry_recommended_action` | `keep_segregated`, `write_off`, `verify_expiry_date`, `review_demand_data`, `find_recipient`, `prepare_write_off`, `continue_fefo_use` (E7, D-087) |
 | `candidate_status` | `feasible`, `rejected` |
 | `procurement_recommendation_status` | `order_recommended`, `no_order_needed`, `not_computable` |
 | `scenario_event_type` | `demand_surge`, `supplier_delay`, `facility_outage`, `batch_recall`, `route_disruption` |
@@ -153,6 +154,7 @@ Used by forecast, expiry, redistribution, procurement, strategies and scenarios.
 | E4 | `risk_level` (assessed only): **high** = residual > 0 and `days_to_expiry <= expiry_high_risk_days` (30); **medium** = residual > 0 and later; **low** = residual = 0. Reasons `PROJECTED_RESIDUAL_AT_EXPIRY` / `NO_PROJECTED_RESIDUAL`. Zero demand with sufficient history is a valid projection (residual = available). |
 | E5 | Reserved units are excluded from the projection (they leave via an approved transfer) and are not expiry exposure at this facility. |
 | E6 | Expiry risk is the projected residual, never "expires within N days" alone. |
+| E7 | `recommended_action` (advice only; nothing is executed or reserved): **blocked** → `keep_segregated`; **expired** → `write_off`; **expiry_unknown** → `verify_expiry_date`; **demand_unknown** → `review_demand_data`; **assessed** with residual 0 → `continue_fefo_use`; assessed with residual > 0 → `prepare_write_off` when `days_to_expiry <= dispatch_handling_days + receiving_buffer_days` (no recipient can accept it even over a zero-day route, B4/R4.7), else `find_recipient` (search with R8). Local FEFO use continues in every assessed case. (D-087) |
 
 ## 10. Redistribution (`redistribution-1.0.0`)
 

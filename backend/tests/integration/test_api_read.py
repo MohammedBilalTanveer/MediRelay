@@ -317,3 +317,39 @@ def test_dashboard_facility_scope(client: TestClient, ids: dict[str, uuid.UUID])
     assert body["kpis"]["facilities_monitored"] == 1
     assert all(r["facility"]["code"] == "NV-CHC04" for r in body["critical_items"])
     assert client.get(f"/api/v1/dashboard/summary?facility_id={uuid.uuid4()}").status_code == 404
+
+
+def test_expiry_rows_carry_the_e7_recommended_action(client: TestClient) -> None:
+    body = client.get("/api/v1/expiry/risks?page_size=100").json()
+    policy = body["meta"]["policy"]
+    shortest_move = policy["dispatch_handling_days"] + policy["receiving_buffer_days"]
+    by_status = {
+        "blocked": "keep_segregated",
+        "expired": "write_off",
+        "expiry_unknown": "verify_expiry_date",
+        "demand_unknown": "review_demand_data",
+    }
+    seen: set[str] = set()
+    for row in body["items"]:
+        residual = row["projected_residual_at_expiry"]
+        if row["assessment_status"] != "assessed":
+            expected = by_status[row["assessment_status"]]
+        elif not residual:
+            expected = "continue_fefo_use"
+        elif row["days_to_expiry"] <= shortest_move:
+            expected = "prepare_write_off"
+        else:
+            expected = "find_recipient"
+        assert row["recommended_action"] == expected, row["batch_number"]
+        seen.add(expected)
+    # The seed exercises moving surplus, short-dated surplus and blocked stock.
+    assert {"find_recipient", "keep_segregated"} <= seen
+    # S3: the NV-RH01 oxytocin batch expiring D+28 is the donor the problem statement describes.
+    s3 = [
+        r
+        for r in body["items"]
+        if r["facility"]["code"] == "NV-RH01" and r["medicine"]["code"] == "OXY-10-INJ"
+    ]
+    assert any(
+        r["days_to_expiry"] == 28 and r["recommended_action"] == "find_recipient" for r in s3
+    )

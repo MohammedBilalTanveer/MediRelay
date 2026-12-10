@@ -81,6 +81,7 @@ const EXPIRY: ExpiryRiskRow = {
   projected_residual_at_expiry: 322,
   assessment_status: 'assessed',
   risk_level: 'high',
+  recommended_action: 'find_recipient',
   data_quality_status: 'sufficient',
   reason_codes: [],
 };
@@ -673,6 +674,35 @@ describe('StockoutDetailPage', () => {
 });
 
 describe('ExpiryPage', () => {
+  it('shows the API recommended action and offers the recipient search only when movable', async () => {
+    const base = stubApi();
+    const nearExpiry: ExpiryRiskRow = {
+      ...EXPIRY,
+      batch_id: 'b2',
+      batch_number: 'LOT-888',
+      days_to_expiry: 5,
+      recommended_action: 'prepare_write_off',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) =>
+        String(input).startsWith('/api/v1/expiry/risks')
+          ? Promise.resolve(jsonResponse(analyticsPage([EXPIRY, nearExpiry])))
+          : base(input),
+      ),
+    );
+    renderWithProviders(<ExpiryPage />);
+    const table = await screen.findByRole('table', { name: 'Expiry risks' });
+    expect(within(table).getByRole('columnheader', { name: 'Recommended action' })).toBeVisible();
+    const [, movable, nearRow] = within(table).getAllByRole('row');
+    expect(within(movable!).getByText('Find a recipient')).toBeInTheDocument();
+    expect(
+      within(movable!).getByRole('link', { name: /Who can use this batch\? Batch LOT-777/ }),
+    ).toHaveAttribute('href', '/redistribution/batch/b1');
+    expect(within(nearRow!).getByText('Prepare write-off')).toBeInTheDocument();
+    expect(within(nearRow!).queryByRole('link', { name: /Who can use this batch/ })).toBeNull();
+  });
+
   it('requests the selected window and demand data-quality filter', async () => {
     const fetchMock = stubApi();
     renderWithProviders(<ExpiryPage />);

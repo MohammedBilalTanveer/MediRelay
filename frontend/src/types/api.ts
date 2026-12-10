@@ -68,6 +68,15 @@ export const EXPIRY_ASSESSMENT_STATUSES = [
   'demand_unknown',
 ] as const;
 export const EXPIRY_RISK_LEVELS = ['high', 'medium', 'low'] as const;
+export const EXPIRY_RECOMMENDED_ACTIONS = [
+  'keep_segregated',
+  'write_off',
+  'verify_expiry_date',
+  'review_demand_data',
+  'find_recipient',
+  'prepare_write_off',
+  'continue_fefo_use',
+] as const;
 export const CANDIDATE_STATUSES = ['feasible', 'rejected'] as const;
 export const PROCUREMENT_RECOMMENDATION_STATUSES = [
   'order_recommended',
@@ -106,6 +115,7 @@ export type StockoutRiskLevel = (typeof STOCKOUT_RISK_LEVELS)[number];
 export type DataQualityStatus = (typeof DATA_QUALITY_STATUSES)[number];
 export type ExpiryAssessmentStatus = (typeof EXPIRY_ASSESSMENT_STATUSES)[number];
 export type ExpiryRiskLevel = (typeof EXPIRY_RISK_LEVELS)[number];
+export type ExpiryRecommendedAction = (typeof EXPIRY_RECOMMENDED_ACTIONS)[number];
 export type CandidateStatus = (typeof CANDIDATE_STATUSES)[number];
 export type ProcurementRecommendationStatus = (typeof PROCUREMENT_RECOMMENDATION_STATUSES)[number];
 export type ScenarioEventType = (typeof SCENARIO_EVENT_TYPES)[number];
@@ -158,6 +168,7 @@ export const CONTRACT_ENUMS: Record<string, readonly string[]> = {
   data_quality_status: DATA_QUALITY_STATUSES,
   expiry_assessment_status: EXPIRY_ASSESSMENT_STATUSES,
   expiry_risk_level: EXPIRY_RISK_LEVELS,
+  expiry_recommended_action: EXPIRY_RECOMMENDED_ACTIONS,
   candidate_status: CANDIDATE_STATUSES,
   procurement_recommendation_status: PROCUREMENT_RECOMMENDATION_STATUSES,
   scenario_event_type: SCENARIO_EVENT_TYPES,
@@ -460,6 +471,7 @@ export interface ExpiryRiskRow {
   projected_residual_at_expiry: number | null;
   assessment_status: ExpiryAssessmentStatus;
   risk_level: ExpiryRiskLevel | null;
+  recommended_action: ExpiryRecommendedAction;
   data_quality_status: DataQualityStatus;
   reason_codes: string[];
 }

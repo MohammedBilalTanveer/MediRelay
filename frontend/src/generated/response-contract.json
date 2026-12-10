@@ -2658,6 +2658,18 @@
       ],
       "type": "string"
     },
+    "ExpiryRecommendedAction": {
+      "enum": [
+        "keep_segregated",
+        "write_off",
+        "verify_expiry_date",
+        "review_demand_data",
+        "find_recipient",
+        "prepare_write_off",
+        "continue_fefo_use"
+      ],
+      "type": "string"
+    },
     "ExpiryRiskLevel": {
       "enum": [
         "high",
@@ -2766,6 +2778,9 @@
           },
           "type": "array"
         },
+        "recommended_action": {
+          "$ref": "#/components/schemas/ExpiryRecommendedAction"
+        },
         "reserved_quantity": {
           "type": "integer"
         },
@@ -2795,6 +2810,7 @@
         "projected_residual_at_expiry",
         "assessment_status",
         "risk_level",
+        "recommended_action",
         "data_quality_status",
         "reason_codes"
       ],

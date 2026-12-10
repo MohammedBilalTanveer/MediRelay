@@ -100,6 +100,7 @@ def expiry_rows_from_inputs(
                     projected_residual_at_expiry=b.projected_residual_at_expiry,
                     assessment_status=b.assessment_status,
                     risk_level=b.risk_level,
+                    recommended_action=b.recommended_action,
                     data_quality_status=result.demand.data_quality_status,
                     reason_codes=[str(c) for c in b.reason_codes],
                 )

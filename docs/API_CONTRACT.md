@@ -327,6 +327,7 @@ type ExpiryRiskRow = { batch_id: UUID; batch_number: string; facility: FacilityR
   available_quantity: number; adjusted_adc: number | null;
   projected_consumed_before_expiry: number | null; projected_residual_at_expiry: number | null;
   assessment_status: ExpiryAssessmentStatus; risk_level: ExpiryRiskLevel | null;
+  recommended_action: ExpiryRecommendedAction;  // E7 (D-087)
   data_quality_status: DataQualityStatus; reason_codes: string[] };
 ```
 

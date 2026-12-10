@@ -9,6 +9,7 @@ import {
   thNumClass,
 } from '../../components/common/DataTable';
 import { EmptyState } from '../../components/common/QueryState';
+import { EXPIRY_ACTION_TEXT } from '../../components/common/expiryActions';
 import { DataQualityBadge, ExpiryRiskBadge, RiskBadge } from '../../components/common/RiskBadge';
 import { WidgetPanel } from '../../components/common/WidgetPanel';
 import { medicineLabel } from '../../components/common/labels';
@@ -143,7 +144,7 @@ export function UpcomingExpiryWidget({ data }: { data: DashboardSummary }) {
                 Residual
               </th>
               <th scope="col" className={thClass}>
-                Risk
+                Risk / action
               </th>
               <th scope="col" className={thClass}>
                 Details
@@ -175,6 +176,9 @@ export function UpcomingExpiryWidget({ data }: { data: DashboardSummary }) {
                 </td>
                 <td className={tdClass}>
                   <ExpiryRiskBadge level={row.risk_level} status={row.assessment_status} />
+                  <span className="mt-1 block text-xs text-ink-muted">
+                    {EXPIRY_ACTION_TEXT[row.recommended_action].label}
+                  </span>
                 </td>
                 <td className={tdClass}>
                   <Link

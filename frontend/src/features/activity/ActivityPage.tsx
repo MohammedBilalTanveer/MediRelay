@@ -228,8 +228,8 @@ export function ActivityPage() {
                               onClick={() => toggle(entry.id)}
                               className="whitespace-nowrap text-sm font-medium text-primary-ink hover:underline"
                             >
-                              {open ? 'Hide' : 'Show'} before/after
-                              <span className="sr-only"> for {entry.action}</span>
+                              {open ? 'Hide' : 'Show'} before/after{' '}
+                              <span className="sr-only">for {entry.action}</span>
                             </button>
                           </td>
                         </tr>

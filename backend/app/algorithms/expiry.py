@@ -16,6 +16,7 @@ from app.algorithms.demand import compute_demand_baseline
 from app.algorithms.enums import (
     BatchStatus,
     ExpiryAssessmentStatus,
+    ExpiryRecommendedAction,
     ExpiryRiskLevel,
     ReasonCode,
 )
@@ -66,6 +67,38 @@ def _is_listed(batch: BatchState, as_of: date, window: int) -> bool:
     return batch.expires_on <= as_of + timedelta(days=window)
 
 
+_STATUS_ACTION: dict[ExpiryAssessmentStatus, ExpiryRecommendedAction] = {
+    ExpiryAssessmentStatus.BLOCKED: ExpiryRecommendedAction.KEEP_SEGREGATED,
+    ExpiryAssessmentStatus.EXPIRED: ExpiryRecommendedAction.WRITE_OFF,
+    ExpiryAssessmentStatus.EXPIRY_UNKNOWN: ExpiryRecommendedAction.VERIFY_EXPIRY_DATE,
+    ExpiryAssessmentStatus.DEMAND_UNKNOWN: ExpiryRecommendedAction.REVIEW_DEMAND_DATA,
+}
+
+
+def recommend_expiry_action(
+    status: ExpiryAssessmentStatus,
+    residual: int | None,
+    days_to_expiry: int | None,
+    policy: Policy,
+) -> ExpiryRecommendedAction:
+    """E7: one recommended inventory action per listed batch, from its E3/E4 assessment.
+
+    An assessed batch with a projected residual can move only if it would still be usable on
+    arrival (B4): even over a zero-day route it arrives after `dispatch_handling_days` and must
+    not expire within `receiving_buffer_days` of arriving. A batch closer to expiry than that
+    cannot be accepted anywhere, so the residual is prepared for write-off while local FEFO use
+    continues; otherwise a recipient is searched for (R8).
+    """
+    if status is not ExpiryAssessmentStatus.ASSESSED:
+        return _STATUS_ACTION[status]
+    if not residual:
+        return ExpiryRecommendedAction.CONTINUE_FEFO_USE
+    shortest_move = policy.dispatch_handling_days + policy.receiving_buffer_days
+    if days_to_expiry is None or days_to_expiry <= shortest_move:
+        return ExpiryRecommendedAction.PREPARE_WRITE_OFF
+    return ExpiryRecommendedAction.FIND_RECIPIENT
+
+
 def _assess_batch(
     batch: BatchState,
     as_of: date,
@@ -99,6 +132,7 @@ def _assess_batch(
             assessment_status=status,
             risk_level=risk,
             is_write_off_candidate=write_off,
+            recommended_action=recommend_expiry_action(status, residual, days_to_expiry, policy),
             reason_codes=(reason,),
         )
 

@@ -21,6 +21,7 @@ from app.algorithms.enums import (
     ConsumptionDataStatus,
     DataQualityStatus,
     ExpiryAssessmentStatus,
+    ExpiryRecommendedAction,
     ExpiryRiskLevel,
     InboundClassification,
     InboundSourceType,
@@ -359,6 +360,7 @@ class BatchExpiryAssessment:
     assessment_status: ExpiryAssessmentStatus
     risk_level: ExpiryRiskLevel | None  # assessed batches only
     is_write_off_candidate: bool  # E3 expired
+    recommended_action: ExpiryRecommendedAction  # E7
     reason_codes: tuple[ReasonCode, ...]
 
 

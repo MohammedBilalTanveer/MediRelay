@@ -497,7 +497,9 @@ describe('ActivityPage', () => {
       ).toBe(true);
     });
 
-    await user.click(await screen.findByRole('button', { name: /Show before\/after/ }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Show before/after for TRANSFER_APPROVED' }),
+    );
     expect(screen.getByRole('table', { name: 'Before' })).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'After' })).toHaveTextContent('approved');
   });
