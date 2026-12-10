@@ -1,6 +1,6 @@
 """Canonical enums (DOMAIN_RULES §1, §18). Lead-owned shared vocabulary.
 
-Pure algorithms, ORM models, Pydantic schemas and `frontend/src/types/api.ts` all use these
+Pure algorithms, ORM models, Pydantic schemas and `frontend/src/types/api/` all use these
 exact values. `tests/unit/test_contract_enums.py` checks them against docs/DOMAIN_RULES.md.
 """
 

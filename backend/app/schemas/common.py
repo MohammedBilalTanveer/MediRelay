@@ -1,4 +1,4 @@
-"""Shared API schemas (API_CONTRACT §1.1, §3.1). Mirrored in frontend/src/types/api.ts."""
+"""Shared API schemas (API_CONTRACT §1.1, §3.1). Mirrored in frontend/src/types/api/."""
 
 from __future__ import annotations
 
