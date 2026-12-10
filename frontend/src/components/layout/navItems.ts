@@ -19,6 +19,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import { permissionForPath } from '../../app/routePermissions';
+
 export interface NavItem {
   to: string;
   label: string;
@@ -94,4 +96,20 @@ export function activeNavItem(items: NavItem[], pathname: string): NavItem | und
     if (matches && (!best || item.to.length > best.to.length)) best = item;
   }
   return best;
+}
+
+function permitted(item: NavItem, permissions: readonly string[]): boolean {
+  const requiredPermission = permissionForPath(item.to);
+  return !requiredPermission || permissions.includes(requiredPermission);
+}
+
+/** Navigation groups and utility link the account may open; the backend still enforces access. */
+export function visibleNavigation(permissions: readonly string[]) {
+  const groups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => permitted(item, permissions)),
+  })).filter((group) => group.items.length > 0);
+  const items = groups.flatMap((group) => group.items);
+  const showUtility = permitted(UTILITY_NAV_ITEM, permissions);
+  return { groups, showUtility, linkable: showUtility ? [...items, UTILITY_NAV_ITEM] : items };
 }
