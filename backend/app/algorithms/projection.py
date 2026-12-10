@@ -43,7 +43,9 @@ def _fefo_key(state: _State) -> tuple[bool, date, str]:
     return (expires is None, expires or date.min, state.lot.lot_key)  # unknown expiry LAST
 
 
-def project_inventory(
+# The day loop applies arrivals, expiry and FEFO consumption in the order DOMAIN_RULES section 6
+# defines; splitting it would spread one audited sequence across helpers (D-079 exception).
+def project_inventory(  # noqa: C901
     *,
     as_of: date,
     horizon_days: int,

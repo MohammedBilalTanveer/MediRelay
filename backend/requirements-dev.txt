@@ -1,6 +1,8 @@
 # Development / test dependencies — pinned (DECISIONS D-016). Lead-owned.
 -r requirements.txt
 pytest==9.2.0
+pytest-cov==7.1.0  # coverage report in CI (D-079)
+hypothesis==6.170.36  # property-based invariant tests (D-079)
 httpx2==2.18.0  # Starlette 1.x TestClient prefers httpx2 (DECISIONS D-029)
 ruff==0.17.6
 mypy==2.4.1

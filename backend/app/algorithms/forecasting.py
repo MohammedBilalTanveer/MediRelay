@@ -82,7 +82,9 @@ def _dedupe_warnings(warnings: Sequence[DomainWarning]) -> tuple[DomainWarning, 
     return tuple(seen.values())
 
 
-def forecast_stockout(
+# S1-S6 are evaluated as one ordered rule table whose reason-code order is API output; kept
+# together until a dedicated differential refactor (D-079 exception).
+def forecast_stockout(  # noqa: C901
     *,
     as_of: date,
     batches: Sequence[BatchState],

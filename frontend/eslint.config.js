@@ -22,6 +22,8 @@ export default defineConfig([
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
+      // Ratchet (D-079): the current maximum. Lower it as large components are split further.
+      complexity: ['error', 26],
     },
   },
 ]);
