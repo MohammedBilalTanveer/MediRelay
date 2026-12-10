@@ -574,3 +574,64 @@ def test_algorithm_modules_never_read_the_clock() -> None:
         source = Path(str(mod.__file__)).read_text(encoding="utf-8")
         for forbidden in ("today(", ".now(", "utcnow", "import time", "import random", "uuid"):
             assert forbidden not in source, f"{mod.__name__} uses {forbidden}"
+
+
+_R = ReasonCode
+
+
+@pytest.mark.parametrize(
+    ("days_until", "usable", "expected_risk", "expected_codes"),
+    [
+        # critical window (7) and before replenishment (lead 10)
+        (
+            3,
+            50,
+            StockoutRiskLevel.CRITICAL,
+            (_R.STOCKOUT_WITHIN_CRITICAL_WINDOW, _R.STOCKOUT_BEFORE_REPLENISHMENT_POSSIBLE),
+        ),
+        (
+            7,
+            50,
+            StockoutRiskLevel.CRITICAL,
+            (_R.STOCKOUT_WITHIN_CRITICAL_WINDOW, _R.STOCKOUT_BEFORE_REPLENISHMENT_POSSIBLE),
+        ),
+        (9, 50, StockoutRiskLevel.CRITICAL, (_R.STOCKOUT_BEFORE_REPLENISHMENT_POSSIBLE,)),
+        # lead time + buffer = 10 + 5
+        (10, 50, StockoutRiskLevel.HIGH, (_R.STOCKOUT_WITHIN_LEAD_TIME_AND_BUFFER,)),
+        (15, 50, StockoutRiskLevel.HIGH, (_R.STOCKOUT_WITHIN_LEAD_TIME_AND_BUFFER,)),
+        (16, 50, StockoutRiskLevel.MEDIUM, (_R.STOCKOUT_WITHIN_HORIZON,)),
+        (16, 10, StockoutRiskLevel.MEDIUM, (_R.STOCKOUT_WITHIN_HORIZON, _R.BELOW_REORDER_POINT)),
+        (None, 10, StockoutRiskLevel.MEDIUM, (_R.BELOW_REORDER_POINT,)),
+        (None, 20, StockoutRiskLevel.LOW, (_R.NO_STOCKOUT_WITHIN_HORIZON,)),
+    ],
+)
+def test_classify_stockout_risk_applies_rules_in_order(
+    days_until: int | None,
+    usable: int,
+    expected_risk: StockoutRiskLevel,
+    expected_codes: tuple[ReasonCode, ...],
+) -> None:
+    risk, codes = forecasting_mod.classify_stockout_risk(
+        days_until=days_until,
+        usable_available=usable,
+        reorder_point=20,
+        lead_time_days=10,
+        buffer_days=5,
+        critical_window_days=7,
+    )
+    assert (risk, codes) == (expected_risk, expected_codes)
+
+
+def test_critical_window_alone_when_replenishment_is_faster() -> None:
+    risk, codes = forecasting_mod.classify_stockout_risk(
+        days_until=5,
+        usable_available=50,
+        reorder_point=20,
+        lead_time_days=3,
+        buffer_days=5,
+        critical_window_days=7,
+    )
+    assert (risk, codes) == (
+        StockoutRiskLevel.CRITICAL,
+        (ReasonCode.STOCKOUT_WITHIN_CRITICAL_WINDOW,),
+    )

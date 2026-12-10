@@ -19,7 +19,7 @@ select = [
 ]
 ignore = []
 
-# Complexity gate (D-079). Two documented exceptions carry `noqa: C901` with a reason.
+# Complexity gate (D-079). No exceptions since D-083 split the forecast and projection engines.
 [tool.ruff.lint.mccabe]
 max-complexity = 15
 
