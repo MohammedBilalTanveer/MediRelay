@@ -45,5 +45,22 @@ export default defineConfig({
     css: false,
     restoreMocks: true,
     unstubGlobals: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/test/**',
+        'src/main.tsx',
+        // WebGL rendering components need a GPU context that jsdom does not provide; they are
+        // exercised by the Digital Twin E2E checks. The scene's pure planning and geometry
+        // modules stay measured.
+        'src/features/digital-twin/scene/{TwinScene,assets,buildings,nature,roads,site}.tsx',
+        'src/features/digital-twin/scene/{textures,context}.ts',
+      ],
+      reporter: ['text-summary', 'json-summary'],
+      // Ratchet (D-082): just under the measured level; raise as coverage grows.
+      thresholds: { statements: 85, branches: 78, functions: 80, lines: 86 },
+    },
   },
 });

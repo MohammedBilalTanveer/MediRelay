@@ -91,9 +91,9 @@ jobs:
       - name: Prettier
         working-directory: frontend
         run: npm run format:check
-      - name: Frontend unit and component tests
+      - name: Frontend unit and component tests (with coverage thresholds)
         working-directory: frontend
-        run: npm run test
+        run: npm run test:coverage
       - name: Production build
         working-directory: frontend
         run: npm run build

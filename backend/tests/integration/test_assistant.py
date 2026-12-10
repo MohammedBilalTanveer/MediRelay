@@ -3,6 +3,7 @@
 # ruff: noqa: F811, F401
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import Callable
 from types import SimpleNamespace
@@ -391,6 +392,46 @@ def test_scenario_tool_writes_nothing(
     assert fingerprint(seeded) == before
     runs = c.get("/api/v1/simulations").json()
     assert runs["total"] == 0
+
+
+def test_inventory_tool_reports_usable_stock_from_the_ledger_and_writes_nothing(
+    llm: Callable[..., tuple[TestClient, FakeClient]],
+    seeded: Database,
+    fid: dict[str, uuid.UUID],
+    mid: dict[str, uuid.UUID],
+) -> None:
+    before = fingerprint(seeded)
+    ctx = pair_ctx(fid, mid)
+    tool_input = {"facility_id": str(ctx["facility_id"]), "medicine_id": str(ctx["medicine_id"])}
+    c, fake = llm(
+        [
+            response("tool_use", tool_use("i", "get_facility_inventory", tool_input)),
+            response("end_turn", text_block("Here is the stock position.")),
+        ]
+    )
+    body = chat(c, "How much amoxicillin is usable here?", **ctx).json()
+    assert [t["tool"] for t in body["tool_calls"]] == ["get_facility_inventory"]
+    result = fake.calls[1]["messages"][2]["content"][0]
+    assert result["is_error"] is False
+    output = json.loads(result["content"])
+    assert output["facility_id"] == tool_input["facility_id"]
+    [pair] = output["pairs"]
+    assert pair["medicine_id"] == tool_input["medicine_id"]
+    batches = output["batches"]
+    assert batches, "the seeded pair has batches"
+    assert [b["expires_on"] for b in batches] == sorted(b["expires_on"] for b in batches)
+    for batch in batches:
+        assert batch["available_quantity"] == max(
+            batch["on_hand_quantity"] - batch["reserved_quantity"], 0
+        )
+        if batch["days_to_expiry"] < 0 or batch["status"] != "available":
+            assert batch["is_usable"] is False
+    # Usable stock excludes expired, recalled, quarantined and damaged batches.
+    assert pair["usable_available_quantity"] == sum(
+        b["available_quantity"] for b in batches if b["is_usable"]
+    )
+    assert body["evidence"] and any(link["path"] == "/inventory" for link in body["links"])
+    assert fingerprint(seeded) == before
 
 
 def test_scenario_tool_rejects_bad_input_as_tool_error(
