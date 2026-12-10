@@ -2,15 +2,13 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { createPortal } from 'react-dom';
 
 import { ApiError } from '../../lib/api/client';
+import { trapTabKey } from './focusTrap';
 import { reasonText } from './reasonCodes';
 
 export const SIMULATED_NOTE = 'No real shipment, purchase or authorisation occurs.';
 
 export const REASON_MIN = 3;
 export const REASON_MAX = 500;
-
-const FOCUSABLE =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -151,18 +149,7 @@ function DialogBody({
       if (!pending) onClose();
       return;
     }
-    if (event.key !== 'Tab') return;
-    const nodes = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
-    if (nodes.length === 0) return;
-    const firstNode = nodes[0]!;
-    const lastNode = nodes[nodes.length - 1]!;
-    if (event.shiftKey && document.activeElement === firstNode) {
-      event.preventDefault();
-      lastNode.focus();
-    } else if (!event.shiftKey && document.activeElement === lastNode) {
-      event.preventDefault();
-      firstNode.focus();
-    }
+    trapTabKey(event, dialogRef.current);
   }
 
   function submit(event: FormEvent) {

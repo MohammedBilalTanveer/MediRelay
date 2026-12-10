@@ -2,8 +2,7 @@ import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+import { trapTabKey } from './focusTrap';
 
 /**
  * Accessible slide-over panel (plan §8.3). Overlays the page (never widens it), traps focus,
@@ -46,24 +45,7 @@ export function SlideOverDrawer({
       onClose();
       return;
     }
-    if (event.key !== 'Tab') return;
-    const nodes = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
-    if (nodes.length === 0) {
-      event.preventDefault();
-      return;
-    }
-    const first = nodes[0]!;
-    const last = nodes[nodes.length - 1]!;
-    if (
-      event.shiftKey &&
-      (document.activeElement === first || document.activeElement === panelRef.current)
-    ) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    trapTabKey(event, panelRef.current);
   }
 
   return createPortal(
