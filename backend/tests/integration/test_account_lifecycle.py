@@ -14,17 +14,26 @@ from datetime import UTC, date, datetime
 import pytest
 from alembic import command
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import event, select
 
+from app.core.actors import ActorContext
 from app.core.config import Settings
 from app.core.passwords import hash_password
 from app.db.session import Database
 from app.main import create_app
-from app.models.identity import Organization, Role, User, UserRoleAssignment
+from app.models.identity import (
+    Organization,
+    Role,
+    User,
+    UserFacilityMembership,
+    UserRoleAssignment,
+)
 from app.models.identity import Session as UserSession
 from app.models.reference import Facility
 from app.models.workflow import AuditLog
+from app.schemas.admin_users import AdminUserOut
 from app.seed.loader import load_seed
+from app.services import admin_users
 from tests.integration.conftest import alembic_config
 
 PASSWORD = "A very secure account passphrase"
@@ -343,3 +352,61 @@ def test_organization_admin_cannot_reach_accounts_in_another_organization(
     assert {org["id"] for org in options["organizations"]} == {str(organization_id)}
     assert "system_admin" not in options["role_codes"]
     assert "organization_admin" not in options["role_codes"]
+
+
+def test_admin_user_list_batches_access_lookups_per_page(lifecycle_database: Database) -> None:
+    organization_id, facility_id = _seed_organization(lifecycle_database)
+    accounts = [
+        _account(lifecycle_database, "viewer", organization_id=organization_id, label=f"page-{n}")
+        for n in range(10)
+    ]
+    with lifecycle_database.session() as session:
+        session.add(
+            UserFacilityMembership(
+                id=uuid.uuid4(),
+                user_id=accounts[0].id,
+                organization_id=organization_id,
+                facility_id=facility_id,
+                status="active",
+            )
+        )
+        session.commit()
+
+    actor = ActorContext(
+        user_id=uuid.uuid4(),
+        display_name="System admin",
+        role_code="system_admin",
+        organization_ids=frozenset(),
+        facility_ids=frozenset(),
+    )
+    statements: list[str] = []
+
+    def count(*args: object) -> None:
+        statements.append(str(args[2]))
+
+    def listed(page_size: int) -> list[AdminUserOut]:
+        statements.clear()
+        with lifecycle_database.session() as session:
+            event.listen(lifecycle_database.engine, "before_cursor_execute", count)
+            try:
+                rows, _ = admin_users.list_users(
+                    session, actor, offset=0, page_size=page_size, status=None
+                )
+            finally:
+                event.remove(lifecycle_database.engine, "before_cursor_execute", count)
+        return rows
+
+    small_page = listed(5)
+    small_page_queries = len(statements)
+    full_page = listed(10)
+    assert len(statements) == small_page_queries  # independent of the page size
+    assert len(full_page) == 10 and full_page[:5] == small_page
+
+    with lifecycle_database.session() as session:
+        for row in full_page:
+            user = session.get(User, row.id)
+            assert user is not None
+            assert row == admin_users.admin_user_out(session, user)
+    member = next(row for row in full_page if row.id == accounts[0].id)
+    assert member.facility_ids == [facility_id]
+    assert member.role_code == "viewer"

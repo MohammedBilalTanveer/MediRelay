@@ -11,6 +11,7 @@ Scope rules (D-071, D-075):
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection, Iterable
 from typing import Any
 
 from sqlalchemy import Select, and_, or_, select
@@ -114,8 +115,8 @@ def active_assignment(
     return session.scalar(statement.with_for_update() if lock else statement)
 
 
-def _active_memberships_in_scope(
-    session: Session, user_id: uuid.UUID
+def active_memberships_in_scope(
+    session: Session, user_ids: Collection[uuid.UUID]
 ) -> list[UserFacilityMembership]:
     """Active memberships whose facility still belongs to the membership's organization."""
     return list(
@@ -123,7 +124,7 @@ def _active_memberships_in_scope(
             select(UserFacilityMembership)
             .join(Facility, Facility.id == UserFacilityMembership.facility_id)
             .where(
-                UserFacilityMembership.user_id == user_id,
+                UserFacilityMembership.user_id.in_(user_ids),
                 UserFacilityMembership.status == MembershipStatus.ACTIVE,
                 Facility.organization_id == UserFacilityMembership.organization_id,
             )
@@ -131,10 +132,10 @@ def _active_memberships_in_scope(
     )
 
 
-def account_scope(
-    session: Session, user_id: uuid.UUID, *, assignment: UserRoleAssignment | None
+def scope_of(
+    assignment: UserRoleAssignment | None, memberships: Iterable[UserFacilityMembership]
 ) -> tuple[set[uuid.UUID], set[uuid.UUID]]:
-    """Organizations and facilities the account currently reaches through role and memberships."""
+    """Organizations and facilities reached through a role assignment and memberships."""
     organizations: set[uuid.UUID] = set()
     facilities: set[uuid.UUID] = set()
     if assignment is not None:
@@ -142,10 +143,17 @@ def account_scope(
             organizations.add(assignment.organization_id)
         if assignment.facility_id is not None:
             facilities.add(assignment.facility_id)
-    for membership in _active_memberships_in_scope(session, user_id):
+    for membership in memberships:
         organizations.add(membership.organization_id)
         facilities.add(membership.facility_id)
     return organizations, facilities
+
+
+def account_scope(
+    session: Session, user_id: uuid.UUID, *, assignment: UserRoleAssignment | None
+) -> tuple[set[uuid.UUID], set[uuid.UUID]]:
+    """Organizations and facilities the account currently reaches through role and memberships."""
+    return scope_of(assignment, active_memberships_in_scope(session, [user_id]))
 
 
 def audit_user_change(
