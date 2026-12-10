@@ -241,6 +241,24 @@ difference from Ajv before removal. Vite still warns that `index` and `TwinScene
 These are build-artifact sizes, not network or runtime measurements. The final verification table
 in `docs/REPOSITORY_REMEDIATION_REPORT.md` records the build of the final commit.
 
+## Entry bundle after the lazy response contract (D-081, 2026-12-10)
+
+**Source context:** `npm run build` (Vite 8.4.1) of branch `quality-hardening` at `2cf8d0c`, Windows 11.
+The client loads the response validator and a trimmed response contract on first use instead of at
+startup; responses are still validated before data is returned.
+
+| Chunk | After D-077 (`1d4b372`) minified / gzip | Now (`2cf8d0c`) minified / gzip |
+|---|---:|---:|
+| Main `index` | 571.20 kB / 152.30 kB | 429.50 kB / 134.82 kB |
+| `response-validation` (loaded on first API call) | in `index` | 79.19 kB / 10.97 kB |
+| `chartUtils` | 419.72 kB / 119.40 kB | 419.72 kB / 119.40 kB |
+| Digital Twin `TwinScene` (lazy) | 1,040.83 kB / 283.42 kB | 1,041.13 kB / 283.52 kB |
+
+The entry chunk is now below Vite's 500 kB warning; only the lazy 3D chunk remains above it. D-081
+recorded 428.24 kB when it landed; later accessibility and refactoring commits account for the
+difference. Validating a 100-row inventory page measured about 1.9 ms in Node. These are build
+sizes, not network or runtime measurements.
+
 ## Deliberate deferrals
 
 - FEFO sorting was tested and reverted because 10/50/100-lot microbenchmarks did not improve.
@@ -248,7 +266,7 @@ in `docs/REPOSITORY_REMEDIATION_REPORT.md` records the build of the final commit
   missing-index correction.
 - No materialized/cache table was added: global ranking and invalidation semantics did not justify
   it.
-- No frontend bundle rewrite was made: route isolation already exists and the same 500 kB chunks
-  remained after the backend work, so splitting Three.js or chart dependencies would be speculative.
+- No frontend bundle rewrite was made: route isolation already exists, and after D-081 only the
+  lazy 3D chunk exceeds 500 kB; splitting Three.js would change the scene, so it was not attempted.
 - No load-test service or distributed instrumentation was added; local loopback TestClient latency
   is not a production capacity claim.

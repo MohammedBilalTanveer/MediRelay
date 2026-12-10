@@ -36,7 +36,7 @@ otherwise. Detail: `docs/REPOSITORY_REMEDIATION_REPORT.md`.
 |---|---|
 | D-075 Org admins cannot manage administrators | `tests/integration/test_account_lifecycle.py` (6 tests: session revocation, CSRF/Origin, org scope); full backend run passed |
 | D-076 Proxy-aware client identity | `tests/unit/test_client_identity.py` and property test; full backend run passed |
-| D-077 Enforced CSP, eval-free validation | `src/lib/api/json-schema.test.ts`, `src/test/security-headers.test.ts`; Playwright `csp.spec.ts` 0 violations on 23 routes (62/62 passed at `1d4b372`) |
+| D-077 Enforced CSP, eval-free validation | `src/lib/api/json-schema.test.ts`, `src/test/security-headers.test.ts`; Playwright `csp.spec.ts` 0 violations on 23 routes (66/66 passed at `2cf8d0c`) |
 | D-078 API `no-store` and CSP headers | `tests/unit/test_api_foundation.py`; full backend run passed |
 | D-079 Gates and property tests | Ruff C901 and ESLint complexity clean; `tests/unit/test_properties.py` 7 passed; coverage in §4 of the report |
 | T8 dispatch reservation match (P1) | `test_api_m7.py::test_dispatch_rejects_a_reservation_that_no_longer_matches_the_item` |

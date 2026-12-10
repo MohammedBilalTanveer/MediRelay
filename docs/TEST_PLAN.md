@@ -89,16 +89,16 @@ rate-limit tests verify this boundary.
 | 12 | Recipient cannot absorb before expiry | R4.9 | `test_redistribution.py` |
 | 13 | Late transport → non-preventive / beyond horizon | R4.8, R5 | `test_redistribution.py` |
 | 14 | Cold chain unsupported; route missing/unavailable; donor closed | R4.1–R4.4 | `test_redistribution.py` |
-| 15 | Medicine presentation mismatch | M3 | `test_transfer_create.py` (integration) |
-| 16 | Multi-donor totals never exceed availability | ST1, ST3 | `test_strategies.py` |
+| 15 | Medicine presentation mismatch | M3 | `test_redistribution.py::test_unverified_presentation_is_excluded`; `test_api_m7.py::test_create_transfer_rejects_breach_ineligible_and_oversized` |
+| 16 | Multi-donor totals never exceed availability | ST1, ST3 | `test_strategy.py::test_multi_donor_totals_never_exceed_any_donor_surplus_or_batch` |
 | 17 | Lead time unknown | Q6, S3, PR1 | `test_forecasting.py`, `test_procurement.py` |
 | 18 | Supplier pack size + MOQ rounding; no supplier data | PR8 | `test_procurement.py` |
 | 19 | Procurement does not double-count stock/inbound; expiry loss added | PR4–PR6 | `test_procurement.py` |
-| 20 | Invalid state transitions; repeated transition | T1, PW1 | `tests/integration/test_transfer_workflow.py` |
-| 21 | Approval creates reservations exactly once; reject/cancel releases | T3–T5, T8 | `test_transfer_workflow.py` |
+| 20 | Invalid state transitions; repeated transition | T1, PW1 | `tests/integration/test_api_m7.py` (`test_full_lifecycle_quantities_reconcile`, `test_reject_and_cancel_release_everything`, `test_procurement_lifecycle`) |
+| 21 | Approval creates reservations exactly once; reject/cancel releases | T3–T5, T8 | `test_api_m7.py` (`test_full_lifecycle_quantities_reconcile`, `test_reject_and_cancel_release_everything`, `test_competing_proposals_second_approval_fails_revalidation`) |
 | 22 | Operational access requires an active session and backend permission/scope checks in both data modes; mutations remain simulated and demo-mode-only | D-068, D-070, T3 | `test_auth.py`, `test_api_foundation.py`, `test_workflow_concurrency.py`, frontend workflow E2E |
 | 23 | Concurrent approvals cannot over-allocate (real PostgreSQL, two sessions) | T3, T8 | `tests/integration/test_workflow_concurrency.py` |
-| 24 | Dispatch/receipt update ledger exactly once; batch identity preserved | T6, T7, I1, I2 | `test_transfer_workflow.py` |
+| 24 | Dispatch/receipt update ledger exactly once; batch identity preserved | T6, T7, I1, I2 | `test_api_m7.py` (`test_full_lifecycle_quantities_reconcile`, `test_receive_increases_existing_batch_and_detects_identity_conflict`, `test_dispatch_rejects_a_reservation_that_no_longer_matches_the_item`) |
 | 25 | Scenario deterministic + live inventory unchanged | SC6 | `test_scenario.py`, `tests/integration/test_api_simulations.py` |
 | 26 | Missing LLM key → fallback mode, app works | Plan §12.4 | `tests/integration/test_assistant.py` |
 | 27 | Assistant cannot call a non-allowlisted/mutating tool; prompt injection | Plan §12 | `test_assistant.py` |
@@ -125,7 +125,7 @@ Planned scenarios and where they are covered:
    the deployed live-data mode is not exercised by this CI job.
 2. Redistribution options from the forecast → create transfer proposal — `golden-flow.spec.ts`.
 3. Simulated approve → reservation + audit — `golden-flow.spec.ts` (audit rows asserted on Audit Trail).
-4. Dispatch + receive (simulated) → status received — `golden-flow.spec.ts`; ledger effects are asserted in `tests/integration/test_transfer_workflow.py`.
+4. Dispatch + receive (simulated) → status received — `golden-flow.spec.ts`; ledger effects are asserted in `tests/integration/test_api_m7.py`.
 5. Demand-surge scenario on an isolated snapshot → scenario detail — `golden-flow.spec.ts`; "live inventory unchanged" is asserted in `tests/integration/test_api_simulations.py`, not in E2E.
 6. Recall/quarantine batches → simulated status update and one-way recall UI — `golden-flow.spec.ts`;
    API usability/transfer assertions remain in `tests/integration/test_api_m7.py` and

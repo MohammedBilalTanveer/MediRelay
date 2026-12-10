@@ -19,7 +19,7 @@ score is promised. The "existing" column is the score reported to the project be
 |---|---:|---:|---:|---|
 | Code Quality | 88 | 86 | 95 | Backend and frontend share one complexity limit of 15 with no exceptions (D-083): the forecast and projection engines are split and proven identical by differential runs, transfer transitions are split by lifecycle stage, 15 frontend functions are split and ESLint drops from 26 to 15; code-review gates and package boundaries (D-080). Earlier: three complexity-25+ functions decomposed with byte-identical decision snapshots; shared transfer checks; admin service uses the injected clock and named constants; Admin page complexity 70 → 16; Ruff C901 (15) and ESLint complexity (26) gates. Deductions: a few modules remain near the 400-line cap (Digital Twin 3D scene files, `algorithms/strategy.py`); the backend has no file-size cap. |
 | Security | 99 | 92 | 96 | Peer-administrator takeover closed (D-075); proxy-aware client identity (D-076); enforced CSP without `unsafe-eval` (D-077); `no-store` and `default-src 'none'` on API responses, constant-time CSRF comparison (D-078). Deductions: in-process limiter; hosted proxy chain and hosted CSP not observed; `style-src-attr 'unsafe-inline'` remains. |
-| Efficiency | 100 | 95 | 96 | Entry chunk 697.64 → 571.17 kB minified (189.07 → 152.42 kB gzip) after removing the Ajv compiler. Deductions: `index` and `TwinScene` still above Vite's 500 kB warning; per-response validation cost not measured. |
+| Efficiency | 100 | 95 | 96 | Entry chunk 697.64 → 571.17 kB minified after removing the Ajv compiler (D-077), then → 429.50 kB (134.82 kB gzip) by lazy-loading a trimmed response contract (D-081), now below Vite's 500 kB warning; validating a 100-row page measured about 1.9 ms; admin user list batched to two queries per page. Deductions: the lazy 3D `TwinScene` chunk (1,041 kB) is still above 500 kB; no load or production latency testing. |
 | Testing | 96 | 93 | 97 | Frontend coverage gate in CI (D-082: statements 85, branches 78, functions 80, lines 86); tests for Digital Twin planning, Crisis Lab editor, membership panel and the Copilot inventory tool; full Playwright re-run (66 passed). Account-lifecycle, CSRF/Origin and org-scope integration tests; proxy-identity unit tests; dispatch regression test; 7 Hypothesis property tests; eval-free validator tests with a spec keyword-coverage test; CSP E2E on 23 routes; branch-coverage report in CI. Deductions: no mutation testing tool run; hosted E2E not run on this branch. |
 | Accessibility | 95 | 92 | 97 | Token contrast test (44 checks) fixed control borders (1.52:1 → ≥3:1), `secondary-ink` and three links; axe now scans detail pages, the open drawer and an open dialog, which found and fixed badge contrast on the canvas and a keyboard-unreachable drawer body; skip link moves focus; hints are descriptions, not names. axe now fails on any impact and prints `incomplete` items; admin lifecycle actions use the accessible `ConfirmDialog` with their own required reason. Deductions: axe `color-contrast` still incomplete on 22 rendered routes (tokens verified, rendered pages need a person); manual assistive-technology checks are owner-reported. |
 | Problem Alignment | 98 | 96 | 97 | Dispatch now verifies reservation quantity and batch reserved units (T8); validation and dispatch share one batch-eligibility rule set; all safety boundaries (synthetic data, simulated actions, read-only AI, separation of duties) unchanged. |
@@ -44,7 +44,7 @@ need access or human review that this environment does not have, and were not si
 | C4 | Admin service clock, magic strings, duplicate loops | Fixed | `0e086fc` |
 | C5-C6 | Admin page complexity 70; shared reason field; `window.confirm` | Fixed: split into pure modules and components; per-action `ConfirmDialog` | `cceeb0e` |
 | C7 | AppShell complexity 36 | Reduced to 26 (account menu, Escape hook, navigation filter extracted) | `588e963` |
-| C8 | No complexity gate | Fixed: Ruff C901 at 15 with two documented exceptions; ESLint ratchet 26 | `8ab8fff` |
+| C8 | No complexity gate | Fixed: Ruff C901 at 15 with two documented exceptions; ESLint ratchet 26. Later: exceptions removed and ESLint lowered to 15 (D-083) | `8ab8fff`; `3014475`, `2cf8d0c` |
 | T1 | No coverage reporting | Fixed: CI branch coverage with artifact and floor | `8ab8fff` |
 | T2 | No property tests | Fixed: 7 Hypothesis tests, mutation-sanity-checked | `8ab8fff` |
 | A1 | axe gate serious/critical only | Fixed: any impact fails; `incomplete` printed | `1d4b372` |
@@ -58,9 +58,12 @@ From `0070933` to `588e963`: 75 files, 5,371 insertions and 1,769 deletions (64 
 files). The step-6 and documentation commits add the files listed under "Gates and docs".
 
 - **Backend algorithms:** `algorithms/redistribution_candidate.py`, `strategy.py`, new
-  `transfer_checks.py`; `projection.py` and `forecasting.py` (documented `noqa: C901` only).
+  `transfer_checks.py`; `projection.py` and `forecasting.py` (documented `noqa: C901` only; both
+  were later split in D-083).
 - **Backend services and API:** `services/admin_users.py`, `services/transfers/validation.py`,
-  `transitions.py`, `services/auth.py`, `services/simulations/queries.py`; new
+  `transitions.py` (later restructured: `services/admin_users/` package in D-080; `transitions.py`
+  split into `review.py`, `fulfilment.py` and `common.py` in D-083), `services/auth.py`,
+  `services/simulations/queries.py`; new
   `api/client_identity.py`; `api/rate_limit.py`, `api/deps.py`, `api/v1/assistant.py`, `audit.py`,
   `auth.py`; `core/config.py`, `csrf.py`, `middleware.py`, `permissions.py`; `models/identity.py`;
   `main.py`. No database model change, so no migration.
@@ -108,15 +111,16 @@ All commands ran on the Windows 11 development machine on 2026-12-10 (IST), agai
 
 Before/after:
 
-| Measure | Before (`0070933`) | After |
-|---|---|---|
-| Backend tests | 545 passed | 596 passed |
-| Frontend tests | 189 (25 files) | 219 (29 files) |
-| Playwright tests | 37 (hosted CI, `e816709`) | 62 (local, see above) |
-| Max backend McCabe | 27 | 20 (`project_inventory`, documented exception); gate 15 |
-| Max frontend ESLint complexity | 70 | 26 (gate 26) |
-| Entry chunk | 697.64 / 189.07 kB | 571.17 / 152.42 kB |
-| Backend branch coverage | not measured | 93% (statements + branches); CI floor 90 |
+| Measure | Before (`0070933`) | At `8ab8fff` | Latest (`2cf8d0c`, 2026-12-10) |
+|---|---|---|---|
+| Backend tests | 545 passed | 596 passed | 609 passed |
+| Frontend tests | 189 (25 files) | 219 (29 files) | 312 (39 files) |
+| Playwright tests | 37 (hosted CI, `e816709`) | 62 (local, at `1d4b372`) | 66 (local) |
+| Max backend McCabe | 27 | 20 (`project_inventory`, documented exception); gate 15 | 15; gate 15, no exceptions |
+| Max frontend ESLint complexity | 70 | 26 (gate 26) | 15 (gate 15) |
+| Entry chunk (minified / gzip) | 697.64 / 189.07 kB | 571.17 / 152.42 kB | 429.50 / 134.82 kB |
+| Backend branch coverage | not measured | 93%; CI floor 90 | 94% |
+| Frontend coverage | not measured | not measured | statements 85.97%, branches 78.95%; CI thresholds (D-082) |
 
 Later run at `43ad7eb` (2026-12-10, same machine; test database on host port 5434 because another
 local PostgreSQL holds 5433):

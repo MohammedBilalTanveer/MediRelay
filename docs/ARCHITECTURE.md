@@ -63,7 +63,7 @@ api/v1 ──▶ services ──▶ algorithms (pure)
 - Services orchestrate database-backed inputs and those calculations. Read routers also contain simple query composition; business calculations remain in the algorithm/service layer.
 - Dashboard request handling stays in `api/v1/dashboard.py`; response aggregation is coordinated by `services/dashboard.py`. Procurement remains a focused service adapter rather than being split into one-function modules.
 - Simulated workflow services perform validated transactions and write audit rows with consequential mutations. The seed loader is the separate bootstrap write path.
-- Transfer operations are grouped under `services/transfers/`, with `services/transfers.py`'s former public entry points preserved by the package facade. Proposal locking, ordered donor-batch locking and live revalidation remain in the workflow modules.
+- Transfer operations are grouped under `services/transfers/`: `proposals.py` (creation), `validation.py` (live revalidation), `review.py` (approve, reject, cancel), `fulfilment.py` (simulated dispatch and receipt), `common.py` (proposal locking, the T1 status guard and ledger helpers) and `presentation.py`; `__init__.py` keeps the public entry points (D-083). Locking order is the proposal row first, then donor batches ordered by id.
 - The assistant tool registry retains the explicit read-only allowlist; tool implementations live under `services/assistant/tools/` and use shared types/evidence support. The assistant never imports repositories or sessions.
 - `algorithms/redistribution.py` remains the pure orchestration and calculation module, sharing domain-specific input/result types from `algorithms/redistribution_types.py` and the existing FEFO projection engine.
 - `algorithms/redistribution.py` and `algorithms/scenario.py` are compatibility facades; domain stages live in focused sibling modules and keep pure algorithm dependencies database-free.
@@ -88,7 +88,7 @@ frontend/src/
 ├── app/                # main.tsx, App.tsx, router.tsx (lazy routes), QueryClient provider
 ├── components/
 │   ├── ui/             # shadcn/ui-style primitives (Radix) — lead-owned design system
-│   ├── layout/         # AppShell, Sidebar, Header, PageHeader — lead-owned
+│   ├── layout/         # AppShell, Sidebar, TopBar, AccountMenu — lead-owned
 │   └── common/         # DataTable, StatusBadge, ReasonCodeList, EmptyState, ErrorState, StaleBanner…
 ├── features/           # overview, facilities, inventory, forecasts, backtest, expiry,
 │                       # redistribution, procurement, transfers, simulations, assistant,

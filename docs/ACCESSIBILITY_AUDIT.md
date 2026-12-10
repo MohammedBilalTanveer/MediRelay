@@ -1,6 +1,6 @@
 # Accessibility audit — authenticated application
 
-## Latest local run (2026-12-10, quality-hardening at `43ad7eb`)
+## Latest local run (2026-12-10, quality-hardening at `43ad7eb`, repeated at `2cf8d0c`)
 
 - **Runner/browser:** Windows 11 x64; installed Microsoft Edge (headless); Playwright 1.65.2;
   axe-core 4.14.1.
@@ -8,7 +8,8 @@
   database (synthetic seed, temporary creator/reviewer identities); production build served by
   `vite preview` on port 5174 with the `vercel.json` headers (enforced CSP).
 - **Result:** all **66 tests** passed in 10.3 minutes: the 62 earlier tests plus
-  `accessibility-states.spec.ts` (D-082).
+  `accessibility-states.spec.ts` (D-082). After the D-083 refactor the same 66 passed again at
+  `2cf8d0c` (8.4 minutes, fresh database), with the same `incomplete` items.
 
 What the new spec covers that the top-level scan did not:
 
@@ -29,7 +30,8 @@ fixed three more gaps: form-control borders were 1.52:1 (now at least 3:1, WCAG 
 `secondary-ink` was 4.49:1 on the canvas, and three links used `text-primary` (4.09:1 on the canvas).
 Other fixes in the same pass: `main` takes focus from the skip link; Crisis Lab field hints are
 descriptions rather than part of each control's name; 2D map nodes start their accessible name with
-their visible code and health (WCAG 2.5.3).
+their visible code and health (WCAG 2.5.3). D-083 moved the last two faint form-control boundaries
+(confirmation dialog fields, Admin Users status filter) to the same `control-border` token.
 
 axe still reports `color-contrast` as **incomplete** on 22 top-level routes and
 `label-content-name-mismatch` on `/digital-twin`. Incomplete means axe could not decide (for
