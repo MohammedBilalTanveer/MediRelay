@@ -220,6 +220,14 @@ describe('authentication pages', () => {
     expect(screen.getByText(/operational features/i)).toBeVisible();
   });
 
+  it('renders change password as an in-app page, not a second main landmark', () => {
+    renderAt('/change-password');
+    // The route is mounted inside the app shell, which already provides <main>.
+    expect(screen.queryByRole('main')).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'About MediRelay Sentinel' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Change password' })).toBeVisible();
+  });
+
   it('changes the password and refreshes the session before continuing', async () => {
     const user = userEvent.setup();
     renderAt('/change-password');

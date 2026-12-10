@@ -2,7 +2,14 @@ import { Activity, Boxes, Building2, ShieldCheck, Truck, type LucideIcon } from 
 
 /** Brand mark and illustrated side panel for the sign-in pages (decorative). */
 
-export function BrandMark({ compact = false }: { compact?: boolean }) {
+// `onDark` is for the navy brand panel: the light-surface secondary ink is under 3:1 there.
+export function BrandMark({
+  compact = false,
+  onDark = false,
+}: {
+  compact?: boolean;
+  onDark?: boolean;
+}) {
   return (
     <div className="flex items-center gap-3">
       <span
@@ -13,7 +20,9 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
       </span>
       <span className="leading-tight">
         <span className="block text-[0.95rem] font-semibold tracking-[0.01em]">MediRelay</span>
-        <span className="mt-0.5 block text-[0.68rem] font-medium tracking-[0.18em] text-ink-muted uppercase">
+        <span
+          className={`mt-0.5 block text-[0.68rem] font-medium tracking-[0.18em] uppercase ${onDark ? 'text-slate-300' : 'text-ink-muted'}`}
+        >
           Sentinel
         </span>
       </span>
@@ -27,7 +36,6 @@ function NetworkIllustration() {
       aria-hidden="true"
       className="relative mt-8 min-h-56 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.045] p-5"
     >
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_45%,rgba(87,160,169,0.16),transparent_64%)]" />
       <div className="relative flex items-center justify-between text-[0.64rem] font-semibold tracking-[0.16em] text-slate-300 uppercase">
         <span>Supply network</span>
         <span className="flex items-center gap-2 text-[#a9d8d1]">
@@ -105,15 +113,11 @@ export function BrandPanel() {
     <aside
       aria-label="About MediRelay Sentinel"
       className="relative hidden flex-col justify-between overflow-hidden bg-sidebar px-9 py-9 text-white md:flex lg:px-12 lg:py-11"
-      style={{
-        backgroundImage:
-          'radial-gradient(ellipse at 20% 5%, rgba(84,140,136,0.2), transparent 45%), linear-gradient(145deg, #1d394a 0%, #172b3a 58%, #142735 100%)',
-      }}
     >
       <div className="pointer-events-none absolute -right-32 -top-24 size-80 rounded-full border border-white/[0.045]" />
       <div className="pointer-events-none absolute -right-20 -top-12 size-56 rounded-full border border-white/[0.05]" />
       <div className="relative">
-        <BrandMark />
+        <BrandMark onDark />
       </div>
 
       <div className="relative mt-12">

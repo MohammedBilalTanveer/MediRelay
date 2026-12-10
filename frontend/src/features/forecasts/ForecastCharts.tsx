@@ -27,6 +27,7 @@ import {
 import { labelize } from '../../components/common/labels';
 import { formatDate, formatQuantity } from '../../lib/format';
 import type { HistoryDay, ISODate, ProjectionDay } from '../../types/api';
+import { ChartLegendLabel } from '../../components/common/ChartLegendLabel';
 
 const shortDateFormatter = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
@@ -102,7 +103,7 @@ export function ConsumptionHistoryChart({
             />
             <YAxis tick={{ fill: CHART_COLORS.ink, fontSize: 11 }} width={40} />
             <Tooltip labelFormatter={(label) => formatDate(String(label))} />
-            <Legend />
+            <Legend formatter={(value) => <ChartLegendLabel value={value} />} />
             <Bar
               dataKey="observed"
               name="Observed"
@@ -202,7 +203,7 @@ export function ProjectionChart({
             />
             <YAxis tick={{ fill: CHART_COLORS.ink, fontSize: 11 }} width={44} />
             <Tooltip labelFormatter={(label) => formatDate(String(label))} />
-            <Legend />
+            <Legend formatter={(value) => <ChartLegendLabel value={value} />} />
             <Line
               dataKey="closing_available"
               name="Closing available"

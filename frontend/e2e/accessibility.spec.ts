@@ -1,14 +1,18 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+import { resolveIncomplete } from './contrast';
 import { TOP_LEVEL_ROUTES } from './routes';
 
 /**
- * Automated WCAG 2.2 A/AA scan of every top-level page. Any violation fails, whatever its impact;
- * `incomplete` results (checks axe cannot decide automatically) are reported for manual review.
+ * Automated WCAG 2.2 A/AA scan of every top-level page. Any violation fails, whatever its impact.
+ * Checks axe cannot decide (`incomplete`) must be resolved too: undecided colour contrast caused
+ * by scroll clipping, short text or chart graphics is measured directly (see `contrast.ts`) and
+ * must meet the WCAG ratio; anything else undecided fails and has to be fixed in the markup.
  */
 const totals = new Map<string, { violations: number; nodes: number }>();
 const incomplete = new Map<string, Set<string>>();
+const measuredTotals = { nodes: 0, minRatio: Number.POSITIVE_INFINITY };
 let environmentReported = false;
 
 test.afterAll(() => {
@@ -18,8 +22,9 @@ test.afterAll(() => {
   const review = [...incomplete.entries()].map(
     ([id, routes]) => `${id}: ${[...routes].join(', ')}`,
   );
+  process.stdout.write(`axe incomplete: ${review.length > 0 ? review.join('; ') : 'none'}\n`);
   process.stdout.write(
-    `axe incomplete (manual review): ${review.length > 0 ? review.join('; ') : 'none'}\n`,
+    `incomplete contrast measured: ${measuredTotals.nodes} node(s), lowest ratio ${measuredTotals.nodes > 0 ? measuredTotals.minRatio : 'n/a'}\n`,
   );
 });
 
@@ -55,5 +60,14 @@ for (const route of TOP_LEVEL_ROUTES) {
       (v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s) — ${v.nodes[0]?.target.join(' ')}`,
     );
     expect(blocking, blocking.join('\n')).toEqual([]);
+
+    const { measured, unresolved } = await resolveIncomplete(page, results.incomplete);
+    measuredTotals.nodes += measured.length;
+    for (const m of measured) measuredTotals.minRatio = Math.min(measuredTotals.minRatio, m.ratio);
+    expect(unresolved, unresolved.join('\n')).toEqual([]);
+    const low = measured
+      .filter((m) => m.ratio < m.required)
+      .map((m) => `${m.target}: ${m.ratio}:1 (needs ${m.required}:1, ${m.reason})`);
+    expect(low, low.join('\n')).toEqual([]);
   });
 }

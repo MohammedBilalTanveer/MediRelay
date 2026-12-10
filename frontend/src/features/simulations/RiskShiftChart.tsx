@@ -25,6 +25,7 @@ import {
 } from '../../components/common/DataTable';
 import { labelize } from '../../components/common/labels';
 import { STOCKOUT_RISK_LEVELS, type RiskCounts } from '../../types/api';
+import { ChartLegendLabel } from '../../components/common/ChartLegendLabel';
 
 /** Baseline vs scenario stockout-risk counts, side by side per level (with a table alternative). */
 export function RiskShiftChart({
@@ -60,7 +61,10 @@ export function RiskShiftChart({
               width={36}
             />
             <Tooltip />
-            <Legend wrapperStyle={{ fontSize: 12 }} />
+            <Legend
+              wrapperStyle={{ fontSize: 12 }}
+              formatter={(value) => <ChartLegendLabel value={value} />}
+            />
             <Bar
               dataKey="baseline"
               name="Baseline"

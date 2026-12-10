@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
+import { resolveIncomplete } from './contrast';
+
 /**
  * WCAG 2.2 A/AA scans of what the top-level scan cannot reach: detail pages (found through the
  * API, so they always exist in the seeded data) and open overlays. Also checks keyboard
@@ -16,6 +18,13 @@ async function expectNoViolations(page: Page, include?: string): Promise<void> {
     (v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s) — ${v.nodes[0]?.target.join(' ')}`,
   );
   expect(blocking, blocking.join('\n')).toEqual([]);
+  // Undecided checks must be resolved as well (see contrast.ts).
+  const { measured, unresolved } = await resolveIncomplete(page, results.incomplete);
+  expect(unresolved, unresolved.join('\n')).toEqual([]);
+  const low = measured
+    .filter((m) => m.ratio < m.required)
+    .map((m) => `${m.target}: ${m.ratio}:1 (needs ${m.required}:1, ${m.reason})`);
+  expect(low, low.join('\n')).toEqual([]);
 }
 
 async function firstItem<T>(request: APIRequestContext, path: string): Promise<T | undefined> {

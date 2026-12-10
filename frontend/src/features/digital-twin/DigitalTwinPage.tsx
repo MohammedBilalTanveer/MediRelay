@@ -6,6 +6,7 @@
  * offers a fully accessible text alternative.
  */
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { House, Minus, Plus, RotateCcw, RotateCw } from 'lucide-react';
 
 import { PageHeader } from '../../components/common/PageHeader';
 import { ErrorState, LoadingState } from '../../components/common/QueryState';
@@ -237,16 +238,16 @@ export function DigitalTwinPage() {
                   aria-label="3D camera controls"
                 >
                   <ControlButton label="Zoom in" onClick={() => issue('zoomIn')}>
-                    +
+                    <Plus size={16} aria-hidden="true" />
                   </ControlButton>
                   <ControlButton label="Zoom out" onClick={() => issue('zoomOut')}>
-                    −
+                    <Minus size={16} aria-hidden="true" />
                   </ControlButton>
                   <ControlButton label="Rotate left" onClick={() => issue('rotateLeft')}>
-                    ⟲
+                    <RotateCcw size={16} aria-hidden="true" />
                   </ControlButton>
                   <ControlButton label="Rotate right" onClick={() => issue('rotateRight')}>
-                    ⟳
+                    <RotateCw size={16} aria-hidden="true" />
                   </ControlButton>
                   <ControlButton
                     label="Reset view"
@@ -255,11 +256,11 @@ export function DigitalTwinPage() {
                       issue('reset');
                     }}
                   >
-                    ⌂
+                    <House size={16} aria-hidden="true" />
                   </ControlButton>
                 </div>
               ) : null}
-              <p className="pointer-events-none absolute bottom-2 left-3 rounded bg-white/85 px-2 py-0.5 text-[11px] text-ink-muted">
+              <p className="pointer-events-none absolute bottom-2 left-3 rounded bg-white/95 px-2 py-0.5 text-[11px] text-ink-muted">
                 Schematic layout — positions and landscape are illustrative, not geographic.
                 Synthetic data.
               </p>

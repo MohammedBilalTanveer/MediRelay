@@ -239,7 +239,10 @@ export function FacilityDetailPage() {
                     </td>
                     <td className={tdNumClass}>
                       {item.days_of_cover === null ? (
-                        <span aria-label="not calculable">—</span>
+                        <>
+                          <span aria-hidden="true">—</span>
+                          <span className="sr-only">not calculable</span>
+                        </>
                       ) : (
                         item.days_of_cover
                       )}

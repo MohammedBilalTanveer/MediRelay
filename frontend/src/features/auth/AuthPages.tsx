@@ -280,46 +280,58 @@ export function ChangePasswordPage() {
   };
 
   return (
-    <AuthLayout
-      title="Change password"
-      description="Choose a new password to protect your account."
-      eyebrow="Account security"
-    >
-      {success ? (
-        <div className="space-y-4">
-          <AuthInfoMessage tone="success">Password changed.</AuthInfoMessage>
-          <Link
-            to="/overview"
-            className="flex min-h-12 w-full items-center justify-center rounded-xl bg-sidebar px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#23465a] focus-visible:outline-primary"
-          >
-            Continue to MediRelay
-          </Link>
-        </div>
-      ) : (
-        <form onSubmit={submit} className="space-y-5" aria-label="Change password">
-          {error ? <AuthErrorMessage>{error}</AuthErrorMessage> : null}
-          <PasswordField
-            id="current-password"
-            label="Current password"
-            value={currentPassword}
-            onChange={(event) => setCurrentPassword(event.target.value)}
-            autoComplete="current-password"
-          />
-          <PasswordField
-            id="new-password"
-            label="New password"
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            autoComplete="new-password"
-            hint="Use at least 15 characters."
-            minLength={15}
-            maxLength={1024}
-          />
-          <AuthSubmitButton pending={pending} pendingLabel="Updating password…">
-            Change password
-          </AuthSubmitButton>
-        </form>
-      )}
-    </AuthLayout>
+    // Rendered inside the signed-in app shell, so it uses the in-app page layout: the full-screen
+    // sign-in layout here nested a second <main> landmark inside the shell's.
+    <div className="mx-auto max-w-xl space-y-6">
+      <header>
+        <p className="text-xs font-semibold tracking-[0.12em] text-ink uppercase">
+          Account security
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold text-ink">Change password</h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Choose a new password to protect your account.
+        </p>
+      </header>
+      <section
+        aria-label="Password change"
+        className="rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-sm"
+      >
+        {success ? (
+          <div className="space-y-4">
+            <AuthInfoMessage tone="success">Password changed.</AuthInfoMessage>
+            <Link
+              to="/overview"
+              className="flex min-h-12 w-full items-center justify-center rounded-xl bg-sidebar px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#23465a] focus-visible:outline-primary"
+            >
+              Continue to MediRelay
+            </Link>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="space-y-5" aria-label="Change password">
+            {error ? <AuthErrorMessage>{error}</AuthErrorMessage> : null}
+            <PasswordField
+              id="current-password"
+              label="Current password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              autoComplete="current-password"
+            />
+            <PasswordField
+              id="new-password"
+              label="New password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              autoComplete="new-password"
+              hint="Use at least 15 characters."
+              minLength={15}
+              maxLength={1024}
+            />
+            <AuthSubmitButton pending={pending} pendingLabel="Updating password…">
+              Change password
+            </AuthSubmitButton>
+          </form>
+        )}
+      </section>
+    </div>
   );
 }

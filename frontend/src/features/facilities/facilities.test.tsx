@@ -186,7 +186,9 @@ describe('FacilityDetailPage', () => {
     expect(link).toHaveAttribute('href', '/inventory?facility_id=f1&medicine_id=m1');
     const row = link.closest('tr') as HTMLElement;
     expect(within(row).getByText('1,200')).toBeInTheDocument();
-    expect(within(row).getByLabelText('not calculable')).toHaveTextContent('—');
+    // ARIA forbids naming a generic <span>, so the dash is hidden and the meaning is real text.
+    expect(within(row).getByText('not calculable')).toHaveClass('sr-only');
+    expect(within(row).getByText('—')).toHaveAttribute('aria-hidden', 'true');
     expect(within(row).getByText('Unknown')).toBeInTheDocument();
     expect(screen.getByText('How this was calculated')).toBeInTheDocument();
     expect(screen.getByText('stockout-1.0.0')).toBeInTheDocument();
