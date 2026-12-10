@@ -12,7 +12,7 @@ from app.algorithms.enums import ReasonCode, StrategyCode
 from app.algorithms.redistribution import DonorInput
 from app.algorithms.strategy import StrategyPlan, StrategyResult, compare_strategies
 from app.algorithms.types import BatchState
-from tests.unit.test_redistribution import (
+from tests.unit.redistribution_support import (
     MED,
     POLICY,
     RECIPIENT,
