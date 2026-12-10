@@ -120,7 +120,7 @@ export function AccountPage() {
           </div>
         </div>
         <details className="mt-5 border-t border-line pt-4">
-          <summary className="cursor-pointer text-sm font-semibold text-primary focus-visible:outline-primary">
+          <summary className="cursor-pointer text-sm font-semibold text-primary-ink focus-visible:outline-primary">
             Effective permissions ({user.permissions.length})
           </summary>
           <IdentifierList values={user.permissions} empty="No permissions assigned" />

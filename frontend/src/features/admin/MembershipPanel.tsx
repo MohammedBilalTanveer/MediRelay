@@ -69,7 +69,7 @@ export function MembershipPanel({
             aria-label="Facility to add"
             value={facilityToAdd}
             onChange={(event) => setFacilityToAdd(event.target.value)}
-            className="min-h-10 min-w-0 flex-1 rounded-md border border-line bg-surface px-3 text-sm"
+            className="min-h-10 min-w-0 flex-1 rounded-md border border-control-border bg-surface px-3 text-sm"
           >
             <option value="">Select facility</option>
             {candidates.map((facility) => (

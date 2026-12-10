@@ -19,13 +19,14 @@
   --color-primary: #397b96;
   --color-primary-ink: #2f6f8a;
   --color-secondary: #548c88;
-  --color-secondary-ink: #3f7673;
+  --color-secondary-ink: #3d7471; /* text-safe: >= 4.5:1 on canvas and surfaces */
   --color-accent: #3f7673;
   --color-ink: #22333f;
   --color-ink-muted: #566874; /* text-safe secondary text: >= 5:1 on canvas and surfaces */
   --color-muted: #74838e; /* icons and non-text marks only */
   --color-line: #dce3e8;
-  --color-line-strong: #c9d3da; /* form-control borders */
+  --color-line-strong: #c9d3da; /* decorative rules, e.g. table headers */
+  --color-control-border: #788a96; /* form-control boundaries: >= 3:1 on canvas and surfaces (WCAG 1.4.11) */
   --color-border: #dce3e8;
   --color-critical: #b95757;
   --color-critical-ink: #a94a4a;

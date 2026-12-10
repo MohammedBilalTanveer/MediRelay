@@ -31,7 +31,7 @@ export function LiveAuthGate({ children }: { children: ReactNode }) {
         <p className="text-sm leading-6 text-ink-muted">
           Your account does not have permission to view this operational area.
         </p>
-        <Link className="font-semibold text-primary underline" to="/overview">
+        <Link className="font-semibold text-primary-ink underline" to="/overview">
           Return to overview
         </Link>
       </main>

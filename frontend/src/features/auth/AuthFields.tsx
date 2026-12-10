@@ -39,7 +39,7 @@ function AuthFieldFrame({ id, label, icon: Icon, hint, error, children }: AuthFi
         className={`group flex min-h-12 items-center rounded-xl border bg-white shadow-[inset_0_1px_1px_rgba(23,43,58,0.025)] transition-[border-color,box-shadow] focus-within:ring-4 ${
           error
             ? 'border-critical focus-within:border-critical focus-within:ring-critical/10'
-            : 'border-line-strong hover:border-[#adbdc7] focus-within:border-primary focus-within:ring-primary/10'
+            : 'border-control-border hover:border-ink-muted focus-within:border-primary focus-within:ring-primary/10'
         }`}
       >
         <Icon

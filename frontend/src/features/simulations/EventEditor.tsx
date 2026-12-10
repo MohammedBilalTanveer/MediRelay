@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
-import { useId, useMemo, type ReactNode } from 'react';
+import { cloneElement, useId, useMemo, type ReactElement } from 'react';
 
 import { fieldClass } from '../../components/common/DataTable';
 import { analyticsKeys, fetchStockoutDetail } from '../../lib/api/analytics';
@@ -28,13 +28,32 @@ interface Props {
   onRemove: (() => void) | null;
 }
 
-function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+/**
+ * Labelled control with an optional hint. The hint is the control's description, not part of its
+ * name, so a screen reader announces "Batch, combo box" and then the (changing) hint.
+ */
+function Field({
+  label,
+  children,
+  hint,
+}: {
+  label: string;
+  children: ReactElement<{ 'aria-describedby'?: string }>;
+  hint?: string;
+}) {
+  const hintId = useId();
   return (
-    <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
-      {label}
-      {children}
-      {hint ? <span className="text-xs font-normal text-ink-muted">{hint}</span> : null}
-    </label>
+    <div className="flex min-w-0 flex-col gap-1">
+      <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
+        {label}
+        {hint ? cloneElement(children, { 'aria-describedby': hintId }) : children}
+      </label>
+      {hint ? (
+        <span id={hintId} className="text-xs text-ink-muted">
+          {hint}
+        </span>
+      ) : null}
+    </div>
   );
 }
 

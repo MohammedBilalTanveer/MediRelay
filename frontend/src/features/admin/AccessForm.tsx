@@ -24,7 +24,7 @@ interface AccessFormProps {
   onReject: () => void;
 }
 
-const SELECT_CLASS = 'min-h-10 rounded-md border border-line bg-surface px-3';
+const SELECT_CLASS = 'min-h-10 rounded-md border border-control-border bg-surface px-3';
 const LABEL_CLASS = 'grid gap-1 text-sm font-medium text-ink';
 
 /** Activation or role change for one account. Remount (key by user id) to reset the draft. */
@@ -168,7 +168,7 @@ export function AccessForm({
           rows={2}
           aria-invalid={reasonError !== null}
           aria-describedby={reasonError ? 'access-reason-error' : undefined}
-          className="rounded-md border border-line bg-surface px-3 py-2"
+          className="rounded-md border border-control-border bg-surface px-3 py-2"
         />
       </label>
       {reasonError ? (

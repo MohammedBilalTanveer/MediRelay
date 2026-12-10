@@ -276,7 +276,9 @@ export function AppShell() {
         </div>
         <main
           id="main"
-          className="relative flex-1 px-4 py-6 md:px-6"
+          // Focusable by script only, so "Skip to content" moves focus (not just scroll) here.
+          tabIndex={-1}
+          className="relative flex-1 px-4 py-6 focus:outline-none md:px-6"
           aria-busy={pageLoading || undefined}
         >
           {pageLoading && (

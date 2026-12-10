@@ -196,7 +196,7 @@ export function CopilotPage() {
               placeholder="e.g. Which facility can safely supply ORS to the regional hospital?"
               aria-describedby="copilot-input-hint"
               aria-invalid={tooLong}
-              className="block w-full resize-none rounded-md border border-line bg-white px-3 py-2 text-sm text-ink focus-visible:outline-2"
+              className="block w-full resize-none rounded-md border border-control-border bg-white px-3 py-2 text-sm text-ink focus-visible:outline-2"
             />
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <p id="copilot-input-hint" className="flex items-center gap-1 text-xs text-ink-muted">

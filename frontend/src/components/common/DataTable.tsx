@@ -29,7 +29,7 @@ export const tdClass = 'border-b border-line px-3 py-2.5 align-middle text-ink';
 export const tdNumClass = `${tdClass} tabular text-right`;
 export const linkClass = 'font-medium text-primary-ink underline-offset-2 hover:underline';
 export const fieldClass =
-  'max-w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-sm text-ink shadow-[inset_0_1px_1px_rgb(23_43_58/0.04)] transition-colors hover:border-[#b3c0c9] focus-visible:border-primary focus-visible:outline-2';
+  'max-w-full rounded-md border border-control-border bg-white px-2.5 py-1.5 text-sm text-ink shadow-[inset_0_1px_1px_rgb(23_43_58/0.04)] transition-colors hover:border-[#b3c0c9] focus-visible:border-primary focus-visible:outline-2';
 
 export function Card({ children, label }: { children: ReactNode; label?: string }) {
   return (

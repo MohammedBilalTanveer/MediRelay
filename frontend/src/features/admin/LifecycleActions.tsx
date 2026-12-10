@@ -103,7 +103,7 @@ export function TemporaryPasswordNotice({
       </code>
       <button
         type="button"
-        className="mt-3 text-sm font-semibold text-primary underline"
+        className="mt-3 text-sm font-semibold text-primary-ink underline"
         onClick={onClear}
       >
         Clear temporary password
