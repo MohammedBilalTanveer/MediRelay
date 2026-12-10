@@ -147,7 +147,7 @@ Indexes (plan §6.2): `inventory_batches(facility_id, medicine_id)`, `inventory_
 | Concern | Choice |
 |---|---|
 | Python | 3.12 (local 3.12.5; Docker `python:3.12-slim`) |
-| Node | 22 LTS (local 22.13.0) |
+| Node | 22 LTS: `frontend/.nvmrc` pins 22.13.0 for CI and local use; `engines` is `^22.13.0`, which Vercel also reads; `.npmrc` sets `engine-strict` |
 | Database | `postgres:17-alpine` via `docker-compose.yml`, host port **5433** (5432 is taken by a local Windows PostgreSQL service) |
 | Dev servers | backend `uvicorn app.main:app --reload --port 8000`; frontend Vite on 5173 proxying `/api` and `/health` to `127.0.0.1:8000` (D-028; override with `MEDIRELAY_API_TARGET`) |
 | Production-like preview | `npm run build && npm run preview` serves the build on 5173 with the `vercel.json` headers, including the enforced CSP; Playwright runs against it (D-077) |

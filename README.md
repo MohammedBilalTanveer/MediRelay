@@ -107,7 +107,7 @@ backtests; this is not trained machine learning and does not establish clinical 
 
 ## Local setup (Windows / PowerShell)
 
-Prerequisites: Python 3.12, Node ≥ 22.12, Docker Desktop (running).
+Prerequisites: Python 3.12, Node 22.13 or a later 22.x (pinned in `frontend/.nvmrc`; ESLint 10 needs ≥ 22.13), Docker Desktop (running).
 
 1. Configuration — copy the template and replace every placeholder (the password in
    `POSTGRES_PASSWORD` must match the one inside `DATABASE_URL` and `TEST_DATABASE_URL`):
