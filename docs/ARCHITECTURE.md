@@ -36,9 +36,11 @@ backend/
 │   │   ├── transfers/        # compatibility facade + validation/proposal/transition/presentation
 │   │   ├── procurement_workflow/ # create, decisions, fulfilment and read/presentation modules
 │   │   ├── simulations/      # snapshot, conversion, run, query, comparison and proposal modules
+│   │   ├── admin_users/      # scope, assignments, queries and lifecycle behind a facade (D-080)
 │   │   └── assistant/        # read-only registry, tool modules, types and evidence support
 │   └── api/                  # health, dependencies, pagination, middleware and v1 routers
 │       ├── client_identity.py # proxy-aware client address for limits and session metadata (D-076)
+│       ├── deps.py           # session, CSRF, permission and scope dependencies; SignedInAccess (D-080)
 │       ├── rate_limit.py     # RateLimiter protocol + in-process sliding-window limiter
 │       └── v1/admin_users.py # protected account lifecycle API
 ├── app/seed/                 # deterministic catalogue/scenarios, pure builder, transactional loader
@@ -104,6 +106,10 @@ frontend/src/
 - Feature pages keep request building and permission rules in pure modules beside their components
   (for example `features/admin/adminAccess.ts` and `adminActions.ts`), and destructive actions use
   the shared accessible `ConfirmDialog` rather than `window.confirm`.
+- Query-backed regions render through `components/common/QueryState.tsx#QueryContent`, so loading,
+  error-with-retry and empty states are identical everywhere; modal focus wrapping lives in
+  `components/common/focusTrap.ts`. A page module never imports from another page module: shared
+  pieces live in small feature modules such as `redistribution/candidateParts.tsx` (D-080).
 - The frontend never computes authoritative quantities, risk, dates or routes; it formats backend values.
 - Fixtures live only under `src/test/` or `*.test.tsx`; production code never imports them.
 - Operational page modules, including Overview, are loaded on demand through route-level imports;
