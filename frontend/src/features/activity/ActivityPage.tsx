@@ -1,5 +1,4 @@
 import { Fragment, useState } from 'react';
-import { useSearchParams } from 'react-router';
 
 import { Card, DataTable, fieldClass, tdClass, thClass } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -12,6 +11,7 @@ import { formatDateTime } from '../../lib/workflow';
 import { useAuditLogs } from '../../lib/api/workflow';
 import { parseBoundedIntegerParam, parseOptionalEnumParam } from '../../lib/url-params';
 import { ACTOR_TYPES } from '../../types/api';
+import { useUpdateParams } from '../../lib/useUpdateParams';
 
 const PAGE_SIZE = 25;
 
@@ -48,7 +48,7 @@ const ACTIONS = [
 ];
 
 export function ActivityPage() {
-  const [params, setParams] = useSearchParams();
+  const [params, update] = useUpdateParams();
   const entityType = params.get('entity_type') ?? '';
   const action = params.get('action') ?? '';
   const actorType = parseOptionalEnumParam(params.get('actor_type'), ACTOR_TYPES);
@@ -56,16 +56,6 @@ export function ActivityPage() {
   const to = params.get('to') ?? '';
   const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-
-  function update(changes: Record<string, string>) {
-    const next = new URLSearchParams(params);
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    if (!('page' in changes)) next.delete('page');
-    setParams(next, { replace: true });
-  }
 
   function toggle(id: string) {
     setExpanded((prev) => {

@@ -1,6 +1,7 @@
 import { ErrorState, LoadingState } from '../../components/common/QueryState';
 import { labelize } from '../../components/common/labels';
 import { useBatch } from '../../lib/api/inventory';
+import type { BatchDetail } from '../../types/api';
 import { formatDate, formatQuantity } from '../../lib/format';
 import { describeExpiry } from './expiry';
 
@@ -19,43 +20,48 @@ function DetailList({ items }: { items: [string, string][] }) {
   );
 }
 
-export function BatchDrawerBody({ batchId }: { batchId: string }) {
-  const query = useBatch(batchId);
-  if (query.isPending) return <LoadingState label="Loading batch details…" />;
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
-  const b = query.data;
-  const unit = b.medicine.base_unit;
-  const qty = (n: number) => `${formatQuantity(n)} ${unit}`;
-  const sections: { title: string; items: [string, string][] }[] = [
-    {
-      title: 'Medicine',
-      items: [
-        ['Name', b.medicine.name],
-        ['Code', b.medicine.code],
-        ['Strength', b.medicine.strength || NOT_RECORDED],
-        ['Formulation', b.medicine.dosage_form ? labelize(b.medicine.dosage_form) : NOT_RECORDED],
-        ['Route', b.medicine.route ? labelize(b.medicine.route) : NOT_RECORDED],
-        [
-          'Storage requirement',
-          b.medicine.storage_requirement ? labelize(b.medicine.storage_requirement) : NOT_RECORDED,
-        ],
-      ],
-    },
-    {
-      title: 'Batch',
-      items: [
-        ['Batch number', b.batch_number],
-        ['Status', labelize(b.status)],
-        ['Usable', b.is_expired ? 'No (expired)' : b.is_usable ? 'Yes' : 'No'],
-        [
-          'FEFO position',
-          b.fefo_position === null ? 'Not in usable FEFO sequence' : `Position ${b.fefo_position}`,
-        ],
-        ['Storage condition', b.storage_condition_status ?? NOT_RECORDED],
-        ['Source reference', b.source_reference ?? NOT_RECORDED],
-        ['Facility', `${b.facility.name} (${b.facility.code})`],
-      ],
-    },
+type Item = [string, string];
+
+function recordedLabel(value: string | null | undefined): string {
+  return value ? labelize(value) : NOT_RECORDED;
+}
+
+function usableText(b: BatchDetail): string {
+  if (b.is_expired) return 'No (expired)';
+  return b.is_usable ? 'Yes' : 'No';
+}
+
+function medicineItems(m: BatchDetail['medicine']): Item[] {
+  return [
+    ['Name', m.name],
+    ['Code', m.code],
+    ['Strength', m.strength || NOT_RECORDED],
+    ['Formulation', recordedLabel(m.dosage_form)],
+    ['Route', recordedLabel(m.route)],
+    ['Storage requirement', recordedLabel(m.storage_requirement)],
+  ];
+}
+
+function batchItems(b: BatchDetail): Item[] {
+  return [
+    ['Batch number', b.batch_number],
+    ['Status', labelize(b.status)],
+    ['Usable', usableText(b)],
+    [
+      'FEFO position',
+      b.fefo_position === null ? 'Not in usable FEFO sequence' : `Position ${b.fefo_position}`,
+    ],
+    ['Storage condition', b.storage_condition_status ?? NOT_RECORDED],
+    ['Source reference', b.source_reference ?? NOT_RECORDED],
+    ['Facility', `${b.facility.name} (${b.facility.code})`],
+  ];
+}
+
+function batchSections(b: BatchDetail): { title: string; items: Item[] }[] {
+  const qty = (n: number) => `${formatQuantity(n)} ${b.medicine.base_unit}`;
+  return [
+    { title: 'Medicine', items: medicineItems(b.medicine) },
+    { title: 'Batch', items: batchItems(b) },
     {
       title: 'Dates',
       items: [
@@ -73,9 +79,37 @@ export function BatchDrawerBody({ batchId }: { batchId: string }) {
       ],
     },
   ];
+}
+
+function RecentMovements({ movements }: { movements: BatchDetail['movements'] }) {
+  if (movements.length === 0) {
+    return <p className="text-sm text-ink-muted">No movements recorded.</p>;
+  }
+  return (
+    <ul className="space-y-1 text-sm">
+      {movements.slice(0, 5).map((m) => (
+        <li key={m.id} className="flex justify-between gap-3">
+          <span className="min-w-0">
+            {labelize(m.movement_type)} · {formatDate(m.business_date)}
+          </span>
+          <span className="tabular">
+            {m.quantity_delta > 0 ? '+' : ''}
+            {formatQuantity(m.quantity_delta)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function BatchDrawerBody({ batchId }: { batchId: string }) {
+  const query = useBatch(batchId);
+  if (query.isPending) return <LoadingState label="Loading batch details…" />;
+  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  const b = query.data;
   return (
     <div className="space-y-5">
-      {sections.map((section) => (
+      {batchSections(b).map((section) => (
         <section key={section.title} aria-label={section.title}>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
             {section.title}
@@ -87,23 +121,7 @@ export function BatchDrawerBody({ batchId }: { batchId: string }) {
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
           Recent movements
         </h3>
-        {b.movements.length === 0 ? (
-          <p className="text-sm text-ink-muted">No movements recorded.</p>
-        ) : (
-          <ul className="space-y-1 text-sm">
-            {b.movements.slice(0, 5).map((m) => (
-              <li key={m.id} className="flex justify-between gap-3">
-                <span className="min-w-0">
-                  {labelize(m.movement_type)} · {formatDate(m.business_date)}
-                </span>
-                <span className="tabular">
-                  {m.quantity_delta > 0 ? '+' : ''}
-                  {formatQuantity(m.quantity_delta)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <RecentMovements movements={b.movements} />
       </section>
       <p className="text-xs text-ink-muted">
         Position follows current expiry order among usable batches for this facility and medicine.

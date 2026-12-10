@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 
 import { Card, linkClass } from '../../components/common/DataTable';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -19,33 +19,32 @@ import {
 import { Breakdown } from './RecommendationBreakdown';
 import { RecommendationFilters } from './RecommendationFilters';
 import { RecommendationTable } from './RecommendationTable';
+import { useUpdateParams } from '../../lib/useUpdateParams';
 
 const PAGE_SIZE = 25;
 const EMPTY: never[] = [];
 
+/** Filters read from the URL; a missing or invalid value means "any". */
+function readFilters(params: URLSearchParams) {
+  return {
+    facilityId: params.get('facility_id') ?? '',
+    medicineId: params.get('medicine_id') ?? '',
+    status: parseOptionalEnumParam(
+      params.get('recommendation_status'),
+      PROCUREMENT_RECOMMENDATION_STATUSES,
+    ),
+    supplier: params.get('supplier') ?? '',
+    region: params.get('region') ?? '',
+    search: params.get('search') ?? '',
+  };
+}
+
 export function ProcurementPage() {
-  const [params, setParams] = useSearchParams();
-  const facilityId = params.get('facility_id') ?? '';
-  const medicineId = params.get('medicine_id') ?? '';
-  const status = parseOptionalEnumParam(
-    params.get('recommendation_status'),
-    PROCUREMENT_RECOMMENDATION_STATUSES,
-  );
-  const supplier = params.get('supplier') ?? '';
-  const region = params.get('region') ?? '';
-  const search = params.get('search') ?? '';
+  const [params, update] = useUpdateParams();
+  const filters = readFilters(params);
+  const { facilityId, medicineId, status, supplier, region, search } = filters;
   const [selected, setSelected] = useState<ProcurementRecommendation | null>(null);
   const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
-
-  function update(changes: Record<string, string>) {
-    const next = new URLSearchParams(params);
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    if (!('page' in changes)) next.delete('page');
-    setParams(next, { replace: true });
-  }
 
   const facilities = useFacilities({ page_size: 100 });
   const medicines = useMedicines({ page_size: 100 });
@@ -59,6 +58,8 @@ export function ProcurementPage() {
     page,
     page_size: PAGE_SIZE,
   });
+
+  const asOf = query.data ? ` as of ${formatDate(query.data.meta.as_of)}` : '';
 
   return (
     <div className="min-w-0">
@@ -75,15 +76,11 @@ export function ProcurementPage() {
         <div className="border-b border-line px-4 py-3">
           <WidgetHeader
             title="Order recommendations"
-            description={
-              query.data
-                ? `Calculated by the API as of ${formatDate(query.data.meta.as_of)}. Orders are simulated proposals only.`
-                : 'Calculated by the API. Orders are simulated proposals only.'
-            }
+            description={`Calculated by the API${asOf}. Orders are simulated proposals only.`}
           />
         </div>
         <RecommendationFilters
-          values={{ facilityId, medicineId, status, supplier, region, search }}
+          values={filters}
           facilities={facilities.data?.items ?? EMPTY}
           medicines={medicines.data?.items ?? EMPTY}
           update={update}

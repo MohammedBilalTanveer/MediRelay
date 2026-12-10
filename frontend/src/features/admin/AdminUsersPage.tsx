@@ -100,7 +100,10 @@ function AdminHeader({
   );
 }
 
-/** Lifecycle confirmation; every change needs a reason, which the audit log records. */
+/**
+ * Lifecycle confirmation; every change needs a reason, which the audit log records.
+ * Renders nothing until an action is chosen for a selected account.
+ */
 function LifecycleConfirmDialog({
   action,
   user,
@@ -109,13 +112,14 @@ function LifecycleConfirmDialog({
   onClose,
   onConfirm,
 }: {
-  action: ConfirmedAction;
-  user: AdminUser;
+  action: ConfirmedAction | null;
+  user: AdminUser | null;
   pending: boolean;
   error: unknown;
   onClose: () => void;
-  onConfirm: (reason: string) => void;
+  onConfirm: (action: ConfirmedAction, user: AdminUser, reason: string) => void;
 }) {
+  if (!action || !user) return null;
   return (
     <ConfirmDialog
       open
@@ -135,7 +139,7 @@ function LifecycleConfirmDialog({
       pending={pending}
       error={error}
       onClose={onClose}
-      onConfirm={(reason) => onConfirm(reason ?? '')}
+      onConfirm={(reason) => onConfirm(action, user, reason ?? '')}
     />
   );
 }
@@ -283,18 +287,16 @@ export function AdminUsersPage() {
         />
       </div>
 
-      {confirming && selectedUser ? (
-        <LifecycleConfirmDialog
-          action={confirming}
-          user={selectedUser}
-          pending={mutation.isPending}
-          error={mutation.error}
-          onClose={closeConfirmation}
-          onConfirm={(reason) =>
-            mutation.mutate({ ...confirming, userId: selectedUser.id, reason })
-          }
-        />
-      ) : null}
+      <LifecycleConfirmDialog
+        action={confirming}
+        user={selectedUser}
+        pending={mutation.isPending}
+        error={mutation.error}
+        onClose={closeConfirmation}
+        onConfirm={(action, user, reason) =>
+          mutation.mutate({ ...action, userId: user.id, reason })
+        }
+      />
     </div>
   );
 }

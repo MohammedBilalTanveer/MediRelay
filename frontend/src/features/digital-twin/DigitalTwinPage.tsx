@@ -11,6 +11,7 @@ import { House, Minus, Plus, RotateCcw, RotateCw } from 'lucide-react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { ErrorState, LoadingState } from '../../components/common/QueryState';
 import { useNetworkOverview } from './api';
+import type { NetworkOverview } from './types';
 import { FacilityPanel } from './FacilityPanel';
 import {
   FACILITY_TYPE_LABEL,
@@ -162,6 +163,10 @@ function Legend({
   );
 }
 
+function findNode(data: NetworkOverview | undefined, facilityId: string | null) {
+  return data?.nodes.find((n) => n.facility.id === facilityId) ?? null;
+}
+
 export function DigitalTwinPage() {
   const query = useNetworkOverview();
   const [webgl] = useState(isWebGLAvailable);
@@ -172,7 +177,9 @@ export function DigitalTwinPage() {
   const issue = (kind: ViewCommand) => setCommand((c) => ({ kind, n: (c?.n ?? 0) + 1 }));
 
   const data = query.data;
-  const selected = data?.nodes.find((n) => n.facility.id === selectedId) ?? null;
+  const selected = findNode(data, selectedId);
+  // 3D needs WebGL; without it the 2D schematic map is the only view.
+  const show3d = mode === '3d' && webgl;
   const healthCounts = useMemo(() => {
     const m = new Map<HealthLevel, number>();
     for (const n of data?.nodes ?? [])
@@ -218,7 +225,7 @@ export function DigitalTwinPage() {
               <div className="absolute right-3 top-3 z-10">
                 <Segmented value={mode} onChange={setMode} disabled3d={!webgl} />
               </div>
-              {mode === '3d' && webgl ? (
+              {show3d ? (
                 <Suspense fallback={<LoadingState label="Loading 3D scene…" />}>
                   <TwinScene
                     data={data}
@@ -231,7 +238,7 @@ export function DigitalTwinPage() {
               ) : (
                 <NetworkMap2D data={data} selectedId={selectedId} onSelect={setSelectedId} />
               )}
-              {mode === '3d' && webgl ? (
+              {show3d ? (
                 <div
                   className="absolute left-3 top-3 flex flex-col gap-1.5"
                   role="toolbar"

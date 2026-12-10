@@ -28,6 +28,43 @@ interface ActionPanelProps {
   emptyText: string;
 }
 
+function ActionButtons({
+  actions,
+  enabled,
+  disabledReason,
+  emptyText,
+  onChoose,
+}: {
+  actions: ActionDef[];
+  enabled: boolean;
+  disabledReason: string | null;
+  emptyText: string;
+  onChoose: (def: ActionDef) => void;
+}) {
+  if (actions.length === 0) return <p className="text-sm text-ink-muted">{emptyText}</p>;
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        {actions.map((def) => (
+          <ActionButton
+            key={def.key}
+            variant={def.variant}
+            disabledReason={enabled ? null : disabledReason}
+            onClick={() => onChoose(def)}
+          >
+            {def.label}
+          </ActionButton>
+        ))}
+      </div>
+      <p className="text-xs text-ink-muted">
+        {enabled
+          ? 'Simulated actions: no real shipment, purchase or authorisation occurs.'
+          : disabledReason}
+      </p>
+    </>
+  );
+}
+
 /** Buttons for the valid transitions plus the confirmation dialog and success message. */
 export function ActionPanel({
   actions,
@@ -48,38 +85,24 @@ export function ActionPanel({
     resetError();
   }
 
+  function choose(def: ActionDef) {
+    setNotice(null);
+    resetError();
+    setActive(def);
+  }
+
   const extraForActive = active && extra ? extra(active.key) : null;
 
   return (
     <div className="space-y-3 p-4">
       {notice ? <SuccessMessage>{notice}</SuccessMessage> : null}
-      {actions.length === 0 ? (
-        <p className="text-sm text-ink-muted">{emptyText}</p>
-      ) : (
-        <>
-          <div className="flex flex-wrap gap-2">
-            {actions.map((def) => (
-              <ActionButton
-                key={def.key}
-                variant={def.variant}
-                disabledReason={enabled ? null : disabledReason}
-                onClick={() => {
-                  setNotice(null);
-                  resetError();
-                  setActive(def);
-                }}
-              >
-                {def.label}
-              </ActionButton>
-            ))}
-          </div>
-          <p className="text-xs text-ink-muted">
-            {enabled
-              ? 'Simulated actions: no real shipment, purchase or authorisation occurs.'
-              : disabledReason}
-          </p>
-        </>
-      )}
+      <ActionButtons
+        actions={actions}
+        enabled={enabled}
+        disabledReason={disabledReason}
+        emptyText={emptyText}
+        onChoose={choose}
+      />
       {active ? (
         <ConfirmDialog
           open

@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 
 import {
   Card,
@@ -25,6 +25,7 @@ import {
   STOCKOUT_RISK_LEVELS,
   type FacilitySummary,
 } from '../../types/api';
+import { useUpdateParams } from '../../lib/useUpdateParams';
 
 const PAGE_SIZE = 25;
 
@@ -49,22 +50,12 @@ function monitored(counts: FacilitySummary['risk_counts']): string {
 }
 
 export function FacilitiesPage() {
-  const [params, setParams] = useSearchParams();
+  const [params, update] = useUpdateParams();
   const search = params.get('search') ?? '';
   const facilityType = parseOptionalEnumParam(params.get('facility_type'), FACILITY_TYPES);
   const status = parseOptionalEnumParam(params.get('status'), FACILITY_STATUSES);
   const region = params.get('region') ?? '';
   const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
-
-  function update(changes: Record<string, string>) {
-    const next = new URLSearchParams(params);
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    if (!('page' in changes)) next.delete('page');
-    setParams(next, { replace: true });
-  }
 
   // Region options come from the unfiltered facility list; filtering itself is done by the API.
   const allFacilities = useFacilities({ page_size: 100 });

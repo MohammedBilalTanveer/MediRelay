@@ -3,11 +3,29 @@ import { NavLink } from 'react-router';
 
 import { UTILITY_NAV_ITEM, type NavGroup, type NavItem } from './navItems';
 
+const LINK_BASE =
+  'focus-on-dark relative flex items-center gap-3 rounded-md px-3 py-1.5 text-sm transition-colors';
+const LINK_ACTIVE =
+  'bg-sidebar-active font-semibold text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[#8cc3d6]';
+const LINK_IDLE = 'text-white/80 hover:bg-sidebar-hover hover:text-white';
+
+function linkClassName(active: boolean, collapsed: boolean): string {
+  return `${LINK_BASE} ${collapsed ? 'md:justify-center md:px-0' : ''} ${
+    active ? LINK_ACTIVE : LINK_IDLE
+  }`;
+}
+
+/** Tooltip only when collapsed, since the visible label is hidden then. */
+function linkTitle(label: string, collapsed: boolean, count: number): string | undefined {
+  if (!collapsed) return undefined;
+  return count > 0 ? `${label} (${count} pending)` : label;
+}
+
 function SidebarLink({
   item,
   active,
   collapsed,
-  count,
+  count = 0,
   onNavigate,
 }: {
   item: NavItem;
@@ -17,20 +35,15 @@ function SidebarLink({
   onNavigate: () => void;
 }) {
   const Icon = item.icon;
-  const showCount = count !== undefined && count > 0;
+  const showCount = count > 0;
+  const hiddenWhenCollapsed = collapsed ? 'md:sr-only' : '';
   return (
     <NavLink
       to={item.to}
-      title={collapsed ? (showCount ? `${item.label} (${count} pending)` : item.label) : undefined}
+      title={linkTitle(item.label, collapsed, count)}
       aria-current={active ? 'page' : undefined}
       onClick={onNavigate}
-      className={`focus-on-dark relative flex items-center gap-3 rounded-md px-3 py-1.5 text-sm transition-colors ${
-        collapsed ? 'md:justify-center md:px-0' : ''
-      } ${
-        active
-          ? 'bg-sidebar-active font-semibold text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[#8cc3d6]'
-          : 'text-white/80 hover:bg-sidebar-hover hover:text-white'
-      }`}
+      className={linkClassName(active, collapsed)}
     >
       <span className="relative shrink-0">
         <Icon aria-hidden="true" className="size-4.5" />
@@ -41,7 +54,7 @@ function SidebarLink({
           />
         ) : null}
       </span>
-      <span className={`min-w-0 flex-1 truncate ${collapsed ? 'md:sr-only' : ''}`}>
+      <span className={`min-w-0 flex-1 truncate ${hiddenWhenCollapsed}`}>
         {item.label}
         {/* Name comes from content (no aria-label), so it always contains the visible text. */}
         {showCount ? <span className="sr-only">, {count} pending</span> : null}
@@ -49,9 +62,7 @@ function SidebarLink({
       {showCount ? (
         <span
           aria-hidden="true"
-          className={`tabular rounded-full bg-white/15 px-1.5 py-px text-[0.7rem] font-semibold text-white ${
-            collapsed ? 'md:sr-only' : ''
-          }`}
+          className={`tabular rounded-full bg-white/15 px-1.5 py-px text-[0.7rem] font-semibold text-white ${hiddenWhenCollapsed}`}
         >
           {count}
         </span>

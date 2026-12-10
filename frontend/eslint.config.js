@@ -22,8 +22,8 @@ export default defineConfig([
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
-      // Same limit as the backend's McCabe gate (D-079, lowered from 26 in D-083).
-      complexity: ['error', 15],
+      // Same limit as the backend's McCabe gate (D-079; 26 -> 15 in D-083, 10 in D-084).
+      complexity: ['error', 10],
     },
   },
   {

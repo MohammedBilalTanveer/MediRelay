@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 
 import {
   Card,
@@ -22,24 +22,15 @@ import { formatQuantity } from '../../lib/format';
 import { parseBoundedIntegerParam, parseOptionalEnumParam } from '../../lib/url-params';
 import { PROCUREMENT_STATUSES } from '../../types/api';
 import { formatDateTime } from '../../lib/workflow';
+import { useUpdateParams } from '../../lib/useUpdateParams';
 
 const PAGE_SIZE = 25;
 
 export function ProposalsPage() {
-  const [params, setParams] = useSearchParams();
+  const [params, update] = useUpdateParams();
   const status = parseOptionalEnumParam(params.get('status'), PROCUREMENT_STATUSES);
   const facilityId = params.get('facility_id') ?? '';
   const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
-
-  function update(changes: Record<string, string>) {
-    const next = new URLSearchParams(params);
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    if (!('page' in changes)) next.delete('page');
-    setParams(next, { replace: true });
-  }
 
   const facilities = useFacilities({ page_size: 100 });
   const query = useProposals({

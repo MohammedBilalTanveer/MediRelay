@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 
 import {
   Card,
@@ -14,11 +14,12 @@ import {
 import { PageHeader } from '../../components/common/PageHeader';
 import { Pagination } from '../../components/common/Pagination';
 import { EmptyState, QueryContent, UpdatingIndicator } from '../../components/common/QueryState';
-import { labelize, medicineLabel } from '../../components/common/labels';
+import { FacilityMedicineFilters } from '../../components/common/FacilityMedicineFilters';
+import { EnumFilter } from '../../components/common/FilterFields';
 import { BatchStatusBadge } from '../../components/common/RiskBadge';
 import { SlideOverDrawer } from '../../components/common/SlideOverDrawer';
 import { WidgetHeader } from '../../components/common/WidgetPanel';
-import { useBatches, useFacilities, useMedicines } from '../../lib/api/inventory';
+import { useBatches } from '../../lib/api/inventory';
 import { formatDate, formatQuantity } from '../../lib/format';
 import {
   parseBoundedIntegerParam,
@@ -30,16 +31,24 @@ import { batchUsability, describeExpiry, SORT_OPTIONS } from './expiry';
 import { BATCH_STATUSES, type BatchRow } from '../../types/api';
 
 import { BatchDrawerBody } from './BatchDrawerBody';
+import { useUpdateParams } from '../../lib/useUpdateParams';
 
 const PAGE_SIZE = 25;
 
 const EXPIRY_WINDOWS = [7, 30, 60, 90];
+const FILTER_KEYS = [
+  'facility_id',
+  'medicine_id',
+  'status',
+  'expiring_within_days',
+  'search',
+] as const;
 
 const detailsButton =
   'whitespace-nowrap rounded-md border border-line bg-surface px-2.5 py-1 text-sm font-medium text-ink hover:bg-surface-muted';
 
 export function InventoryPage() {
-  const [params, setParams] = useSearchParams();
+  const [params, update] = useUpdateParams();
   const facilityId = params.get('facility_id') ?? '';
   const medicineId = params.get('medicine_id') ?? '';
   const status = parseOptionalEnumParam(params.get('status'), BATCH_STATUSES);
@@ -53,19 +62,7 @@ export function InventoryPage() {
   const page = parseBoundedIntegerParam(params.get('page'), 1, Number.MAX_SAFE_INTEGER, 1);
   const [selected, setSelected] = useState<BatchRow | null>(null);
 
-  function update(changes: Record<string, string>) {
-    const next = new URLSearchParams(params);
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    if (!('page' in changes)) next.delete('page');
-    setParams(next, { replace: true });
-  }
-
   // The API already limits a pharmacist to their own facility, so no client-side filtering.
-  const facilities = useFacilities({ page_size: 100 });
-  const medicines = useMedicines({ page_size: 100 });
   const query = useBatches({
     facility_id: facilityId,
     medicine_id: medicineId,
@@ -106,51 +103,18 @@ export function InventoryPage() {
               className={fieldClass}
             />
           </label>
-          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
-            Facility
-            <select
-              value={facilityId}
-              onChange={(event) => update({ facility_id: event.target.value })}
-              className={fieldClass}
-            >
-              <option value="">All facilities</option>
-              {facilities.data?.items.map((facility) => (
-                <option key={facility.id} value={facility.id}>
-                  {facility.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
-            Medicine
-            <select
-              value={medicineId}
-              onChange={(event) => update({ medicine_id: event.target.value })}
-              className={fieldClass}
-            >
-              <option value="">All medicines</option>
-              {medicines.data?.items.map((medicine) => (
-                <option key={medicine.id} value={medicine.id}>
-                  {medicineLabel(medicine)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
-            Status
-            <select
-              value={status}
-              onChange={(event) => update({ status: event.target.value })}
-              className={fieldClass}
-            >
-              <option value="">Any status</option>
-              {BATCH_STATUSES.map((value) => (
-                <option key={value} value={value}>
-                  {labelize(value)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <FacilityMedicineFilters
+            facilityId={facilityId}
+            medicineId={medicineId}
+            onChange={update}
+          />
+          <EnumFilter
+            label="Status"
+            value={status}
+            anyLabel="Any status"
+            values={BATCH_STATUSES}
+            onChange={(value) => update({ status: value })}
+          />
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
             Expiring within
             <select
@@ -182,16 +146,8 @@ export function InventoryPage() {
           </label>
           <button
             type="button"
-            disabled={!(facilityId || medicineId || status || expiring || search)}
-            onClick={() =>
-              update({
-                facility_id: '',
-                medicine_id: '',
-                status: '',
-                expiring_within_days: '',
-                search: '',
-              })
-            }
+            disabled={!FILTER_KEYS.some((key) => params.get(key))}
+            onClick={() => update(Object.fromEntries(FILTER_KEYS.map((key) => [key, ''])))}
             className={`${detailsButton} disabled:cursor-not-allowed disabled:opacity-50`}
           >
             Reset filters

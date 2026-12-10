@@ -41,6 +41,39 @@ function useDocumentTitle(pageLabel: string | undefined): void {
   }, [pageLabel]);
 }
 
+function AppMain({ pageLoading }: { pageLoading: boolean }) {
+  return (
+    <main
+      id="main"
+      // Focusable by script only, so "Skip to content" moves focus (not just scroll) here.
+      tabIndex={-1}
+      className="relative flex-1 px-4 py-6 focus:outline-none md:px-6"
+      aria-busy={pageLoading || undefined}
+    >
+      {pageLoading && (
+        <div
+          role="progressbar"
+          aria-label="Loading page"
+          className="route-progress absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-accent/15"
+        >
+          <span className="block h-full w-1/3 bg-accent" />
+        </div>
+      )}
+      <Outlet />
+    </main>
+  );
+}
+
+function AppFooter({ liveData }: { liveData: boolean }) {
+  return (
+    <footer className="border-t border-line px-4 py-3 text-xs text-ink-muted md:px-6">
+      {liveData
+        ? 'Decision support only. Verify operational decisions through your authorized process.'
+        : 'Decision support only. All facilities, medicines and records are synthetic.'}
+    </footer>
+  );
+}
+
 export function AppShell() {
   const { auth } = useAuth();
   const meta = useMeta();
@@ -92,29 +125,8 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar drawerOpen={drawerOpen} onOpenDrawer={openDrawer} />
-        <main
-          id="main"
-          // Focusable by script only, so "Skip to content" moves focus (not just scroll) here.
-          tabIndex={-1}
-          className="relative flex-1 px-4 py-6 focus:outline-none md:px-6"
-          aria-busy={pageLoading || undefined}
-        >
-          {pageLoading && (
-            <div
-              role="progressbar"
-              aria-label="Loading page"
-              className="route-progress absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-accent/15"
-            >
-              <span className="block h-full w-1/3 bg-accent" />
-            </div>
-          )}
-          <Outlet />
-        </main>
-        <footer className="border-t border-line px-4 py-3 text-xs text-ink-muted md:px-6">
-          {liveData
-            ? 'Decision support only. Verify operational decisions through your authorized process.'
-            : 'Decision support only. All facilities, medicines and records are synthetic.'}
-        </footer>
+        <AppMain pageLoading={pageLoading} />
+        <AppFooter liveData={liveData} />
       </div>
     </div>
   );

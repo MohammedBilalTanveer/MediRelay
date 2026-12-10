@@ -254,71 +254,75 @@ function analyticsPage<T>(items: T[]) {
   return { ...page(items), meta: META };
 }
 
+/** Stubbed API routes, matched in order: the first matching prefix (or exact URL) answers. */
+const ROUTES: [(url: string) => boolean, () => unknown][] = [
+  [
+    (url) => url.startsWith('/api/v1/auth/me'),
+    () => ({
+      user: {
+        id: 'test-user',
+        email: 'operator@example.org',
+        display_name: 'Test Operator',
+        status: 'active',
+        must_change_password: false,
+        organization_ids: [],
+        facility_ids: [],
+        roles: ['system_admin'],
+        permissions: [
+          'dashboard.read_network',
+          'facility.read',
+          'inventory.read',
+          'forecast.read',
+          'expiry.read',
+          'redistribution.recommend',
+          'procurement.recommendation.read',
+          'transfer.proposal.read',
+          'simulation.read',
+          'audit.read',
+          'user.role.assign',
+        ],
+      },
+      csrf_token: 'csrf-token',
+    }),
+  ],
+  [(url) => url.startsWith('/api/v1/dashboard/summary'), () => SUMMARY],
+  [(url) => url.startsWith('/api/v1/consumption/trend'), () => TREND],
+  [(url) => url.startsWith('/api/v1/facilities'), () => page([FAC_A, FAC_B])],
+  [(url) => url.startsWith('/api/v1/medicines'), () => page([MED_1, MED_2])],
+  [
+    (url) => url.startsWith('/api/v1/transfers') || url.startsWith('/api/v1/procurement/proposals'),
+    () => page([]),
+  ],
+  [(url) => url.startsWith('/api/v1/forecasts/stockout/f1/m1'), () => DETAIL],
+  [(url) => url.startsWith('/api/v1/forecasts/stockout'), () => analyticsPage([ROW])],
+  [(url) => url.startsWith('/api/v1/expiry/risks'), () => analyticsPage([EXPIRY])],
+  [
+    (url) => url === '/api/v1/meta',
+    () => ({
+      app_name: 'MediRelay Sentinel',
+      version: '1',
+      demo_mode: true,
+      app_mode: 'demo',
+      app_data_mode: 'synthetic',
+      demo_actions_enabled: true,
+      business_date: '2026-12-07',
+      business_date_fixed: true,
+      ai_provider_status: 'not_configured',
+      supported_scenario_types: [],
+      algorithm_versions: {},
+      data_notice: 'Synthetic data only.',
+    }),
+  ],
+];
+
 function stubApi() {
   const fetchMock = vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.startsWith('/api/v1/auth/me'))
-      return Promise.resolve(
-        jsonResponse({
-          user: {
-            id: 'test-user',
-            email: 'operator@example.org',
-            display_name: 'Test Operator',
-            status: 'active',
-            must_change_password: false,
-            organization_ids: [],
-            facility_ids: [],
-            roles: ['system_admin'],
-            permissions: [
-              'dashboard.read_network',
-              'facility.read',
-              'inventory.read',
-              'forecast.read',
-              'expiry.read',
-              'redistribution.recommend',
-              'procurement.recommendation.read',
-              'transfer.proposal.read',
-              'simulation.read',
-              'audit.read',
-              'user.role.assign',
-            ],
-          },
-          csrf_token: 'csrf-token',
-        }),
-      );
-    if (url.startsWith('/api/v1/dashboard/summary')) return Promise.resolve(jsonResponse(SUMMARY));
-    if (url.startsWith('/api/v1/consumption/trend')) return Promise.resolve(jsonResponse(TREND));
-    if (url.startsWith('/api/v1/facilities'))
-      return Promise.resolve(jsonResponse(page([FAC_A, FAC_B])));
-    if (url.startsWith('/api/v1/medicines'))
-      return Promise.resolve(jsonResponse(page([MED_1, MED_2])));
-    if (url.startsWith('/api/v1/transfers') || url.startsWith('/api/v1/procurement/proposals'))
-      return Promise.resolve(jsonResponse(page([])));
-    if (url.startsWith('/api/v1/forecasts/stockout/f1/m1'))
-      return Promise.resolve(jsonResponse(DETAIL));
-    if (url.startsWith('/api/v1/forecasts/stockout'))
-      return Promise.resolve(jsonResponse(analyticsPage([ROW])));
-    if (url.startsWith('/api/v1/expiry/risks'))
-      return Promise.resolve(jsonResponse(analyticsPage([EXPIRY])));
-    if (url === '/api/v1/meta')
-      return Promise.resolve(
-        jsonResponse({
-          app_name: 'MediRelay Sentinel',
-          version: '1',
-          demo_mode: true,
-          app_mode: 'demo',
-          app_data_mode: 'synthetic',
-          demo_actions_enabled: true,
-          business_date: '2026-12-07',
-          business_date_fixed: true,
-          ai_provider_status: 'not_configured',
-          supported_scenario_types: [],
-          algorithm_versions: {},
-          data_notice: 'Synthetic data only.',
-        }),
-      );
+    const route = ROUTES.find(([matches]) => matches(url));
     return Promise.resolve(
-      jsonResponse({ error: { code: 'NOT_FOUND', message: 'x', details: {} } }, 404),
+      route
+        ? jsonResponse(route[1]())
+        : jsonResponse({ error: { code: 'NOT_FOUND', message: 'x', details: {} } }, 404),
     );
   });
   vi.stubGlobal('fetch', fetchMock);

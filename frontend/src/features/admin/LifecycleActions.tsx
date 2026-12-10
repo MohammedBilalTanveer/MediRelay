@@ -15,6 +15,37 @@ interface LifecycleActionsProps {
 const DANGER =
   'rounded-md border border-critical/40 px-3 py-2 text-sm font-semibold text-critical-ink hover:bg-critical/5 disabled:opacity-50';
 
+type StatusAction = Exclude<LifecycleAction, 'revoke-role'>;
+
+/** Account status buttons, in display order, with the capability each needs. */
+const STATUS_BUTTONS: readonly {
+  action: StatusAction;
+  capability: keyof AdminCapabilities;
+  label: string;
+  className: string;
+}[] = [
+  {
+    action: 'suspend',
+    capability: 'suspend',
+    label: 'Suspend account',
+    className:
+      'rounded-md border border-warning/50 px-3 py-2 text-sm font-semibold text-ink hover:bg-warning/5 disabled:opacity-50',
+  },
+  {
+    action: 'deactivate',
+    capability: 'deactivate',
+    label: 'Deactivate account',
+    className: DANGER,
+  },
+  {
+    action: 'reset-password',
+    capability: 'resetPassword',
+    label: 'Reset password',
+    className:
+      'rounded-md border border-line px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-subtle disabled:opacity-50',
+  },
+];
+
 /** Role revocation, suspension, deactivation and password reset for another active account. */
 export function LifecycleActions({
   user,
@@ -25,9 +56,8 @@ export function LifecycleActions({
 }: LifecycleActionsProps) {
   if (user.id === actorId) return null;
   const canRevoke = capabilities.assignRole && user.role_code !== null;
-  const active = user.status === 'active';
-  const statusActions =
-    active && (capabilities.suspend || capabilities.deactivate || capabilities.resetPassword);
+  const statusButtons =
+    user.status === 'active' ? STATUS_BUTTONS.filter((b) => capabilities[b.capability]) : [];
 
   return (
     <>
@@ -43,38 +73,19 @@ export function LifecycleActions({
           </button>
         </div>
       ) : null}
-      {statusActions ? (
+      {statusButtons.length > 0 ? (
         <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-          {capabilities.suspend ? (
+          {statusButtons.map((button) => (
             <button
+              key={button.action}
               type="button"
               disabled={pending}
-              onClick={() => onRequest('suspend')}
-              className="rounded-md border border-warning/50 px-3 py-2 text-sm font-semibold text-ink hover:bg-warning/5 disabled:opacity-50"
+              onClick={() => onRequest(button.action)}
+              className={button.className}
             >
-              Suspend account
+              {button.label}
             </button>
-          ) : null}
-          {capabilities.deactivate ? (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => onRequest('deactivate')}
-              className={DANGER}
-            >
-              Deactivate account
-            </button>
-          ) : null}
-          {capabilities.resetPassword ? (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => onRequest('reset-password')}
-              className="rounded-md border border-line px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-subtle disabled:opacity-50"
-            >
-              Reset password
-            </button>
-          ) : null}
+          ))}
         </div>
       ) : null}
     </>

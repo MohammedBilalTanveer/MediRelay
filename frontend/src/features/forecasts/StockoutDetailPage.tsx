@@ -18,6 +18,7 @@ import { labelize, medicineLabel } from '../../components/common/labels';
 import { useStockoutDetail } from '../../lib/api/analytics';
 import { formatDate, formatQuantity } from '../../lib/format';
 import { parseOptionalBoundedIntegerParam } from '../../lib/url-params';
+import type { StockoutForecastDetail } from '../../types/api';
 import { ConsumptionHistoryChart, ProjectionChart } from './ForecastCharts';
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -31,6 +32,87 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 function num(value: number | null, digits = 2): string {
   return value === null ? '—' : value.toFixed(digits);
+}
+
+function ForecastFacts({ d }: { d: StockoutForecastDetail }) {
+  const unit = d.medicine.base_unit;
+  return (
+    <dl className="grid grid-cols-2 gap-4 border-t border-line p-4 md:grid-cols-4">
+      <Fact label="Days of cover">{num(d.days_of_cover)}</Fact>
+      <Fact label="Days until stockout">{d.days_until_stockout ?? '—'}</Fact>
+      <Fact label="Projected stockout date">
+        {d.projected_stockout_date ? formatDate(d.projected_stockout_date) : '—'}
+      </Fact>
+      <Fact label="Reorder point">
+        {d.reorder_point === null ? '—' : `${formatQuantity(d.reorder_point)} ${unit}`}
+      </Fact>
+      <Fact label="Lead time">
+        {d.lead_time_known && d.lead_time_days !== null ? `${d.lead_time_days} days` : 'Unknown'}
+      </Fact>
+      <Fact label="Safety buffer">{d.safety_buffer_days} days</Fact>
+    </dl>
+  );
+}
+
+function InboundTable({
+  inbound,
+  unit,
+}: {
+  inbound: StockoutForecastDetail['inbound'];
+  unit: string;
+}) {
+  if (inbound.length === 0) {
+    return <p className="p-4 text-sm text-ink-muted">No inbound supply is recorded.</p>;
+  }
+  return (
+    <DataTable caption="Inbound supply and whether it is counted in the forecast">
+      <thead>
+        <tr>
+          <th scope="col" className={thClass}>
+            Reference
+          </th>
+          <th scope="col" className={thClass}>
+            Source
+          </th>
+          <th scope="col" className={thNumClass}>
+            Quantity
+          </th>
+          <th scope="col" className={thClass}>
+            Expected
+          </th>
+          <th scope="col" className={thClass}>
+            Status
+          </th>
+          <th scope="col" className={thClass}>
+            Classification
+          </th>
+          <th scope="col" className={thClass}>
+            In forecast
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {inbound.map((item) => (
+          <tr key={`${item.source_type}:${item.source_id}`}>
+            <td className={tdClass}>{item.reference_code}</td>
+            <td className={tdClass}>{labelize(item.source_type)}</td>
+            <td className={tdNumClass}>
+              {formatQuantity(item.quantity)} {unit}
+            </td>
+            <td className={tdClass}>{formatDate(item.expected_arrival_date)}</td>
+            <td className={tdClass}>{labelize(item.status)}</td>
+            <td className={tdClass}>{labelize(item.classification)}</td>
+            <td className={tdClass}>
+              <StatusBadge
+                tone={item.counted ? 'success' : 'neutral'}
+                label={item.counted ? 'Counted' : 'Not counted'}
+              />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </DataTable>
+  );
 }
 
 export function StockoutDetailPage() {
@@ -86,22 +168,7 @@ export function StockoutDetailPage() {
 
       <Card label="Explanation">
         <p className="p-4 text-sm">{d.explanation}</p>
-        <dl className="grid grid-cols-2 gap-4 border-t border-line p-4 md:grid-cols-4">
-          <Fact label="Days of cover">{num(d.days_of_cover)}</Fact>
-          <Fact label="Days until stockout">{d.days_until_stockout ?? '—'}</Fact>
-          <Fact label="Projected stockout date">
-            {d.projected_stockout_date ? formatDate(d.projected_stockout_date) : '—'}
-          </Fact>
-          <Fact label="Reorder point">
-            {d.reorder_point === null ? '—' : `${formatQuantity(d.reorder_point)} ${unit}`}
-          </Fact>
-          <Fact label="Lead time">
-            {d.lead_time_known && d.lead_time_days !== null
-              ? `${d.lead_time_days} days`
-              : 'Unknown'}
-          </Fact>
-          <Fact label="Safety buffer">{d.safety_buffer_days} days</Fact>
-        </dl>
+        <ForecastFacts d={d} />
       </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -140,57 +207,7 @@ export function StockoutDetailPage() {
 
       <Card label="Inbound supply">
         <h2 className="px-4 pt-4 text-base font-semibold">Inbound supply</h2>
-        {d.inbound.length === 0 ? (
-          <p className="p-4 text-sm text-ink-muted">No inbound supply is recorded.</p>
-        ) : (
-          <DataTable caption="Inbound supply and whether it is counted in the forecast">
-            <thead>
-              <tr>
-                <th scope="col" className={thClass}>
-                  Reference
-                </th>
-                <th scope="col" className={thClass}>
-                  Source
-                </th>
-                <th scope="col" className={thNumClass}>
-                  Quantity
-                </th>
-                <th scope="col" className={thClass}>
-                  Expected
-                </th>
-                <th scope="col" className={thClass}>
-                  Status
-                </th>
-                <th scope="col" className={thClass}>
-                  Classification
-                </th>
-                <th scope="col" className={thClass}>
-                  In forecast
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.inbound.map((item) => (
-                <tr key={`${item.source_type}:${item.source_id}`}>
-                  <td className={tdClass}>{item.reference_code}</td>
-                  <td className={tdClass}>{labelize(item.source_type)}</td>
-                  <td className={tdNumClass}>
-                    {formatQuantity(item.quantity)} {unit}
-                  </td>
-                  <td className={tdClass}>{formatDate(item.expected_arrival_date)}</td>
-                  <td className={tdClass}>{labelize(item.status)}</td>
-                  <td className={tdClass}>{labelize(item.classification)}</td>
-                  <td className={tdClass}>
-                    <StatusBadge
-                      tone={item.counted ? 'success' : 'neutral'}
-                      label={item.counted ? 'Counted' : 'Not counted'}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </DataTable>
-        )}
+        <InboundTable inbound={d.inbound} unit={unit} />
       </Card>
 
       <ConsumptionHistoryChart history={d.history} unit={unit} />

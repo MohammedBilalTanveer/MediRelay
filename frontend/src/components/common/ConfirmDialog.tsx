@@ -37,22 +37,35 @@ function isFailedCheck(value: unknown): value is FailedCheck {
   );
 }
 
+/** Reason codes and failed checks carried in an API error's details, if any. */
+function errorDetails(apiError: ApiError | null): { codes: string[]; checks: FailedCheck[] } {
+  const raw = apiError?.details?.reason_codes;
+  const failed = apiError?.details?.failed_checks;
+  return {
+    codes: Array.isArray(raw) ? raw.filter((c): c is string => typeof c === 'string') : [],
+    checks: Array.isArray(failed) ? failed.filter(isFailedCheck) : [],
+  };
+}
+
 /** Inline display of a failed API call: message, code and any reason codes (§1.1). */
 export function ActionError({ error }: { error: unknown }) {
   if (!error) return null;
   const apiError = error instanceof ApiError ? error : null;
-  const raw = apiError?.details?.reason_codes;
-  const codes = Array.isArray(raw) ? raw.filter((c): c is string => typeof c === 'string') : [];
-  const checks = apiError?.details?.failed_checks;
-  const details = Array.isArray(checks) ? checks.filter(isFailedCheck) : [];
+  const { codes, checks } = errorDetails(apiError);
   return (
     <div
       role="alert"
       className="space-y-1.5 rounded-md border border-critical/40 bg-critical/5 p-3 text-sm"
     >
       <p className="font-medium text-critical-ink">
-        {apiError ? apiError.message : 'The action failed. Nothing was changed.'}
-        {apiError ? <span className="ml-2 text-xs font-normal">({apiError.code})</span> : null}
+        {apiError ? (
+          <>
+            {apiError.message}
+            <span className="ml-2 text-xs font-normal">({apiError.code})</span>
+          </>
+        ) : (
+          'The action failed. Nothing was changed.'
+        )}
       </p>
       {codes.length > 0 ? (
         <ul className="list-disc pl-5">
@@ -61,9 +74,9 @@ export function ActionError({ error }: { error: unknown }) {
           ))}
         </ul>
       ) : null}
-      {details.length > 0 ? (
+      {checks.length > 0 ? (
         <ul className="list-disc pl-5 text-ink-muted">
-          {details.map((c, i) => (
+          {checks.map((c, i) => (
             <li key={`${c.check}-${i}`}>
               {c.check}: {c.detail}
             </li>
@@ -231,6 +244,81 @@ function DialogHeading({
   );
 }
 
+interface ConfirmFormOptions {
+  reason: ReasonMode;
+  typedConfirmation: string | undefined;
+  pending: boolean;
+  extraValid: boolean;
+  onConfirm: (reason: string | undefined) => void;
+}
+
+/** Reason and typed-confirmation state plus the submit guard for one open dialog. */
+function useConfirmForm({
+  reason,
+  typedConfirmation,
+  pending,
+  extraValid,
+  onConfirm,
+}: ConfirmFormOptions) {
+  const [reasonValue, setReasonValue] = useState('');
+  const [typed, setTyped] = useState('');
+  const [touched, setTouched] = useState(false);
+  const trimmed = reasonValue.trim();
+  const reasonInvalid = isReasonInvalid(reason, trimmed);
+  const typedInvalid = typedConfirmation !== undefined && typed !== typedConfirmation;
+  const canConfirm = !pending && !reasonInvalid && !typedInvalid && extraValid;
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    setTouched(true);
+    if (!canConfirm) return;
+    onConfirm(reason && trimmed !== '' ? trimmed : undefined);
+  }
+
+  return {
+    reasonValue,
+    setReasonValue,
+    typed,
+    setTyped,
+    touched,
+    reasonInvalid,
+    canConfirm,
+    submit,
+  };
+}
+
+function DialogButtons({
+  confirmLabel,
+  pending,
+  canConfirm,
+  onClose,
+}: {
+  confirmLabel: string;
+  pending: boolean;
+  canConfirm: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <div className="flex justify-end gap-2">
+      <button
+        type="button"
+        onClick={onClose}
+        disabled={pending}
+        className="rounded-md border border-line bg-surface px-3 py-1.5 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        disabled={!canConfirm}
+        className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-sidebar-active disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {pending ? 'Working…' : confirmLabel}
+      </button>
+    </div>
+  );
+}
+
 function DialogBody({
   title,
   description,
@@ -249,15 +337,8 @@ function DialogBody({
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descId = useId();
-  const [reasonValue, setReasonValue] = useState('');
-  const [typed, setTyped] = useState('');
-  const [touched, setTouched] = useState(false);
+  const form = useConfirmForm({ reason, typedConfirmation, pending, extraValid, onConfirm });
   useDialogFocus(dialogRef);
-
-  const trimmed = reasonValue.trim();
-  const reasonInvalid = isReasonInvalid(reason, trimmed);
-  const typedInvalid = typedConfirmation !== undefined && typed !== typedConfirmation;
-  const canConfirm = !pending && !reasonInvalid && !typedInvalid && extraValid;
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
@@ -266,13 +347,6 @@ function DialogBody({
       return;
     }
     trapTabKey(event, dialogRef.current);
-  }
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    setTouched(true);
-    if (!canConfirm) return;
-    onConfirm(reason && trimmed !== '' ? trimmed : undefined);
   }
 
   return createPortal(
@@ -287,7 +361,7 @@ function DialogBody({
         onKeyDown={onKeyDown}
         className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-lg"
       >
-        <form onSubmit={submit} className="space-y-4" noValidate>
+        <form onSubmit={form.submit} className="space-y-4" noValidate>
           <DialogHeading
             titleId={titleId}
             descId={descId}
@@ -300,37 +374,26 @@ function DialogBody({
             <ReasonField
               mode={reason}
               label={reasonLabel}
-              value={reasonValue}
-              onChange={setReasonValue}
-              showInvalid={touched && reasonInvalid}
+              value={form.reasonValue}
+              onChange={form.setReasonValue}
+              showInvalid={form.touched && form.reasonInvalid}
               hintId={`${descId}-reason`}
             />
           ) : null}
           {typedConfirmation !== undefined ? (
             <TypedConfirmationField
               expected={typedConfirmation}
-              value={typed}
-              onChange={setTyped}
+              value={form.typed}
+              onChange={form.setTyped}
             />
           ) : null}
           <ActionError error={error} />
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={pending}
-              className="rounded-md border border-line bg-surface px-3 py-1.5 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={!canConfirm}
-              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-sidebar-active disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {pending ? 'Working…' : confirmLabel}
-            </button>
-          </div>
+          <DialogButtons
+            confirmLabel={confirmLabel}
+            pending={pending}
+            canConfirm={form.canConfirm}
+            onClose={onClose}
+          />
         </form>
       </div>
     </div>,

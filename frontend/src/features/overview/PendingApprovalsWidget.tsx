@@ -4,7 +4,7 @@ import { linkClass } from '../../components/common/DataTable';
 import { WidgetPanel } from '../../components/common/WidgetPanel';
 import { medicineLabel } from '../../components/common/labels';
 import { useProposals, useTransfers } from '../../lib/api/workflow';
-import type { DashboardKpis } from '../../types/api';
+import type { DashboardKpis, ProcurementProposal, TransferSummary } from '../../types/api';
 import { actionLinkClass } from './PanelTable';
 
 interface PendingItem {
@@ -15,6 +15,73 @@ interface PendingItem {
   where: string;
   medicine: string;
   createdAt: string;
+}
+
+/** The five newest pending transfer and procurement proposals, newest first. */
+function newestPending(
+  transfers: TransferSummary[],
+  proposals: ProcurementProposal[],
+): PendingItem[] {
+  return [
+    ...transfers.map((t): PendingItem => ({
+      key: `t-${t.id}`,
+      kind: 'Transfer',
+      code: t.proposal_code,
+      to: `/transfers/${encodeURIComponent(t.id)}`,
+      where: `${t.donor.name} → ${t.recipient.name}`,
+      medicine: medicineLabel(t.medicine),
+      createdAt: t.created_at,
+    })),
+    ...proposals.map((p): PendingItem => ({
+      key: `p-${p.id}`,
+      kind: 'Procurement',
+      code: p.proposal_code,
+      to: `/procurement/proposals/${encodeURIComponent(p.id)}`,
+      where: p.facility.name,
+      medicine: medicineLabel(p.medicine),
+      createdAt: p.created_at,
+    })),
+  ]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 5);
+}
+
+function PendingList({
+  loading,
+  failed,
+  items,
+}: {
+  loading: boolean;
+  failed: boolean;
+  items: PendingItem[];
+}) {
+  if (loading) return <p className="px-4 py-3 text-sm text-ink-muted">Loading proposals…</p>;
+  if (failed) {
+    return (
+      <p role="alert" className="px-4 py-3 text-sm text-critical-ink">
+        Could not load pending proposals.
+      </p>
+    );
+  }
+  if (items.length === 0)
+    return <p className="px-4 py-3 text-sm text-ink-muted">No pending proposals.</p>;
+  return (
+    <ul className="divide-y divide-line">
+      {items.map((item) => (
+        <li key={item.key} className="px-4 py-2 text-sm">
+          <Link to={item.to} className={linkClass}>
+            {item.code}
+          </Link>
+          <span className="ml-2 rounded border border-line px-1.5 text-xs text-ink-muted">
+            {item.kind}
+          </span>
+          <span className="block break-words text-xs text-ink-muted">
+            {item.medicine} · {item.where}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function PendingApprovalsWidget({
@@ -30,28 +97,7 @@ export function PendingApprovalsWidget({
   const transfers = useTransfers({ status: 'proposed', facility_id: facilityId, page_size: 5 });
   const proposals = useProposals({ status: 'proposed', facility_id: facilityId, page_size: 5 });
 
-  const items: PendingItem[] = [
-    ...(transfers.data?.items ?? []).map((t): PendingItem => ({
-      key: `t-${t.id}`,
-      kind: 'Transfer',
-      code: t.proposal_code,
-      to: `/transfers/${encodeURIComponent(t.id)}`,
-      where: `${t.donor.name} → ${t.recipient.name}`,
-      medicine: medicineLabel(t.medicine),
-      createdAt: t.created_at,
-    })),
-    ...(proposals.data?.items ?? []).map((p): PendingItem => ({
-      key: `p-${p.id}`,
-      kind: 'Procurement',
-      code: p.proposal_code,
-      to: `/procurement/proposals/${encodeURIComponent(p.id)}`,
-      where: p.facility.name,
-      medicine: medicineLabel(p.medicine),
-      createdAt: p.created_at,
-    })),
-  ]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 5);
+  const items = newestPending(transfers.data?.items ?? [], proposals.data?.items ?? []);
 
   const counts: [string, number][] = [
     ['Transfers pending', kpis.pending_transfer_approvals],
@@ -91,31 +137,7 @@ export function PendingApprovalsWidget({
           The list is not filtered by region; choose a facility to scope it.
         </p>
       ) : null}
-      {loading ? (
-        <p className="px-4 py-3 text-sm text-ink-muted">Loading proposals…</p>
-      ) : failed ? (
-        <p role="alert" className="px-4 py-3 text-sm text-critical-ink">
-          Could not load pending proposals.
-        </p>
-      ) : items.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-ink-muted">No pending proposals.</p>
-      ) : (
-        <ul className="divide-y divide-line">
-          {items.map((item) => (
-            <li key={item.key} className="px-4 py-2 text-sm">
-              <Link to={item.to} className={linkClass}>
-                {item.code}
-              </Link>
-              <span className="ml-2 rounded border border-line px-1.5 text-xs text-ink-muted">
-                {item.kind}
-              </span>
-              <span className="block break-words text-xs text-ink-muted">
-                {item.medicine} · {item.where}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <PendingList loading={loading} failed={failed} items={items} />
     </WidgetPanel>
   );
 }

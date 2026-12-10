@@ -149,27 +149,41 @@ class Validator {
   }
 
   validate(schema: unknown, value: unknown, path: string): void {
-    if (schema === true) return;
+    if (!this.applicable(schema, path)) return;
+    if ('$ref' in schema) this.validateRef(schema, value, path);
+    this.validateValue(schema, value, path);
+    this.validateByKind(schema, value, path);
+    this.validateCombinators(schema, value, path);
+  }
+
+  /**
+   * Whether `schema` is an object schema to apply. `true` accepts anything; `false` and
+   * non-object schemas fail. Unsupported keywords are recorded but do not stop validation.
+   */
+  private applicable(schema: unknown, path: string): schema is SchemaObject {
+    if (schema === true) return false;
     if (schema === false) {
       this.fail(path, 'false schema', 'boolean schema is false');
-      return;
+      return false;
     }
     if (!isObject(schema)) {
       this.fail(path, 'schema', 'schema must be an object or boolean');
-      return;
+      return false;
     }
     for (const keyword of Object.keys(schema)) {
       if (!SUPPORTED_KEYWORDS.has(keyword)) {
         this.fail(path, keyword, `unsupported schema keyword "${keyword}"`);
       }
     }
-    if ('$ref' in schema) this.validateRef(schema, value, path);
-    this.validateValue(schema, value, path);
+    return true;
+  }
+
+  /** Keywords that apply only to one kind of value: arrays, objects, strings or numbers. */
+  private validateByKind(schema: SchemaObject, value: unknown, path: string): void {
     if (Array.isArray(value)) this.validateArray(schema, value, path);
     if (isObject(value)) this.validateObject(schema, value, path);
     if (typeof value === 'string') this.validateString(schema, value, path);
     if (typeof value === 'number') this.validateNumber(schema, value, path);
-    this.validateCombinators(schema, value, path);
   }
 
   private validateRef(schema: SchemaObject, value: unknown, path: string): void {
@@ -286,6 +300,16 @@ export function validateSchema(
   return validator.issues;
 }
 
+/** The schemas nested under one keyword's value; empty for keywords that hold no schema. */
+function subschemas(keyword: string, child: unknown): unknown[] {
+  if (keyword === 'properties' && isObject(child)) return Object.values(child);
+  if ((keyword === 'items' || keyword === 'additionalProperties') && isObject(child)) {
+    return [child];
+  }
+  if (['anyOf', 'oneOf', 'allOf'].includes(keyword) && Array.isArray(child)) return child;
+  return [];
+}
+
 /** Every keyword used in schema positions of `schema` that this validator does not support. */
 export function unsupportedKeywords(schema: unknown): string[] {
   const found = new Set<string>();
@@ -293,12 +317,7 @@ export function unsupportedKeywords(schema: unknown): string[] {
     if (!isObject(node)) return;
     for (const [keyword, child] of Object.entries(node)) {
       if (!SUPPORTED_KEYWORDS.has(keyword)) found.add(keyword);
-      if (keyword === 'properties' && isObject(child)) Object.values(child).forEach(visit);
-      else if ((keyword === 'items' || keyword === 'additionalProperties') && isObject(child)) {
-        visit(child);
-      } else if (['anyOf', 'oneOf', 'allOf'].includes(keyword) && Array.isArray(child)) {
-        child.forEach(visit);
-      }
+      subschemas(keyword, child).forEach(visit);
     }
   };
   visit(schema);

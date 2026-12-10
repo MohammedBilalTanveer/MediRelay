@@ -127,6 +127,37 @@ function measureInPage(items: { target: string; reason: string }[]): ContrastMea
     return [surface, ...fills];
   };
 
+  /**
+   * `pointer-events: none` hides an element from elementsFromPoint: take its own layers from its
+   * ancestors until one is in the stack. Returns the result when one of those layers is opaque.
+   */
+  const ownLayers = (el: Element, stack: Element[], layers: Rgba[]): Rgb[] | string | null => {
+    for (let n: Element | null = el; n && !stack.includes(n); n = n.parentElement) {
+      const hidden = addLayer(n, layers);
+      if (hidden === 'image') return 'background image behind text';
+      if (hidden) return [flatten(layers, WHITE)];
+    }
+    return null;
+  };
+
+  /** Backdrops when `n` is a graphic (inline SVG, canvas, image or video), else null. */
+  const graphicBackdrops = (
+    n: Element,
+    el: Element,
+    box: DOMRect,
+    layers: Rgba[],
+  ): Rgb[] | string | null => {
+    if (n instanceof SVGSVGElement && !n.contains(el)) {
+      const svg = svgBackdrops(n, box);
+      return svg ? svg.map((bg) => flatten(layers, bg)) : 'SVG without a measurable background';
+    }
+    // Pixels of a canvas, image or video are unknown: use the worst of black and white.
+    if (['IMG', 'CANVAS', 'VIDEO'].includes(n.tagName)) {
+      return [flatten(layers, BLACK), flatten(layers, WHITE)];
+    }
+    return null;
+  };
+
   /** HTML text drawn over graphics: walk what is painted at the text's centre, top down. */
   const pointBackdrops = (el: Element): Rgb[] | string => {
     el.scrollIntoView({ block: 'center', inline: 'center' });
@@ -134,25 +165,13 @@ function measureInPage(items: { target: string; reason: string }[]): ContrastMea
     const stack = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     const layers: Rgba[] = [];
     const start = stack.findIndex((n) => n === el || el.contains(n));
-    const below = stack.slice(Math.max(start, 0));
     if (start < 0) {
-      // `pointer-events: none` hides an element from elementsFromPoint: take its own layers from
-      // its ancestors until one is in the stack, then continue with what is drawn at that point.
-      for (let n: Element | null = el; n && !stack.includes(n); n = n.parentElement) {
-        const hidden = addLayer(n, layers);
-        if (hidden === 'image') return 'background image behind text';
-        if (hidden) return [flatten(layers, WHITE)];
-      }
+      const own = ownLayers(el, stack, layers);
+      if (own) return own;
     }
-    for (const n of below) {
-      if (n instanceof SVGSVGElement && !n.contains(el)) {
-        const svg = svgBackdrops(n, box);
-        return svg ? svg.map((bg) => flatten(layers, bg)) : 'SVG without a measurable background';
-      }
-      // Pixels of a canvas, image or video are unknown: use the worst of black and white.
-      if (['IMG', 'CANVAS', 'VIDEO'].includes(n.tagName)) {
-        return [flatten(layers, BLACK), flatten(layers, WHITE)];
-      }
+    for (const n of stack.slice(Math.max(start, 0))) {
+      const graphic = graphicBackdrops(n, el, box, layers);
+      if (graphic) return graphic;
       const hidden = addLayer(n, layers);
       if (hidden === 'image') return 'background image behind text';
       if (hidden) break;

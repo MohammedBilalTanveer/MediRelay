@@ -67,62 +67,96 @@ function paintGlass(
 
 export type FacadeStyle = 'ribbon' | 'punched' | 'curtain' | 'warehouse' | 'office';
 
+type Ctx = CanvasRenderingContext2D;
+type Rand = () => number;
+
+function paintWarehouse(ctx: Ctx, size: number, rand: Rand): void {
+  ctx.fillStyle = '#b9c0c4';
+  ctx.fillRect(0, 0, size, size);
+  for (let x = 0; x < size; x += 8) {
+    ctx.fillStyle = x % 16 === 0 ? '#a5adb2' : '#c9cfd2';
+    ctx.fillRect(x, 0, 4, size);
+  }
+  speckle(ctx, size, rand, 900, ['#8f979c', '#d6dadc'], 2);
+}
+
+/** One floor of a facade: `y0` is the floor's top, `bayW` and `floorH` the tile cell size. */
+interface FloorCell {
+  size: number;
+  y0: number;
+  bayW: number;
+  floorH: number;
+}
+
+function paintCurtainFloor(ctx: Ctx, { size, y0, bayW, floorH }: FloorCell, rand: Rand): void {
+  for (let b = 0; b < 4; b += 1) {
+    paintGlass(ctx, b * bayW + 3, y0 + 4, bayW - 6, floorH - 12, rand);
+  }
+  ctx.fillStyle = '#8c979d';
+  for (let b = 0; b <= 4; b += 1) ctx.fillRect(b * bayW - 3, y0, 6, floorH);
+  ctx.fillRect(0, y0 + floorH - 10, size, 8);
+}
+
+function paintRibbonFloor(ctx: Ctx, { size, y0, bayW, floorH }: FloorCell, rand: Rand): void {
+  const top = y0 + floorH * 0.28;
+  const h = floorH * 0.46;
+  for (let b = 0; b < 4; b += 1) paintGlass(ctx, b * bayW, top, bayW, h, rand);
+  ctx.fillStyle = '#7d878c';
+  for (let b = 0; b <= 8; b += 1) ctx.fillRect((b * size) / 8 - 1.5, top, 3, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.fillRect(0, top + h, size, 3); // sill highlight
+}
+
+/** Punched windows in rendered masonry. */
+function paintPunchedFloor(ctx: Ctx, { y0, bayW, floorH }: FloorCell, rand: Rand): void {
+  for (let b = 0; b < 4; b += 1) {
+    const wx = b * bayW + bayW * 0.22;
+    const wy = y0 + floorH * 0.24;
+    const ww = bayW * 0.56;
+    const wh = floorH * 0.5;
+    ctx.fillStyle = '#9d978b';
+    ctx.fillRect(wx - 3, wy - 3, ww + 6, wh + 8);
+    paintGlass(ctx, wx, wy, ww, wh, rand);
+    ctx.fillStyle = '#e9e6de';
+    ctx.fillRect(wx + ww / 2 - 1.5, wy, 3, wh);
+  }
+}
+
+type GlazedStyle = Exclude<FacadeStyle, 'warehouse'>;
+
+const FACADE_BASE: Record<GlazedStyle, string> = {
+  punched: '#d9d2c5',
+  office: '#cfd5d8',
+  ribbon: '#e4e6e3',
+  curtain: '#e4e6e3',
+};
+
+const FLOOR_PAINTERS: Record<GlazedStyle, (ctx: Ctx, cell: FloorCell, rand: Rand) => void> = {
+  curtain: paintCurtainFloor,
+  ribbon: paintRibbonFloor,
+  office: paintRibbonFloor,
+  punched: paintPunchedFloor,
+};
+
 /**
  * One texture tile = 4 bays x 2 floors, so window variation does not repeat every bay.
  * Repeat it by (bays / 4, floors / 2) on a facade plane.
  */
 export function facadeTexture(style: FacadeStyle, seed = 7): THREE.Texture {
   return canvasTexture(512, seed, (ctx, size, rand) => {
-    const bayW = size / 4;
-    const floorH = size / 2;
     if (style === 'warehouse') {
-      ctx.fillStyle = '#b9c0c4';
-      ctx.fillRect(0, 0, size, size);
-      for (let x = 0; x < size; x += 8) {
-        ctx.fillStyle = x % 16 === 0 ? '#a5adb2' : '#c9cfd2';
-        ctx.fillRect(x, 0, 4, size);
-      }
-      speckle(ctx, size, rand, 900, ['#8f979c', '#d6dadc'], 2);
+      paintWarehouse(ctx, size, rand);
       return;
     }
-    const base = style === 'punched' ? '#d9d2c5' : style === 'office' ? '#cfd5d8' : '#e4e6e3';
-    ctx.fillStyle = base;
+    ctx.fillStyle = FACADE_BASE[style];
     ctx.fillRect(0, 0, size, size);
     speckle(ctx, size, rand, 1400, ['#c6c9c4', '#f1f2ee', '#b9bcb6'], 2);
     for (let f = 0; f < 2; f += 1) {
-      const y0 = f * floorH;
+      const cell: FloorCell = { size, y0: f * (size / 2), bayW: size / 4, floorH: size / 2 };
       // Floor slab line.
       ctx.fillStyle = 'rgba(120, 128, 130, 0.35)';
-      ctx.fillRect(0, y0 + floorH - 6, size, 3);
-      if (style === 'curtain') {
-        for (let b = 0; b < 4; b += 1) {
-          paintGlass(ctx, b * bayW + 3, y0 + 4, bayW - 6, floorH - 12, rand);
-        }
-        ctx.fillStyle = '#8c979d';
-        for (let b = 0; b <= 4; b += 1) ctx.fillRect(b * bayW - 3, y0, 6, floorH);
-        ctx.fillRect(0, y0 + floorH - 10, size, 8);
-      } else if (style === 'ribbon' || style === 'office') {
-        const top = y0 + floorH * 0.28;
-        const h = floorH * 0.46;
-        for (let b = 0; b < 4; b += 1) paintGlass(ctx, b * bayW, top, bayW, h, rand);
-        ctx.fillStyle = '#7d878c';
-        for (let b = 0; b <= 8; b += 1) ctx.fillRect((b * size) / 8 - 1.5, top, 3, h);
-        ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        ctx.fillRect(0, top + h, size, 3); // sill highlight
-      } else {
-        // Punched windows in rendered masonry.
-        for (let b = 0; b < 4; b += 1) {
-          const wx = b * bayW + bayW * 0.22;
-          const wy = y0 + floorH * 0.24;
-          const ww = bayW * 0.56;
-          const wh = floorH * 0.5;
-          ctx.fillStyle = '#9d978b';
-          ctx.fillRect(wx - 3, wy - 3, ww + 6, wh + 8);
-          paintGlass(ctx, wx, wy, ww, wh, rand);
-          ctx.fillStyle = '#e9e6de';
-          ctx.fillRect(wx + ww / 2 - 1.5, wy, 3, wh);
-        }
-      }
+      ctx.fillRect(0, cell.y0 + cell.floorH - 6, size, 3);
+      FLOOR_PAINTERS[style](ctx, cell, rand);
     }
   });
 }

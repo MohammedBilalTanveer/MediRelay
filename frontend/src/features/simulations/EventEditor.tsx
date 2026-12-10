@@ -207,11 +207,8 @@ function RouteSelect({ draft, onChange }: Pick<Props, 'draft' | 'onChange'>) {
   );
 }
 
-/** One scenario event: type selector plus the fields that type needs, with API-driven pickers. */
-export function EventEditor({ index, draft, error, showError, onChange, onRemove }: Props) {
-  const errorId = useId();
-  const setType = (type: ScenarioEventType) =>
-    onChange({ type, shipment_id: '', batch_id: '', route_id: '' });
+/** The inputs one event type needs; facility and medicine changes clear dependent picks. */
+function EventFields({ draft, onChange }: Pick<Props, 'draft' | 'onChange'>) {
   const pairFields = (
     <>
       <FacilitySelect
@@ -224,6 +221,95 @@ export function EventEditor({ index, draft, error, showError, onChange, onRemove
       />
     </>
   );
+
+  return (
+    <>
+      {draft.type === 'demand_surge' ? (
+        <>
+          {pairFields}
+          <Field label="Demand multiplier (×)" hint="1.1 to 5.0">
+            <input
+              type="number"
+              inputMode="decimal"
+              min={1.1}
+              max={5}
+              step={0.1}
+              value={draft.multiplier}
+              onChange={(e) => onChange({ multiplier: e.target.value })}
+              className={fieldClass}
+            />
+          </Field>
+        </>
+      ) : null}
+      {draft.type === 'supplier_delay' ? (
+        <>
+          {pairFields}
+          <ShipmentSelect draft={draft} onChange={onChange} />
+          <Field label="Delay (days)" hint="1 to 90">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={90}
+              step={1}
+              value={draft.delay_days}
+              onChange={(e) => onChange({ delay_days: e.target.value })}
+              className={fieldClass}
+            />
+          </Field>
+        </>
+      ) : null}
+      {draft.type === 'facility_outage' ? (
+        <FacilitySelect
+          value={draft.facility_id}
+          activeOnly
+          onChange={(id) => onChange({ facility_id: id })}
+        />
+      ) : null}
+      {draft.type === 'batch_recall' ? (
+        <>
+          {pairFields}
+          <BatchSelect draft={draft} onChange={onChange} />
+        </>
+      ) : null}
+      {draft.type === 'route_disruption' ? (
+        <>
+          <RouteSelect draft={draft} onChange={onChange} />
+          <Field label="Disruption">
+            <select
+              value={draft.route_mode}
+              onChange={(e) => onChange({ route_mode: e.target.value as EventDraft['route_mode'] })}
+              className={fieldClass}
+            >
+              <option value="unavailable">Route unavailable</option>
+              <option value="delay">Extra transit time</option>
+            </select>
+          </Field>
+          {draft.route_mode === 'delay' ? (
+            <Field label="Extra transit (days)" hint="1 to 30">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={30}
+                step={1}
+                value={draft.extra_days}
+                onChange={(e) => onChange({ extra_days: e.target.value })}
+                className={fieldClass}
+              />
+            </Field>
+          ) : null}
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** One scenario event: type selector plus the fields that type needs, with API-driven pickers. */
+export function EventEditor({ index, draft, error, showError, onChange, onRemove }: Props) {
+  const errorId = useId();
+  const setType = (type: ScenarioEventType) =>
+    onChange({ type, shipment_id: '', batch_id: '', route_id: '' });
 
   return (
     <fieldset
@@ -262,85 +348,7 @@ export function EventEditor({ index, draft, error, showError, onChange, onRemove
       <p className="mt-2 text-xs text-ink-muted">{EVENT_HINT[draft.type]}</p>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        {draft.type === 'demand_surge' ? (
-          <>
-            {pairFields}
-            <Field label="Demand multiplier (×)" hint="1.1 to 5.0">
-              <input
-                type="number"
-                inputMode="decimal"
-                min={1.1}
-                max={5}
-                step={0.1}
-                value={draft.multiplier}
-                onChange={(e) => onChange({ multiplier: e.target.value })}
-                className={fieldClass}
-              />
-            </Field>
-          </>
-        ) : null}
-        {draft.type === 'supplier_delay' ? (
-          <>
-            {pairFields}
-            <ShipmentSelect draft={draft} onChange={onChange} />
-            <Field label="Delay (days)" hint="1 to 90">
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={90}
-                step={1}
-                value={draft.delay_days}
-                onChange={(e) => onChange({ delay_days: e.target.value })}
-                className={fieldClass}
-              />
-            </Field>
-          </>
-        ) : null}
-        {draft.type === 'facility_outage' ? (
-          <FacilitySelect
-            value={draft.facility_id}
-            activeOnly
-            onChange={(id) => onChange({ facility_id: id })}
-          />
-        ) : null}
-        {draft.type === 'batch_recall' ? (
-          <>
-            {pairFields}
-            <BatchSelect draft={draft} onChange={onChange} />
-          </>
-        ) : null}
-        {draft.type === 'route_disruption' ? (
-          <>
-            <RouteSelect draft={draft} onChange={onChange} />
-            <Field label="Disruption">
-              <select
-                value={draft.route_mode}
-                onChange={(e) =>
-                  onChange({ route_mode: e.target.value as EventDraft['route_mode'] })
-                }
-                className={fieldClass}
-              >
-                <option value="unavailable">Route unavailable</option>
-                <option value="delay">Extra transit time</option>
-              </select>
-            </Field>
-            {draft.route_mode === 'delay' ? (
-              <Field label="Extra transit (days)" hint="1 to 30">
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={30}
-                  step={1}
-                  value={draft.extra_days}
-                  onChange={(e) => onChange({ extra_days: e.target.value })}
-                  className={fieldClass}
-                />
-              </Field>
-            ) : null}
-          </>
-        ) : null}
+        <EventFields draft={draft} onChange={onChange} />
       </div>
       {showError && error ? (
         <p id={errorId} role="alert" className="mt-3 text-sm font-medium text-critical-ink">

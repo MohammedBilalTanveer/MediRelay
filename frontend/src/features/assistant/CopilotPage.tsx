@@ -11,7 +11,7 @@ import {
   type AssistantContext,
   type AssistantProviderStatus,
 } from '../../types/api';
-import { ContextPanel, TurnView } from './components/Conversation';
+import { ContextPanel, TurnView, type Turn } from './components/Conversation';
 import { Composer, EmptyConversation, SuggestedPrompts } from './components/CopilotParts';
 import { useConversation } from './useConversation';
 
@@ -27,25 +27,9 @@ function contextFrom(facilityId: string, medicineId: string): AssistantContext |
     : null;
 }
 
-export function CopilotPage() {
-  const status = useAssistantStatus();
-  const { turns, ask, pending } = useConversation();
+/** Facility and medicine context, kept in the URL so a link can open the Copilot scoped. */
+function useContextParams() {
   const [params, setParams] = useSearchParams();
-  const facilityId = params.get('facility_id') ?? '';
-  const medicineId = params.get('medicine_id') ?? '';
-  const [draft, setDraft] = useState('');
-  const endRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-
-  const latestStatus =
-    turns.findLast((turn) => turn.response)?.response?.provider_status ??
-    status.data?.provider_status;
-  const prompts = status.data?.suggested_prompts ?? [];
-
-  useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' });
-  }, [turns]);
-
   const setContext = (changes: { facility_id?: string; medicine_id?: string }) => {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(changes)) {
@@ -54,6 +38,45 @@ export function CopilotPage() {
     }
     setParams(next, { replace: true });
   };
+  return {
+    facilityId: params.get('facility_id') ?? '',
+    medicineId: params.get('medicine_id') ?? '',
+    setContext,
+  };
+}
+
+function ProviderBadge({ status }: { status: AssistantProviderStatus | undefined }) {
+  if (!status) return null;
+  return (
+    <StatusBadge
+      tone={status === 'available' ? 'success' : 'neutral'}
+      label={STATUS_TEXT[status]}
+    />
+  );
+}
+
+/** Provider status of the newest answer, else the status endpoint's. */
+function latestProviderStatus(
+  turns: Turn[],
+  fallback: AssistantProviderStatus | undefined,
+): AssistantProviderStatus | undefined {
+  return turns.findLast((turn) => turn.response)?.response?.provider_status ?? fallback;
+}
+
+export function CopilotPage() {
+  const status = useAssistantStatus();
+  const { turns, ask, pending } = useConversation();
+  const { facilityId, medicineId, setContext } = useContextParams();
+  const [draft, setDraft] = useState('');
+  const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const latestStatus = latestProviderStatus(turns, status.data?.provider_status);
+  const prompts = status.data?.suggested_prompts ?? [];
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' });
+  }, [turns]);
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
@@ -74,14 +97,7 @@ export function CopilotPage() {
       <PageHeader
         title="AI Copilot"
         description="Ask questions about stock risks, facility availability and supply-chain recommendations."
-        actions={
-          latestStatus ? (
-            <StatusBadge
-              tone={latestStatus === 'available' ? 'success' : 'neutral'}
-              label={STATUS_TEXT[latestStatus]}
-            />
-          ) : null
-        }
+        actions={<ProviderBadge status={latestStatus} />}
       />
       <Callout title="Read-only assistant on synthetic data">
         Answers are built from backend calculations; every figure comes from a tool result shown as

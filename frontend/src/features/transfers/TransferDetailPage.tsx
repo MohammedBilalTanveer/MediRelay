@@ -140,6 +140,58 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+function TransferSummaryCard({ t }: { t: TransferDetail }) {
+  const unit = t.medicine.base_unit;
+  return (
+    <Card label="Summary">
+      <h2 className="border-b border-line px-4 py-3 text-base font-semibold">Summary</h2>
+      <dl className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-3 lg:grid-cols-4">
+        <Fact label="Status">
+          <TransferStatusBadge status={t.status} />
+        </Fact>
+        <Fact label="Donor">{t.donor.name}</Fact>
+        <Fact label="Recipient">{t.recipient.name}</Fact>
+        <Fact label="Quantity">
+          <span className="tabular">
+            {formatQuantity(t.proposed_quantity)} {unit}
+          </span>
+        </Fact>
+        <Fact label="Transport">{t.estimated_transport_days} days</Fact>
+        <Fact label="Proposed arrival">{formatDate(t.proposed_arrival_date)}</Fact>
+        <Fact label="Expected arrival">
+          {t.expected_arrival_date ? formatDate(t.expected_arrival_date) : '—'}
+        </Fact>
+        <Fact label="Created">{formatDateTime(t.created_at)}</Fact>
+        <Fact label="Reviewed by">{t.reviewed_by_label ?? '—'}</Fact>
+        <Fact label="Reviewed at">{t.reviewed_at ? formatDateTime(t.reviewed_at) : '—'}</Fact>
+        <Fact label="Algorithm">{t.algorithm_version}</Fact>
+      </dl>
+      <p className="border-t border-line px-4 py-3 text-sm">{t.decision_summary}</p>
+      {t.notes ? <p className="px-4 pb-3 text-sm">Notes: {t.notes}</p> : null}
+    </Card>
+  );
+}
+
+function RevalidationResult({ revalidation }: { revalidation: TransferDetail['revalidation'] }) {
+  if (!revalidation) return <EmptyState title="No current revalidation for this status." />;
+  return (
+    <div className="space-y-2 p-4 text-sm">
+      <StatusBadge
+        tone={revalidation.passed ? 'success' : 'critical'}
+        label={revalidation.passed ? 'Passed' : 'Failed'}
+      />
+      <p className="text-ink-muted">Checked {formatDateTime(revalidation.checked_at)}</p>
+      {revalidation.reason_codes.length > 0 ? (
+        <ul className="list-disc pl-5">
+          {revalidation.reason_codes.map((code) => (
+            <li key={code}>{reasonText(code)}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 export function TransferDetailPage() {
   const { transferId = '' } = useParams();
   const query = useTransfer(transferId);
@@ -166,7 +218,6 @@ export function TransferDetailPage() {
   }
 
   const t = query.data;
-  const unit = t.medicine.base_unit;
   const actions = TRANSFER_TRANSITIONS[t.status].map((a) => ACTION_DEFS[a]);
 
   return (
@@ -202,55 +253,13 @@ export function TransferDetailPage() {
         />
       </Card>
 
-      <Card label="Summary">
-        <h2 className="border-b border-line px-4 py-3 text-base font-semibold">Summary</h2>
-        <dl className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-3 lg:grid-cols-4">
-          <Fact label="Status">
-            <TransferStatusBadge status={t.status} />
-          </Fact>
-          <Fact label="Donor">{t.donor.name}</Fact>
-          <Fact label="Recipient">{t.recipient.name}</Fact>
-          <Fact label="Quantity">
-            <span className="tabular">
-              {formatQuantity(t.proposed_quantity)} {unit}
-            </span>
-          </Fact>
-          <Fact label="Transport">{t.estimated_transport_days} days</Fact>
-          <Fact label="Proposed arrival">{formatDate(t.proposed_arrival_date)}</Fact>
-          <Fact label="Expected arrival">
-            {t.expected_arrival_date ? formatDate(t.expected_arrival_date) : '—'}
-          </Fact>
-          <Fact label="Created">{formatDateTime(t.created_at)}</Fact>
-          <Fact label="Reviewed by">{t.reviewed_by_label ?? '—'}</Fact>
-          <Fact label="Reviewed at">{t.reviewed_at ? formatDateTime(t.reviewed_at) : '—'}</Fact>
-          <Fact label="Algorithm">{t.algorithm_version}</Fact>
-        </dl>
-        <p className="border-t border-line px-4 py-3 text-sm">{t.decision_summary}</p>
-        {t.notes ? <p className="px-4 pb-3 text-sm">Notes: {t.notes}</p> : null}
-      </Card>
+      <TransferSummaryCard t={t} />
 
       <Card label="Revalidation">
         <h2 className="border-b border-line px-4 py-3 text-base font-semibold">
           Revalidation result
         </h2>
-        {t.revalidation ? (
-          <div className="space-y-2 p-4 text-sm">
-            <StatusBadge
-              tone={t.revalidation.passed ? 'success' : 'critical'}
-              label={t.revalidation.passed ? 'Passed' : 'Failed'}
-            />
-            <p className="text-ink-muted">Checked {formatDateTime(t.revalidation.checked_at)}</p>
-            {t.revalidation.reason_codes.length > 0 ? (
-              <ul className="list-disc pl-5">
-                {t.revalidation.reason_codes.map((code) => (
-                  <li key={code}>{reasonText(code)}</li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ) : (
-          <EmptyState title="No current revalidation for this status." />
-        )}
+        <RevalidationResult revalidation={t.revalidation} />
       </Card>
 
       <Card label="Items">
