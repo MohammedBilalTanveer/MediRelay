@@ -107,7 +107,9 @@ rate-limit tests verify this boundary.
 Status codes and schemas for every mounted route; all operational reads and writes in both data
 modes require an active session and applicable permission/scope; health and minimal metadata remain
 public; signup stays pending until approved; login/session/CSRF/password flows are covered by
-`tests/integration/test_auth.py`; 403 `DEMO_ACTIONS_DISABLED` for state changes when
+`tests/integration/test_auth.py`; session revocation on suspend, deactivate and password reset,
+CSRF/Origin rejection and organization-administrator scope (including the D-075 peer-administrator
+rule) are covered by `tests/integration/test_account_lifecycle.py`; 403 `DEMO_ACTIONS_DISABLED` for state changes when
 `APP_MODE=readonly`; 404 unknown IDs; 422 invalid filters/bodies; error shape conformance;
 pagination bounds.
 
@@ -129,7 +131,10 @@ Planned scenarios and where they are covered:
    `test_api_m6.py`.
 7. Procurement recommendation → simulated proposal, approval, order and receipt — `golden-flow.spec.ts`.
 Also: Copilot answers with an honest mode label (rule-based or AI) — `golden-flow.spec.ts`;
-axe WCAG 2.2 A/AA scan of 22 routes, failing on serious/critical — `accessibility.spec.ts`;
+axe WCAG 2.2 A/AA scan of 23 routes, failing on a violation of any impact and printing `incomplete`
+items for manual review — `accessibility.spec.ts`;
+no Content-Security-Policy violation on 23 routes, with the preview server's policy checked against
+`vercel.json` — `csp.spec.ts` (D-077);
 no page-level horizontal overflow on 29 routes at 1920×1080, 1600×900, 1366×768, 1024×768,
 768×1024 and 390×844 — `layout.spec.ts`.
 
@@ -139,6 +144,21 @@ passed all 37 Playwright tests, including the scans and responsive checks above.
 local attempts and failed hosted runs are historical and do not describe the latest result. The
 owner-reported manual accessibility review and hosted smoke test are separate from CI; see
 `docs/ACCESSIBILITY_AUDIT.md`.
+
+Since D-077 the suite runs against the production build served by `npm run preview`, which applies
+the `vercel.json` headers; CI builds first and then starts the preview server. Locally, set
+`MEDIRELAY_API_TARGET` when the API runs on a port other than 8000, and `E2E_BASE_URL` when preview
+uses a port other than 5173.
+
+## 5a. Property-based and complexity checks (D-079)
+`tests/unit/test_properties.py` uses Hypothesis to check invariants across generated inputs: FEFO
+projection unit conservation and per-day demand accounting, the Q1-Q5 quantity partition,
+usable-lot rules and FEFO ordering, B5-before-B1 batch checks, transfer truncation, the sliding-window
+rate limit and the D-076 client-address resolver. The eval-free JSON Schema validator has unit tests
+and a contract test that fails when the OpenAPI document uses an unsupported keyword
+(`src/lib/api/json-schema.test.ts`). Ruff enforces McCabe complexity 15 (two documented `noqa`
+exceptions) and ESLint enforces a complexity ratchet of 26. Backend CI reports branch coverage and
+uploads `coverage.xml`.
 
 ## 6. Milestone quality gate
 Backend tests, frontend tests, typecheck, lint/format pass; app starts with documented commands; no hard-coded operational metrics; no unhandled console errors; no secrets; size check passes (final release).

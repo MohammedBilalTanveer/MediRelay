@@ -1,6 +1,34 @@
 # Accessibility audit — authenticated application
 
-## Latest automated evidence
+## Latest local run (2026-12-10, quality-hardening branch)
+
+- **Code:** branch `quality-hardening` at commit `1d4b372` (enforced CSP, eval-free validation and
+  the stricter axe gate). The later admin-page split (`cceeb0e`) and AppShell refactor (`588e963`)
+  were covered by unit tests only; the browser suite was not repeated after them.
+- **Runner/browser:** Windows 11 x64; installed Microsoft Edge 158.0.4370.61 (headless); Playwright
+  1.65.2; axe-core 4.14.1.
+- **Stack:** API on `127.0.0.1:8001` against a disposable `medirelay_e2e_test` database (synthetic
+  seed, temporary creator/reviewer identities); frontend production build served by `vite preview`
+  on port 5174 with the `vercel.json` headers, so the enforced Content-Security-Policy was active.
+- **Result:** all **62 tests** passed in 8.1 minutes: 23 axe route scans (now including `/users`),
+  23 CSP route checks plus the header check, auth, golden-flow and six-viewport layout specs.
+
+The axe gate now fails on a violation of **any** impact (previously only serious/critical):
+
+| Impact | Violations | Affected nodes |
+|---|---:|---:|
+| Critical | 0 | 0 |
+| Serious | 0 | 0 |
+| Moderate | 0 | 0 |
+| Minor | 0 | 0 |
+
+The spec now prints axe `incomplete` results for manual review. This run reported
+`color-contrast` as incomplete on 22 routes (all except `/users`) and `label-content-name-mismatch`
+on `/digital-twin`. Incomplete means axe could not decide automatically (for example text over
+gradients or overlapping elements); those cases need manual contrast review and are not counted as
+passes.
+
+## Latest hosted CI evidence
 
 - **Hosted CI:** [run 48408059147](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48408059147),
   commit [`e816709`](https://github.com/MohammedBilalTanveer/MediRelay/commit/e8167098819e47eb0c7236beffabb2cdeffb07d2),
@@ -13,7 +41,8 @@
 - **Environment:** CI used a disposable PostgreSQL database, synthetic seed and temporary test
   creator/reviewer identities. This run did not access a hosted application database.
 
-The Playwright job passed all **37 tests** in 7.1 minutes. Axe reported zero violations:
+The Playwright job passed all **37 tests** in 7.1 minutes. Axe reported zero violations (that
+run's gate failed only on serious/critical findings):
 
 | Impact | Violations | Affected nodes |
 |---|---:|---:|

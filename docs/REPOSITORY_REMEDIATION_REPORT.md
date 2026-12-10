@@ -1,0 +1,151 @@
+# Repository remediation report
+
+**Date:** 2026-12-10 (IST). **Branch:** `quality-hardening`, started from `0070933` (local `main`
+plus the audit inputs). **Commit context for the results below:** `8ab8fff` and the
+documentation commit that adds this report on top of it. Nothing was pushed or deployed, no
+migration was applied to any non-test database, and no hosted service was contacted.
+
+Companion documents: [audit inventory](./REPOSITORY_AUDIT_INVENTORY.md),
+[engineering audit](./ENGINEERING_AUDIT_REPORT.md) (pre-change findings and baseline),
+[improvement plan](./REPOSITORY_IMPROVEMENT_IMPLEMENTATION_PLAN.md) and
+[evaluator evidence map](./EVALUATOR_EVIDENCE_MAP.md).
+
+## 1. Scorecards
+
+Scores are engineering judgments by the auditor, not Hack2Skill evaluator scores, and no external
+score is promised. The "existing" column is the score reported to the project before this work.
+
+| Category | Existing (reported) | Independent pre-change | Independent post-change | Basis for the change |
+|---|---:|---:|---:|---|
+| Code Quality | 88 | 86 | 91 | Three complexity-25+ functions decomposed with byte-identical decision snapshots; shared transfer checks; admin service uses the injected clock and named constants; Admin page complexity 70 → 16; Ruff C901 (15) and ESLint complexity (26) gates. Deductions: two documented C901 exceptions and an ESLint ratchet still at 26. |
+| Security | 99 | 92 | 96 | Peer-administrator takeover closed (D-075); proxy-aware client identity (D-076); enforced CSP without `unsafe-eval` (D-077); `no-store` and `default-src 'none'` on API responses, constant-time CSRF comparison (D-078). Deductions: in-process limiter; hosted proxy chain and hosted CSP not observed; `style-src-attr 'unsafe-inline'` remains. |
+| Efficiency | 100 | 95 | 96 | Entry chunk 697.64 → 571.17 kB minified (189.07 → 152.42 kB gzip) after removing the Ajv compiler. Deductions: `index` and `TwinScene` still above Vite's 500 kB warning; per-response validation cost not measured. |
+| Testing | 96 | 93 | 96 | Account-lifecycle, CSRF/Origin and org-scope integration tests; proxy-identity unit tests; dispatch regression test; 7 Hypothesis property tests; eval-free validator tests with a spec keyword-coverage test; CSP E2E on 23 routes; branch-coverage report in CI. Deductions: no mutation testing tool run; hosted E2E not repeated on this branch. |
+| Accessibility | 95 | 92 | 95 | axe now fails on any impact and prints `incomplete` items; admin lifecycle actions use the accessible `ConfirmDialog` with their own required reason. Deductions: `color-contrast` incomplete on 22 routes needs manual review; manual assistive-technology checks are owner-reported. |
+| Problem Alignment | 98 | 96 | 97 | Dispatch now verifies reservation quantity and batch reserved units (T8); validation and dispatch share one batch-eligibility rule set; all safety boundaries (synthetic data, simulated actions, read-only AI, separation of duties) unchanged. |
+| **Average** | **96.0** | **92.3** | **95.2** | Arithmetic mean of the six scores in each column. |
+
+The post-change average is below the 97 target the brief mentioned. The remaining deductions are
+listed in §6; several (hosted proxy verification, hosted CSP observation, manual contrast review)
+need access or human review that this environment does not have, and were not simulated.
+
+## 2. Findings and outcome
+
+| ID | Finding (from the engineering audit) | Outcome | Commit |
+|---|---|---|---|
+| S1 | CSP report-only; Ajv `new Function` blocks enforcement | Fixed: eval-free interpreter, Ajv removed, CSP enforced and browser-verified on the preview build | `1d4b372` |
+| S2 | Process-local limiter | Mitigated: `RateLimiter` protocol for a shared store; documented limitation | `fc4e743` |
+| S3 | Rate-limit identity is the proxy address | Fixed in code (`TRUSTED_PROXY_HOPS`); hosted chain unverified | `fc4e743` |
+| S4 | Org admins could manage peer administrators | Fixed; regression test failed before the fix | `0e086fc` |
+| S5 | API responses cacheable | Fixed: `Cache-Control: no-store`, API CSP | `fc4e743` |
+| S6 | Non-constant-time CSRF compare | Fixed: `hmac.compare_digest` | `fc4e743` |
+| S7 | No session-revocation / CSRF integration tests | Fixed: `test_account_lifecycle.py` (6 tests) | `0e086fc` |
+| C1-C3 | Complexity 20-27 in candidate, strategy and transfer validation; duplicated batch checks | Fixed: named pure stages, `transfer_checks.py`; 2,976-decision differential snapshot identical | `5ccc021` |
+| C4 | Admin service clock, magic strings, duplicate loops | Fixed | `0e086fc` |
+| C5-C6 | Admin page complexity 70; shared reason field; `window.confirm` | Fixed: split into pure modules and components; per-action `ConfirmDialog` | `cceeb0e` |
+| C7 | AppShell complexity 36 | Reduced to 26 (account menu, Escape hook, navigation filter extracted) | `588e963` |
+| C8 | No complexity gate | Fixed: Ruff C901 at 15 with two documented exceptions; ESLint ratchet 26 | `8ab8fff` |
+| T1 | No coverage reporting | Fixed: CI branch coverage with artifact and floor | `8ab8fff` |
+| T2 | No property tests | Fixed: 7 Hypothesis tests, mutation-sanity-checked | `8ab8fff` |
+| A1 | axe gate serious/critical only | Fixed: any impact fails; `incomplete` printed | `1d4b372` |
+| P1 | Dispatch did not match reservation quantity | Fixed with regression test | `5ccc021` |
+| P2 | Receipt ignores manufacture date | No change: T7 defines batch identity without it | — |
+| E1 | Ajv in the entry chunk | Fixed with S1; sizes in §4 | `1d4b372` |
+
+## 3. Files changed
+
+From `0070933` to `588e963`: 75 files, 5,371 insertions and 1,769 deletions (64 non-documentation
+files). The step-6 and documentation commits add the files listed under "Gates and docs".
+
+- **Backend algorithms:** `algorithms/redistribution_candidate.py`, `strategy.py`, new
+  `transfer_checks.py`; `projection.py` and `forecasting.py` (documented `noqa: C901` only).
+- **Backend services and API:** `services/admin_users.py`, `services/transfers/validation.py`,
+  `transitions.py`, `services/auth.py`, `services/simulations/queries.py`; new
+  `api/client_identity.py`; `api/rate_limit.py`, `api/deps.py`, `api/v1/assistant.py`, `audit.py`,
+  `auth.py`; `core/config.py`, `csrf.py`, `middleware.py`, `permissions.py`; `models/identity.py`;
+  `main.py`. No database model change, so no migration.
+- **Backend tests:** new `tests/integration/test_account_lifecycle.py`,
+  `tests/unit/test_client_identity.py`, `test_transfer_checks.py`, `test_properties.py`; additions
+  to `test_api_m7.py` and `test_api_foundation.py`.
+- **Frontend:** new `src/lib/api/json-schema.ts` (+ tests), `response-validation.ts`;
+  `features/admin/` split into `adminAccess.ts`, `adminActions.ts`, `AccessForm.tsx`,
+  `AccountAccessPanel.tsx`, `AccountsTable.tsx`, `LifecycleActions.tsx`, `MembershipPanel.tsx`
+  (+ tests); `components/layout/AccountMenu.tsx`, `useEscapeKey.ts`, `navItems.ts` (+ tests),
+  `AppShell.tsx`; `vercel.json`, `vite.config.ts`, `playwright.config.ts`, `package.json`/lockfile
+  (Ajv removed); new `e2e/csp.spec.ts`, `e2e/routes.ts`, `src/test/security-headers.test.ts`;
+  `e2e/accessibility.spec.ts`.
+- **Gates and config:** `backend/pyproject.toml`, `backend/requirements-dev.txt`,
+  `frontend/eslint.config.js`, `.github/workflows/ci.yml`, `.gitignore`, `.env.example`,
+  `render.yaml`, `frontend/.prettierignore`.
+- **Docs:** `README.md`, `CLAUDE.md`, `docs/API_CONTRACT.md` (two notes, D-075/D-076),
+  `ARCHITECTURE.md`, `DECISIONS.md` (D-075 to D-079), `PROJECT_STATE.md`, `TEST_PLAN.md`,
+  `TEST_MATRIX.md`, `ACCESSIBILITY_AUDIT.md`, `PERFORMANCE_BASELINE.md`,
+  `SECURITY_THREAT_MODEL.md`, `ASSUMPTIONS_AND_LIMITATIONS.md`, `IMPLEMENTATION_PLAN.md`, and the
+  four new audit/report documents.
+
+The OpenAPI snapshot did not change: no request or response schema changed, and
+`export_openapi --check` passes.
+
+## 4. Verification results
+
+All commands ran on the Windows 11 development machine on 2026-12-10 (IST), against the local
+`medirelay_test` / disposable `medirelay_e2e_test` databases only.
+
+| Check | Directory | Commit context | Result |
+|---|---|---|---|
+| `pytest -q --cov=app --cov-branch` | `backend/` | `588e963` + step-6 changes (= `8ab8fff`) | 596 passed in 864.56 s (exit 0); total coverage 93% (8,202 statements, 1,590 branches) |
+| `ruff check .` / `ruff format --check .` | `backend/` | same | All checks passed / 213 files already formatted |
+| `mypy app` | `backend/` | same | No issues in 161 source files |
+| `python -m scripts.export_openapi --check` | `backend/` | same | Exit 0 |
+| `pip_audit -r requirements-dev.txt` | `backend/` | same | No known vulnerabilities |
+| `npm run typecheck` / `lint` / `format:check` | `frontend/` | same | Exit 0 / exit 0 / all files Prettier-formatted |
+| `npm run test -- --maxWorkers=2` | `frontend/` | same | 219 passed in 29 files |
+| `npm run build` | `frontend/` | same | Passed; `index` 571.17 kB / 152.42 kB gzip; `chartUtils` 419.72 / 119.40 kB; `TwinScene` 1,040.83 / 283.41 kB; `AdminUsersPage` 20.45 / 5.50 kB |
+| `npm audit` | `frontend/` | same | 0 vulnerabilities |
+| `npm run test:e2e` (build + `vite preview` with enforced CSP; API on 8001) | `frontend/` | `fc4e743` + the changes committed as `1d4b372` | 62 passed in 8.1 min; axe 0 violations at every impact on 23 routes; 0 CSP violations on 23 routes |
+| `git diff --check` | root | before the `8ab8fff` commit | Exit 0 |
+| `bash scripts/verify_submission.sh` | root | same | All PASS: 3,196,395 tracked bytes, no file over 500 KB, no forbidden paths or secret patterns, remote heads `main` only |
+
+Before/after:
+
+| Measure | Before (`0070933`) | After |
+|---|---|---|
+| Backend tests | 545 passed | 596 passed |
+| Frontend tests | 189 (25 files) | 219 (29 files) |
+| Playwright tests | 37 (hosted CI, `e816709`) | 62 (local, see above) |
+| Max backend McCabe | 27 | 20 (`project_inventory`, documented exception); gate 15 |
+| Max frontend ESLint complexity | 70 | 26 (gate 26) |
+| Entry chunk | 697.64 / 189.07 kB | 571.17 / 152.42 kB |
+| Backend branch coverage | not measured | 93% (statements + branches); CI floor 90 |
+
+Not re-run after `1d4b372`: the Playwright suite. Commits `cceeb0e` and `588e963` change admin and
+layout components and were verified with unit/component tests, typecheck, lint and build only.
+Hosted CI has not run on this branch because it has not been pushed.
+
+## 5. Safety constraints kept
+
+No OTP, email/SMS verification, MFA, SSO or paid infrastructure was added. Creators still cannot
+approve their own proposals. The AI assistant remains read-only with a deterministic fallback.
+Data remains synthetic and actions simulated; forecasting is still described as a deterministic
+baseline. No test was deleted or skipped; no API schema changed; no database model changed; the
+only dependency changes are two pinned dev-only tools (Hypothesis, pytest-cov) and the removal of
+Ajv. `ALLOW_ADMIN_BOOTSTRAP` stays `false`. No user database was reset.
+
+## 6. Deferred and remaining work
+
+- **Shared rate-limit store:** the `RateLimiter` protocol allows a Redis-backed limiter; the
+  single-instance demo keeps the in-memory one.
+- **Hosted verification:** confirm the Vercel → Render `X-Forwarded-For` chain and set
+  `TRUSTED_PROXY_HOPS` accordingly; observe the enforced CSP on the hosted frontend.
+- **`project_inventory` and `forecast_stockout`:** documented C901 exceptions; splitting them needs
+  its own differential proof because reason-code order is API output.
+- **ESLint hotspots:** lower the ratchet from 26 as `planLandscape` and `AppShell` are split.
+- **Mutation testing and DAST/load testing:** not run.
+- **Manual contrast review** of the axe `incomplete` items.
+- **Re-run Playwright** after the admin and layout refactors, then in hosted CI after the branch is
+  pushed with the owner's approval.
+
+## 7. Final repository state
+
+Recorded in the final summary of this work: `git status --short` was clean after the documentation
+commit, and the branch `quality-hardening` was not pushed.

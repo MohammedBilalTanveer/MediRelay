@@ -41,6 +41,12 @@ Hosted browser testing used a disposable PostgreSQL database and synthetic seed.
 and responsive checks do not replace manual assistive-technology testing. No production database
 was accessed or reset in this audit.
 
+## Repository-wide remediation (2026-12-10, branch `quality-hardening`, not pushed)
+
+Findings S1-S7, C1-C8, T1-T2, A1, P1 and E1 from `docs/ENGINEERING_AUDIT_REPORT.md` were addressed
+in small commits (D-075 to D-079). Exact command results, commit context and deferred items are in
+`docs/REPOSITORY_REMEDIATION_REPORT.md`. Hosted CI has not run on this branch.
+
 ## Code-quality remediation status (2026-12-09)
 
 Code-quality remediation was verified on the local worktree based on `aef5749`. The hosted
@@ -49,7 +55,7 @@ workflow on that commit verifies only the committed base, not later local or eff
 | Phase | Status | Evidence / remaining work |
 |---|---|---|
 | 0. Baseline inspection | Complete | Clean `main` baseline at `aef57493`; reviewed the remediation plan, source, tests, contracts, current branch and uncommitted status before editing |
-| 1. Frontend trust boundaries | Implemented and verified | Generated OpenAPI snapshot checked in CI; Ajv validates responses; key-level contract drift tests; shared enum/numeric URL parsers; strict `ActionError` guard |
+| 1. Frontend trust boundaries | Implemented and verified | Generated OpenAPI snapshot checked in CI; Ajv validated responses (replaced by an eval-free validator in D-077); key-level contract drift tests; shared enum/numeric URL parsers; strict `ActionError` guard |
 | 2. Backend type clarity | Implemented and verified | Procurement date uses `date`; redistribution carries expiry through an internal eligible-batch type with no expiry ignores |
 | 3. Route typing and optional improvements | Implemented and verified | Lazy loader constrains the named export to `ComponentType`; lock protects lazy DB initialization and has an 8-thread test; no arbitrary coverage threshold added |
 | 4. Documentation provenance | Updated | `PROJECT_STATE.md` and `TEST_MATRIX.md` distinguish latest branch head, application-source CI revision, hosted runs and current local changes |
@@ -102,7 +108,7 @@ Responsibility-based modularization is implemented for the five primary backend 
 | Procurement workflow | Complete | Package facade with create, decisions, fulfilment, common and query/presentation modules |
 | Simulation service | Complete | Package facade with snapshot, conversion, run, query, comparison and proposal modules |
 | Frontend route components | Partial | Copilot route and conversation UI extracted; Procurement, Redistribution and Scenario routes audited and not split solely for file size |
-| API type contract | Existing safeguards retained | OpenAPI export/check and Ajv runtime validation remain active; generator adoption deferred due pinned TypeScript compatibility |
+| API type contract | Existing safeguards retained | OpenAPI export/check and runtime response validation remain active (Ajv replaced by an eval-free validator in D-077); generator adoption deferred due pinned TypeScript compatibility |
 | Test organization | Verified | Existing behavioral suites retained and all focused/full suites pass |
 | Documentation | Complete | Architecture, project state, test matrix and decision log reconciled |
 

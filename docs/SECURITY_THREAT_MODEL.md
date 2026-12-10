@@ -1,7 +1,7 @@
 # Security threat model
 
 **Status:** Implementation-oriented baseline; not a certification or deployment approval.
-**Decision basis:** D-068 and D-070. The synthetic and live data modes share the authentication
+**Decision basis:** D-068 and D-070; hardening in D-075 to D-078 (2026-12-10). The synthetic and live data modes share the authentication
 boundary; synthetic mode contains only fictional operational records.
 
 ## Protected assets
@@ -32,9 +32,11 @@ boundary; synthetic mode contains only fictional operational records.
 |---|---|---|
 | Anonymous access to operational records or actions | Global operational API session dependency; frontend fail-closed route gate; public endpoint allowlist | Misconfigured new routers must remain inside the protected router and receive explicit permissions |
 | Stolen/forged session or use after logout | Opaque server-side session IDs, hashed at rest; HttpOnly cookie; idle/absolute expiry; revocation; account active-state check | No MFA or external identity provider; endpoint security and browser/device hygiene still matter |
-| Cross-site request forgery | SameSite=Lax cookie, session-bound CSRF token, trusted-origin validation on unsafe requests | XSS could act in the authenticated origin; Vercel's CSP is report-only and is not an enforced browser policy |
-| Brute-force login attempts | Normalized account key, password hashing, generic credential errors and rate limiting | Rate-limit state is process-local, not distributed |
-| Privilege escalation or cross-facility disclosure | Server-derived role permissions and organization/facility scope checks; one-active-role constraint; reasoned and audited admin lifecycle API; frontend permission filtering is explicitly non-authoritative | Admin account lifecycle actions remain high privilege and require trusted system-admin provisioning, strong credential handling and review |
+| Cross-site request forgery | SameSite=Lax cookie, session-bound CSRF token compared in constant time, trusted-origin validation on unsafe requests | XSS could still act in the authenticated origin; see the XSS row |
+| Script injection (XSS) in the SPA | React escaping; enforced `Content-Security-Policy` with `script-src 'self'` and no `unsafe-eval` (D-077); eval-free response validation; API responses carry `default-src 'none'` | `style-src-attr 'unsafe-inline'` remains for React style attributes; the policy is verified by Playwright against the preview build, not yet observed on the hosted Vercel deployment |
+| Sensitive responses cached by a browser or proxy | `Cache-Control: no-store` on every `/api/` response (D-078), including temporary-password and session responses | None identified for the API; static assets remain cacheable by design |
+| Brute-force login attempts | Normalized account key, password hashing, generic credential errors and rate limiting keyed by a proxy-aware client address (D-076) | Rate-limit state is process-local, not distributed; behind the Vercel rewrite, proxied clients share Vercel's egress address; the hosted proxy chain is unverified |
+| Privilege escalation or cross-facility disclosure | Server-derived role permissions and organization/facility scope checks; one-active-role constraint; organization administrators cannot see or manage administrative-role holders (D-075); reasoned and audited admin lifecycle API; frontend permission filtering is explicitly non-authoritative | Admin account lifecycle actions remain high privilege and require trusted system-admin provisioning, strong credential handling and review |
 | Unauthorized session revocation or account disclosure | Session list/revoke endpoints require an active session and restrict revocation to the owning user | Device summaries are best-effort user-agent metadata, not trusted device attestation |
 | Accidental mutation of live data or confusion about simulated approvals | `APP_MODE`/`APP_DATA_MODE` combination validation; mutation demo guard; explicit synthetic/live labels; persistent synthetic badge | Operational deployment, credentials, database isolation and real-world policy require independent review |
 | Unsafe first-admin setup | One-time CLI refuses an existing active system administrator, prompts for a strong password and forces password change | CLI access and host/database credentials are privileged; protect deployment shells and backups |

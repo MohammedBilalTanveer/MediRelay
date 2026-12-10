@@ -27,6 +27,20 @@ that the live hosted smoke test and manual keyboard, screen-reader and contrast 
 complete. These are owner-reported results, separate from CI; detailed route/device notes were not
 retained and were not independently reproduced during this pass.
 
+## Local remediation branch (2026-12-10; `quality-hardening`, not pushed)
+
+backend 596 passed in 864.56 s with 93% branch-inclusive coverage, frontend 219 passed in 29 files, Ruff/Mypy/ESLint/TypeScript/Prettier/build clean, and Playwright 62 passed at `1d4b372`. Hosted CI has not run on this branch; the rows below cite `main` unless they say
+otherwise. Detail: `docs/REPOSITORY_REMEDIATION_REPORT.md`.
+
+| Requirement | Branch evidence (local, 2026-12-10) |
+|---|---|
+| D-075 Org admins cannot manage administrators | `tests/integration/test_account_lifecycle.py` (6 tests: session revocation, CSRF/Origin, org scope); full backend run passed |
+| D-076 Proxy-aware client identity | `tests/unit/test_client_identity.py` and property test; full backend run passed |
+| D-077 Enforced CSP, eval-free validation | `src/lib/api/json-schema.test.ts`, `src/test/security-headers.test.ts`; Playwright `csp.spec.ts` 0 violations on 23 routes (62/62 passed at `1d4b372`) |
+| D-078 API `no-store` and CSP headers | `tests/unit/test_api_foundation.py`; full backend run passed |
+| D-079 Gates and property tests | Ruff C901 and ESLint complexity clean; `tests/unit/test_properties.py` 7 passed; coverage in §4 of the report |
+| T8 dispatch reservation match (P1) | `test_api_m7.py::test_dispatch_rejects_a_reservation_that_no_longer_matches_the_item` |
+
 | Requirement | Implementation / test evidence | Latest evidence | Remaining gap |
 |---|---|---|---|
 | P1.1 Public mutation safety | `backend/app/api/rate_limit.py`; `backend/tests/unit/test_api_foundation.py`; API/workflow integration tests | CI 48408059147: backend suite passed 545 tests, including PostgreSQL integration | No separate production abuse exercise; limiter is process-local |

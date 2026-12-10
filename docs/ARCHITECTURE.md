@@ -38,6 +38,8 @@ backend/
 │   │   ├── simulations/      # snapshot, conversion, run, query, comparison and proposal modules
 │   │   └── assistant/        # read-only registry, tool modules, types and evidence support
 │   └── api/                  # health, dependencies, pagination, middleware and v1 routers
+│       ├── client_identity.py # proxy-aware client address for limits and session metadata (D-076)
+│       ├── rate_limit.py     # RateLimiter protocol + in-process sliding-window limiter
 │       └── v1/admin_users.py # protected account lifecycle API
 ├── app/seed/                 # deterministic catalogue/scenarios, pure builder, transactional loader
 ├── scripts/seed_demo_data.py # synthetic/demo-only CLI; --if-empty is safe on startup
@@ -73,7 +75,8 @@ api/v1 ──▶ services ──▶ algorithms (pure)
 - **Policy:** frozen dataclass `algorithms/types.Policy` with `DOMAIN_RULES.md` §19 defaults; `core/policy.py` provides `DEFAULT_POLICY`, the dependency and the serialiser used for every analytics `meta.policy` (D-031).
 - **Feature registry:** `core/features.py` lists implemented algorithm versions and scenario types; `/meta` reports only these (D-032).
 - **Errors:** domain exceptions (`NotFound`, `Forbidden`, `InvalidStateTransition`, `RevalidationFailed`, …) mapped to the contract error shape in one handler. Unexpected errors → generic 500, details logged server-side only.
-- **Data-mode access (D-068, D-070, D-071):** all operational APIs in synthetic and live data modes require an active server-side session and enforce account status, one active role, permission and facility/organization scope. The frontend gates routes and filters navigation but is not an authorization boundary. Health, minimal metadata, signup and login are public; other auth endpoints require a session. Unsafe operational requests require CSRF validation. Signup remains pending until an authorized administrator acts through the protected Admin Users API/UI. Account lifecycle actions require reasons and create audit records. Simulated state changes still require `APP_MODE=demo` and use simulated attribution (`Demo Operator — simulated`, `Seed history — simulated`, `System`). CORS allowlist, body-size limit, security headers and rate limits remain in force. D-044 is retained in the decision log as historical context only.
+- **Data-mode access (D-068, D-070, D-071):** all operational APIs in synthetic and live data modes require an active server-side session and enforce account status, one active role, permission and facility/organization scope. The frontend gates routes and filters navigation but is not an authorization boundary. Health, minimal metadata, signup and login are public; other auth endpoints require a session. Unsafe operational requests require CSRF validation. Signup remains pending until an authorized administrator acts through the protected Admin Users API/UI. Account lifecycle actions require reasons and create audit records. Simulated state changes still require `APP_MODE=demo` and use simulated attribution (`Demo Operator — simulated`, `Seed history — simulated`, `System`). CORS allowlist, body-size limit, security headers and rate limits remain in force. Organization administrators manage only operational accounts in their organization; administrative-role holders are system-administrator managed (D-075). D-044 is retained in the decision log as historical context only.
+- **Transport and browser hardening (D-076 to D-078):** every client-address read goes through `app/api/client_identity.py`, which trusts `X-Forwarded-For` only for `TRUSTED_PROXY_HOPS` proxies behind a private or loopback peer. Routes and middleware depend on a `RateLimiter` protocol so a shared store can replace the in-memory limiter. `/api/` responses carry `Cache-Control: no-store` and `default-src 'none'`; CSRF hashes are compared in constant time. The SPA's `vercel.json` CSP is enforced, which is possible because response validation no longer generates code at runtime.
 - **Concurrency:** approval/dispatch/cancel use `SELECT … FOR UPDATE` on the transfer row then batch rows ordered by id; `SET LOCAL lock_timeout`. DB check constraints are the last line of defence.
 
 ## 2. Frontend (`frontend/`)
@@ -88,7 +91,7 @@ frontend/src/
 ├── features/           # overview, facilities, inventory, forecasts, backtest, expiry,
 │                       # redistribution, procurement, transfers, simulations, assistant,
 │                       # admin, account, anomalies, equity, digital-twin, activity
-├── lib/                # API client (OpenAPI response validation, fetch/error mapping), query keys and formatters
+├── lib/                # API client (eval-free OpenAPI response validation, fetch/error mapping), query keys and formatters
 ├── types/api.ts        # TS mirror of backend schemas — lead-owned
 ├── styles/             # tokens.css (plan §10.2 tokens), globals
 └── test/               # setup, MSW-free fixtures for component tests only
@@ -96,6 +99,11 @@ frontend/src/
 - Server state: TanStack Query only. UI state: React state (no Zustand unless needed).
 - The backend-generated OpenAPI snapshot in `src/generated/openapi.json` is checked for freshness
   in CI; the API client validates successful JSON responses against it before returning data.
+  Validation uses `lib/api/json-schema.ts`, a schema interpreter for the keyword subset the backend
+  emits (no `new Function`/`eval`), so the production CSP can omit `'unsafe-eval'` (D-077).
+- Feature pages keep request building and permission rules in pure modules beside their components
+  (for example `features/admin/adminAccess.ts` and `adminActions.ts`), and destructive actions use
+  the shared accessible `ConfirmDialog` rather than `window.confirm`.
 - The frontend never computes authoritative quantities, risk, dates or routes; it formats backend values.
 - Fixtures live only under `src/test/` or `*.test.tsx`; production code never imports them.
 - Operational page modules, including Overview, are loaded on demand through route-level imports;
@@ -133,7 +141,8 @@ Indexes (plan §6.2): `inventory_batches(facility_id, medicine_id)`, `inventory_
 | Python | 3.12 (local 3.12.5; Docker `python:3.12-slim`) |
 | Node | 22 LTS (local 22.13.0) |
 | Database | `postgres:17-alpine` via `docker-compose.yml`, host port **5433** (5432 is taken by a local Windows PostgreSQL service) |
-| Dev servers | backend `uvicorn app.main:app --reload --port 8000`; frontend Vite on 5173 proxying `/api` and `/health` to `127.0.0.1:8000` (D-028) |
+| Dev servers | backend `uvicorn app.main:app --reload --port 8000`; frontend Vite on 5173 proxying `/api` and `/health` to `127.0.0.1:8000` (D-028; override with `MEDIRELAY_API_TARGET`) |
+| Production-like preview | `npm run build && npm run preview` serves the build on 5173 with the `vercel.json` headers, including the enforced CSP; Playwright runs against it (D-077) |
 | Config | `.env` (git-ignored) from `.env.example`; core app starts with no LLM key |
 | Business date | Optional `APP_BUSINESS_DATE`; when configured it fixes the calculation date (the synthetic seed's deterministic anchor is `2026-12-07`). Otherwise the application uses the current UTC date. |
 

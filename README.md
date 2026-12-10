@@ -222,12 +222,16 @@ compliance or production clinical use.
 
 Backend (from `backend/`): `.venv\Scripts\python -m pytest -q` ·
 `.venv\Scripts\python -m ruff check .` · `.venv\Scripts\python -m ruff format --check .` ·
-`.venv\Scripts\python -m mypy app`
+`.venv\Scripts\python -m mypy app`. Ruff enforces a McCabe complexity limit of 15; CI adds
+`--cov=app --cov-branch` and uploads the coverage report. `tests/unit/test_properties.py` holds
+Hypothesis property tests for stock, FEFO, transfer and rate-limit invariants.
 
 Frontend (from `frontend/`): `npm run typecheck` · `npm run lint` · `npm run format:check` ·
 `npm run test` · `npm run build` · `npm run test:e2e`. Playwright exercises the golden workflow,
-axe WCAG 2.2 A/AA scans and responsive layouts. It needs the API, frontend and a disposable
-`_test` database; workflow checks use separate creator and reviewer identities
+axe WCAG 2.2 A/AA scans (any violation fails), the enforced Content-Security-Policy on every
+top-level route, and responsive layouts. It runs against the production build served by
+`npm run preview`, which applies the `vercel.json` headers, so build first. It needs the API, the
+preview server and a disposable `_test` database; workflow checks use separate creator and reviewer identities
 (`E2E_ADMIN_*` and `E2E_REVIEWER_*`) to preserve separation of duties. CI provisions both only in
 its disposable test database. Local E2E resets synthetic demo data before and after workflow tests.
 

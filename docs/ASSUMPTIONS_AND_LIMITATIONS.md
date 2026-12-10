@@ -30,7 +30,17 @@
   change. There is no MFA/SSO, email verification or self-service password recovery; administrator
   password resets return a one-time temporary password for out-of-band delivery.
 - **Rate limiting:** public API write/compute POSTs share an in-process per-client limit of 20
-  requests per 300 seconds; the limit resets on restart and is not shared across instances.
+  requests per 300 seconds; the limit resets on restart and is not shared across instances. The
+  client is the TCP peer, or the address appended by `TRUSTED_PROXY_HOPS` trusted proxies (D-076).
+  On the hosted Render deployment requests that come through the Vercel rewrite are keyed by
+  Vercel's egress address, so those browsers share one budget; this hosted chain has not been
+  verified from the development environment.
+- **Administrator scope:** organization administrators manage operational accounts in their
+  organization only; accounts holding `system_admin` or `organization_admin` are managed by system
+  administrators (D-075).
+- **Browser security policy:** the Content-Security-Policy in `frontend/vercel.json` is enforced
+  (D-077). It was verified with Playwright against `vite preview` serving the same headers, not by
+  observing the hosted Vercel deployment.
 - No claim of healthcare regulatory compliance, WCAG certification or production readiness.
 - No forecast accuracy figure is claimed unless produced by the P1 backtesting module, and then only for the synthetic dataset.
 - The AI Copilot (M10) is optional; when no provider key is configured the deterministic fallback is used and labelled.

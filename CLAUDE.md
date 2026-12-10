@@ -20,6 +20,8 @@
 - React displays typed API data; do not hardcode operational KPIs or duplicate business rules.
 - LLM may interpret intent and explain backend results. It must not calculate stock quantities, execute SQL, or create/approve/dispatch transactions.
 - Exclude expired, recalled, quarantined and damaged batches from usable/transferable stock.
+- Keep the frontend free of runtime code generation (`eval`, `new Function`): the production CSP
+  omits `'unsafe-eval'` (D-077). Read client addresses only through `app/api/client_identity.py`.
 - Preserve donor protected stock, reservations, inbound status and transport/shelf-life constraints.
 - Scenario runs use isolated snapshots and must not mutate the live demo ledger.
 - No feature is complete without relevant tests and exact command results.
@@ -50,6 +52,8 @@
   - `.venv/Scripts/python -m ruff check .` · `.venv/Scripts/python -m ruff format --check .` · `.venv/Scripts/python -m mypy app`
   - `.venv/Scripts/python -m uvicorn app.main:app --reload --port 8000`
 - Frontend (from `frontend/`): `npm run typecheck` · `npm run lint` · `npm run test` · `npm run build`
+- E2E (from `frontend/`): `npm run build`, then `npm run preview` (serves the build with the enforced
+  `vercel.json` CSP) and `npm run test:e2e` against a disposable `_test` database only.
 - Submission/size: `bash scripts/verify_submission.sh`; before final submission also `git ls-remote --heads origin`, `git count-objects -vH`.
 
 ## Completion standard

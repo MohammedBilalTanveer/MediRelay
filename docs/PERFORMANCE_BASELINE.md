@@ -221,6 +221,26 @@ responses in 3.6–4.8 s and facilities responses in 1.5–1.8 s. After the code
 application endpoints were smoke-tested for HTTP 200 only; they were not retimed because
 performance experiments are restricted to the isolated `_test` database.
 
+## Entry bundle after removing Ajv (2026-12-10)
+
+**Source context:** branch `quality-hardening`, commit `1d4b372` (D-077). **Command:**
+`npm run build` in `frontend/` on Windows 11, Vite 8.4.1. Ajv 8 compiled response schemas into
+JavaScript with `new Function`, which an enforced CSP without `'unsafe-eval'` blocks. It was
+replaced by a small schema interpreter (`src/lib/api/json-schema.ts`) and removed from the
+dependencies.
+
+| Chunk | Before (CI-verified `e816709` build) minified / gzip | After minified / gzip | Change |
+|---|---:|---:|---:|
+| Main `index` | 697.64 kB / 189.07 kB | 571.20 kB / 152.30 kB | -126.44 kB / -36.77 kB (18.1% / 19.4%) |
+| `chartUtils` | 419.72 kB / 119.40 kB | 419.72 kB / 119.40 kB | unchanged |
+| Digital Twin `TwinScene` | 1,040.83 kB / 283.42 kB | 1,040.83 kB / 283.42 kB | unchanged |
+
+Validation cost moved from compile-once code to interpretation per response; no runtime latency
+was measured. A differential check over 39,277 generated response bodies found no validity
+difference from Ajv before removal. Vite still warns that `index` and `TwinScene` exceed 500 kB.
+These are build-artifact sizes, not network or runtime measurements. The final verification table
+in `docs/REPOSITORY_REMEDIATION_REPORT.md` records the build of the final commit.
+
 ## Deliberate deferrals
 
 - FEFO sorting was tested and reverted because 10/50/100-lot microbenchmarks did not improve.

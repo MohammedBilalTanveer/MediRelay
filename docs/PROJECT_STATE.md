@@ -5,7 +5,16 @@ documented synthetic seed anchor is 2026-12-07 when that setting is configured.
 
 _Last verified: 2026-12-10 · source commit `e8167098819e47eb0c7236beffabb2cdeffb07d2`._
 
-## Current repository and CI evidence
+## Local remediation branch (2026-12-10)
+
+Branch `quality-hardening` (local only, not pushed; hosted CI has not run on it) carries the
+repository-wide remediation in D-075 to D-079: peer-administrator protection, proxy-aware client
+identity, `no-store` API responses, an enforced frontend CSP with eval-free response validation,
+algorithm and Admin-page decomposition, property tests, complexity gates and CI coverage. Local
+results with exact commands and commit context are in `docs/REPOSITORY_REMEDIATION_REPORT.md`:
+backend 596 passed in 864.56 s with 93% branch-inclusive coverage, frontend 219 passed in 29 files, Ruff/Mypy/ESLint/TypeScript/Prettier/build clean, and Playwright 62 passed at `1d4b372`. The hosted evidence below describes `e816709` on `main`, not this branch.
+
+## Current repository and CI evidence (`main`)
 
 The audit began on a clean `main` at
 [`e816709`](https://github.com/MohammedBilalTanveer/MediRelay/commit/e8167098819e47eb0c7236beffabb2cdeffb07d2),
@@ -205,7 +214,8 @@ for 17 pages; automated layout coverage included 1920×1080, 1600×900, 1366×76
 - Copilot frontend: route orchestration now composes an extracted conversation component module
   for answer/evidence, turn and context rendering.
 - OpenAPI generator: deferred after the latest `openapi-typescript` package rejected TypeScript 6
-  peer constraints. Existing OpenAPI export freshness and Ajv runtime validation remain active.
+  peer constraints. Existing OpenAPI export freshness and runtime response validation remain
+  active (Ajv was replaced by an eval-free validator in D-077).
 
 ## Historical feature and data boundaries (before D-070)
 
