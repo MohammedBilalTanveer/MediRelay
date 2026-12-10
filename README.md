@@ -222,7 +222,7 @@ compliance or production clinical use.
 
 Backend (from `backend/`): `.venv\Scripts\python -m pytest -q` ·
 `.venv\Scripts\python -m ruff check .` · `.venv\Scripts\python -m ruff format --check .` ·
-`.venv\Scripts\python -m mypy app`. Ruff enforces a McCabe complexity limit of 15; CI adds
+`.venv\Scripts\python -m mypy app`. Ruff and ESLint both enforce a complexity limit of 15; CI adds
 `--cov=app --cov-branch` and uploads the coverage report. `tests/unit/test_properties.py` holds
 Hypothesis property tests for stock, FEFO, transfer and rate-limit invariants.
 

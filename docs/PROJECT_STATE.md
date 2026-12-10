@@ -10,9 +10,9 @@ _Last verified: 2026-12-10 · source commit `e8167098819e47eb0c7236beffabb2cdeff
 Branch `quality-hardening` (local only, not pushed; hosted CI has not run on it) carries the
 repository-wide remediation in D-075 to D-079: peer-administrator protection, proxy-aware client
 identity, `no-store` API responses, an enforced frontend CSP with eval-free response validation,
-algorithm and Admin-page decomposition, property tests, complexity gates and CI coverage, plus D-080 to D-082 (code-quality gates, the lazily loaded response contract, a frontend coverage gate and wider accessibility checks). Local
+algorithm and Admin-page decomposition, property tests, complexity gates and CI coverage, plus D-080 to D-083 (code-quality gates, the lazily loaded response contract, a frontend coverage gate and wider accessibility checks, and one complexity limit of 15 for both stacks). Local
 results with exact commands and commit context are in `docs/REPOSITORY_REMEDIATION_REPORT.md`:
-at `43ad7eb` (2026-12-10) backend 599 passed in 1010 s with 94% branch-inclusive coverage, frontend 298 passed in 38 files with coverage thresholds met, Ruff/Mypy/ESLint/TypeScript/Prettier clean, and Playwright 66 passed. The hosted evidence below describes `e816709` on `main`, not this branch.
+at `2cf8d0c` (2026-12-10) backend 609 passed in 671 s with 94% branch-inclusive coverage, frontend 312 passed in 39 files with coverage thresholds met, Ruff/Mypy/ESLint/TypeScript/Prettier clean, and Playwright 66 passed. The hosted evidence below describes `e816709` on `main`, not this branch.
 
 ## Current repository and CI evidence (`main`)
 

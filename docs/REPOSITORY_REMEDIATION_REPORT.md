@@ -17,13 +17,13 @@ score is promised. The "existing" column is the score reported to the project be
 
 | Category | Existing (reported) | Independent pre-change | Independent post-change | Basis for the change |
 |---|---:|---:|---:|---|
-| Code Quality | 88 | 86 | 91 | Three complexity-25+ functions decomposed with byte-identical decision snapshots; shared transfer checks; admin service uses the injected clock and named constants; Admin page complexity 70 → 16; Ruff C901 (15) and ESLint complexity (26) gates. Deductions: two documented C901 exceptions and an ESLint ratchet still at 26. |
+| Code Quality | 88 | 86 | 95 | Backend and frontend share one complexity limit of 15 with no exceptions (D-083): the forecast and projection engines are split and proven identical by differential runs, transfer transitions are split by lifecycle stage, 15 frontend functions are split and ESLint drops from 26 to 15; code-review gates and package boundaries (D-080). Earlier: three complexity-25+ functions decomposed with byte-identical decision snapshots; shared transfer checks; admin service uses the injected clock and named constants; Admin page complexity 70 → 16; Ruff C901 (15) and ESLint complexity (26) gates. Deductions: a few modules remain near the 400-line cap (Digital Twin 3D scene files, `algorithms/strategy.py`); the backend has no file-size cap. |
 | Security | 99 | 92 | 96 | Peer-administrator takeover closed (D-075); proxy-aware client identity (D-076); enforced CSP without `unsafe-eval` (D-077); `no-store` and `default-src 'none'` on API responses, constant-time CSRF comparison (D-078). Deductions: in-process limiter; hosted proxy chain and hosted CSP not observed; `style-src-attr 'unsafe-inline'` remains. |
 | Efficiency | 100 | 95 | 96 | Entry chunk 697.64 → 571.17 kB minified (189.07 → 152.42 kB gzip) after removing the Ajv compiler. Deductions: `index` and `TwinScene` still above Vite's 500 kB warning; per-response validation cost not measured. |
 | Testing | 96 | 93 | 97 | Frontend coverage gate in CI (D-082: statements 85, branches 78, functions 80, lines 86); tests for Digital Twin planning, Crisis Lab editor, membership panel and the Copilot inventory tool; full Playwright re-run (66 passed). Account-lifecycle, CSRF/Origin and org-scope integration tests; proxy-identity unit tests; dispatch regression test; 7 Hypothesis property tests; eval-free validator tests with a spec keyword-coverage test; CSP E2E on 23 routes; branch-coverage report in CI. Deductions: no mutation testing tool run; hosted E2E not run on this branch. |
 | Accessibility | 95 | 92 | 97 | Token contrast test (44 checks) fixed control borders (1.52:1 → ≥3:1), `secondary-ink` and three links; axe now scans detail pages, the open drawer and an open dialog, which found and fixed badge contrast on the canvas and a keyboard-unreachable drawer body; skip link moves focus; hints are descriptions, not names. axe now fails on any impact and prints `incomplete` items; admin lifecycle actions use the accessible `ConfirmDialog` with their own required reason. Deductions: axe `color-contrast` still incomplete on 22 rendered routes (tokens verified, rendered pages need a person); manual assistive-technology checks are owner-reported. |
 | Problem Alignment | 98 | 96 | 97 | Dispatch now verifies reservation quantity and batch reserved units (T8); validation and dispatch share one batch-eligibility rule set; all safety boundaries (synthetic data, simulated actions, read-only AI, separation of duties) unchanged. |
-| **Average** | **96.0** | **92.3** | **95.7** | Arithmetic mean of the six scores in each column. |
+| **Average** | **96.0** | **92.3** | **96.3** | Arithmetic mean of the six scores in each column. |
 
 The post-change average is below the 97 target the brief mentioned. The remaining deductions are
 listed in §6; several (hosted proxy verification, hosted CSP observation, manual contrast review)
@@ -129,6 +129,17 @@ local PostgreSQL holds 5433):
 | `npm run test:coverage -- --maxWorkers=2` | `frontend/` | 298 passed in 38 files; statements 85.66%, branches 78.8%, functions 80.48%, lines 86.86% (thresholds met) |
 | `npm run test:e2e` (fresh `medirelay_e2e_test`, build + `vite preview` with enforced CSP) | `frontend/` | 66 passed in 10.3 min; axe 0 violations at every impact on 23 routes, 6 detail pages, the drawer and a dialog |
 
+Latest run at `2cf8d0c` (2026-12-10, after the D-083 refactor; same machine and databases):
+
+| Check | Directory | Result |
+|---|---|---|
+| Differential runs (old vs new `forecast_stockout` / `project_inventory`) | `backend/` | 30,000 + 30,000 generated cases, 0 differences; a planted boundary change produced 7 differences in 3,000 cases |
+| `pytest -q --cov=app --cov-branch` | `backend/` | 609 passed, 0 failed, 0 skipped in 670.50 s; total coverage 94% |
+| `ruff check .` / `ruff format --check .` / `mypy app` / `export_openapi --check` | `backend/` | All checks passed / 224 files formatted / no issues in 167 files / exit 0 |
+| `npm run typecheck` / `lint` (complexity 15) / `prettier --check .` | `frontend/` | Exit 0 / exit 0 / all files formatted |
+| `npm run test:coverage -- --maxWorkers=2` | `frontend/` | 312 passed in 39 files; statements 85.97%, branches 78.95%, functions 81.52%, lines 87.1% |
+| `npm run test:e2e` (fresh `medirelay_e2e_test`, build + `vite preview` with enforced CSP) | `frontend/` | 66 passed in 8.4 min; axe 0 violations |
+
 An earlier run of the full backend suite at `8ef4d0c` had 3 failures: SQLAlchemy 2.1 deprecates
 `Result.tuples()`, which the strict warning filter turns into errors. Fixed in `9d7eef2`.
 Hosted CI has not run on this branch because it has not been pushed.
@@ -148,14 +159,11 @@ Ajv. `ALLOW_ADMIN_BOOTSTRAP` stays `false`. No user database was reset.
   single-instance demo keeps the in-memory one.
 - **Hosted verification:** confirm the Vercel → Render `X-Forwarded-For` chain and set
   `TRUSTED_PROXY_HOPS` accordingly; observe the enforced CSP on the hosted frontend.
-- **`project_inventory` and `forecast_stockout`:** documented C901 exceptions; splitting them needs
-  its own differential proof because reason-code order is API output.
-- **ESLint hotspots:** lower the ratchet from 26 as `planLandscape` and `AppShell` are split.
 - **Mutation testing and DAST/load testing:** not run.
 - **Manual contrast review** of the axe `incomplete` items on rendered pages (the colour tokens
   themselves are now checked by `contrast.test.ts`).
 - **Hosted Playwright run** after the branch is pushed with the owner's approval (the local run
-  at `43ad7eb` passed 66/66).
+  at `2cf8d0c` passed 66/66).
 
 ## 7. Final repository state
 

@@ -161,9 +161,10 @@ usable-lot rules and FEFO ordering, B5-before-B1 batch checks, transfer truncati
 rate limit and the D-076 client-address resolver. The eval-free JSON Schema validator has unit tests
 and a contract test that fails when the OpenAPI document uses an unsupported keyword
 (`src/lib/api/json-schema.test.ts`). `src/styles/contrast.test.ts` checks every text, focus,
-icon and form-control colour token against the WCAG 2.2 contrast minimums (D-082). Ruff enforces McCabe complexity 15 (two documented `noqa`
-exceptions) and ESLint enforces a complexity ratchet of 26. Backend CI reports branch coverage and
-uploads `coverage.xml`.
+icon and form-control colour token against the WCAG 2.2 contrast minimums (D-082). Ruff (McCabe)
+and ESLint both enforce a complexity limit of 15, with no exceptions (D-083). Backend CI reports
+branch coverage and uploads `coverage.xml`; frontend CI enforces the coverage thresholds in
+`vite.config.ts`.
 
 ## 6. Milestone quality gate
 Backend tests, frontend tests, typecheck, lint/format pass; app starts with documented commands; no hard-coded operational metrics; no unhandled console errors; no secrets; size check passes (final release).
