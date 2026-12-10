@@ -71,7 +71,7 @@ def list_recommendations(
         ensure_facility_access(facility_id, allowed_facility_ids)
     facilities, medicines = load_refs(session)
     region_by_facility: dict[uuid.UUID, str] = (
-        dict(session.execute(select(Facility.id, Facility.region)).tuples().all())
+        {row.id: row.region for row in session.execute(select(Facility.id, Facility.region))}
         if region or search
         else {}
     )

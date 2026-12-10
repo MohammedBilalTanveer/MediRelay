@@ -83,7 +83,7 @@ def _admin_users_out(session: Session, users: list[User]) -> list[AdminUserOut]:
                 UserRoleAssignment.user_id.in_(user_ids),
                 UserRoleAssignment.revoked_at.is_(None),
             )
-        ).tuples()
+        )
     }
     memberships: defaultdict[uuid.UUID, list[UserFacilityMembership]] = defaultdict(list)
     for membership in active_memberships_in_scope(session, user_ids):
