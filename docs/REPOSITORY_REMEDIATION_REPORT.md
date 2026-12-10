@@ -20,10 +20,10 @@ score is promised. The "existing" column is the score reported to the project be
 | Code Quality | 88 | 86 | 95 | Backend and frontend share one complexity limit of 15 with no exceptions (D-083): the forecast and projection engines are split and proven identical by differential runs, transfer transitions are split by lifecycle stage, 15 frontend functions are split and ESLint drops from 26 to 15; code-review gates and package boundaries (D-080). Earlier: three complexity-25+ functions decomposed with byte-identical decision snapshots; shared transfer checks; admin service uses the injected clock and named constants; Admin page complexity 70 → 16; Ruff C901 (15) and ESLint complexity (26) gates. Deductions: a few modules remain near the 400-line cap (Digital Twin 3D scene files, `algorithms/strategy.py`); the backend has no file-size cap. |
 | Security | 99 | 92 | 96 | Peer-administrator takeover closed (D-075); proxy-aware client identity (D-076); enforced CSP without `unsafe-eval` (D-077); `no-store` and `default-src 'none'` on API responses, constant-time CSRF comparison (D-078). Deductions: in-process limiter; hosted proxy chain and hosted CSP not observed; `style-src-attr 'unsafe-inline'` remains. |
 | Efficiency | 100 | 95 | 96 | Entry chunk 697.64 → 571.17 kB minified after removing the Ajv compiler (D-077), then → 429.50 kB (134.82 kB gzip) by lazy-loading a trimmed response contract (D-081), now below Vite's 500 kB warning; validating a 100-row page measured about 1.9 ms; admin user list batched to two queries per page. Deductions: the lazy 3D `TwinScene` chunk (1,041 kB) is still above 500 kB; no load or production latency testing. |
-| Testing | 96 | 93 | 97 | Frontend coverage gate in CI (D-082: statements 85, branches 78, functions 80, lines 86); tests for Digital Twin planning, Crisis Lab editor, membership panel and the Copilot inventory tool; full Playwright re-run (66 passed). Account-lifecycle, CSRF/Origin and org-scope integration tests; proxy-identity unit tests; dispatch regression test; 7 Hypothesis property tests; eval-free validator tests with a spec keyword-coverage test; CSP E2E on 23 routes; branch-coverage report in CI. Deductions: no mutation testing tool run; hosted E2E not run on this branch. |
+| Testing | 96 | 93 | 98 | Frontend coverage gate in CI (D-082: statements 85, branches 78, functions 80, lines 86); tests for Digital Twin planning, Crisis Lab editor, membership panel and the Copilot inventory tool; full Playwright re-run (66 passed). Account-lifecycle, CSRF/Origin and org-scope integration tests; proxy-identity unit tests; dispatch regression test; 7 Hypothesis property tests; eval-free validator tests with a spec keyword-coverage test; CSP E2E on 23 routes; branch-coverage report in CI. Hosted CI passed every applicable job on the pushed `main` (run 48497256363, `afefbdb`). Deduction: no mutation testing tool run. |
 | Accessibility | 95 | 92 | 97 | Token contrast test (44 checks) fixed control borders (1.52:1 → ≥3:1), `secondary-ink` and three links; axe now scans detail pages, the open drawer and an open dialog, which found and fixed badge contrast on the canvas and a keyboard-unreachable drawer body; skip link moves focus; hints are descriptions, not names. axe now fails on any impact and prints `incomplete` items; admin lifecycle actions use the accessible `ConfirmDialog` with their own required reason. Deductions: axe `color-contrast` still incomplete on 22 rendered routes (tokens verified, rendered pages need a person); manual assistive-technology checks are owner-reported. |
 | Problem Alignment | 98 | 96 | 97 | Dispatch now verifies reservation quantity and batch reserved units (T8); validation and dispatch share one batch-eligibility rule set; all safety boundaries (synthetic data, simulated actions, read-only AI, separation of duties) unchanged. |
-| **Average** | **96.0** | **92.3** | **96.3** | Arithmetic mean of the six scores in each column. |
+| **Average** | **96.0** | **92.3** | **96.5** | Arithmetic mean of the six scores in each column. |
 
 The post-change average is below the 97 target the brief mentioned. The remaining deductions are
 listed in §6; several (hosted proxy verification, hosted CSP observation, manual contrast review)
@@ -146,7 +146,14 @@ Latest run at `2cf8d0c` (2026-12-10, after the D-083 refactor; same machine and 
 
 An earlier run of the full backend suite at `8ef4d0c` had 3 failures: SQLAlchemy 2.1 deprecates
 `Result.tuples()`, which the strict warning filter turns into errors. Fixed in `9d7eef2`.
-Hosted CI has not run on this branch because it has not been pushed.
+Hosted [CI run 48497256363](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48497256363) on `afefbdb` (push to `main`, 2026-12-10 UTC) passed every applicable job:
+backend checks (OpenAPI freshness, Ruff, Mypy, tests with coverage) in 6 min 9 s, frontend
+checks in 1 min 35 s, Playwright workflows and accessibility in 8 min 10 s, and dependency and
+secret scans including Gitleaks in 32 s; the pull-request dependency review was skipped on a
+push. Per-test counts are in the job logs and were not copied here. The earlier
+[run 48494404475](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48494404475) on `3338417` passed backend, frontend (312 tests in 39 files) and Playwright, but the
+Gitleaks step exited with an error (code 1, not a leak finding): its shallow checkout lacked the
+25-commit push range. `afefbdb` fetches full history in that job.
 
 ## 5. Safety constraints kept
 
@@ -166,10 +173,8 @@ Ajv. `ALLOW_ADMIN_BOOTSTRAP` stays `false`. No user database was reset.
 - **Mutation testing and DAST/load testing:** not run.
 - **Manual contrast review** of the axe `incomplete` items on rendered pages (the colour tokens
   themselves are now checked by `contrast.test.ts`).
-- **Hosted Playwright run** after the branch is pushed with the owner's approval (the local run
-  at `2cf8d0c` passed 66/66).
 
 ## 7. Final repository state
 
-Recorded in the final summary of this work: `git status --short` was clean after the documentation
-commit, and the branch `quality-hardening` was not pushed.
+With the owner's approval, `quality-hardening` was fast-forwarded into `main` and pushed on
+2026-12-10; the remote still has only `main`. Hosted results are in §4.

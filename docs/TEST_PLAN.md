@@ -4,7 +4,7 @@ Testing is a release gate (plan §15). Never report a command as passing unless 
 
 The audited starting checkout was clean `main` at
 [`e816709`](https://github.com/MohammedBilalTanveer/MediRelay/commit/e8167098819e47eb0c7236beffabb2cdeffb07d2),
-matching `origin/main`. The latest hosted CI,
+matching `origin/main`. The hosted CI for that commit,
 [run 48408059147](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48408059147),
 passed on that exact commit on a push event (2026-12-09 UTC): backend 545 passed in 284.74 seconds;
 frontend 189 passed across 25 files; Playwright 37 passed in 7.1 minutes. Axe reported zero
@@ -12,6 +12,15 @@ violations on 22 routes; responsive checks passed for 29 routes at six viewports
 dependency audits, environment-file checks and Gitleaks passed. The pull-request dependency review
 was skipped because this was a push. This documentation reconciliation is uncommitted and does not
 change application behavior; the hosted run does not cover these documentation edits.
+
+Hosted [CI run 48497256363](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48497256363) on `afefbdb` (push to `main`, 2026-12-10 UTC) passed every applicable job:
+backend checks (OpenAPI freshness, Ruff, Mypy, tests with coverage) in 6 min 9 s, frontend
+checks in 1 min 35 s, Playwright workflows and accessibility in 8 min 10 s, and dependency and
+secret scans including Gitleaks in 32 s; the pull-request dependency review was skipped on a
+push. Per-test counts are in the job logs and were not copied here. The earlier
+[run 48494404475](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48494404475) on `3338417` passed backend, frontend (312 tests in 39 files) and Playwright, but the
+Gitleaks step exited with an error (code 1, not a leak finding): its shallow checkout lacked the
+25-commit push range. `afefbdb` fetches full history in that job.
 
 The project owner reports the live hosted smoke test and manual keyboard, screen-reader and contrast
 reviews complete; those reports are manual, owner-attributed and not CI evidence. The exact

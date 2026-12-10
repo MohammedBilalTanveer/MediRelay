@@ -5,23 +5,35 @@ documented synthetic seed anchor is 2026-12-07 when that setting is configured.
 
 _Last verified: 2026-12-10 · source commit `e8167098819e47eb0c7236beffabb2cdeffb07d2`._
 
-## Local remediation branch (2026-12-10)
+## Remediation branch, merged and pushed (2026-12-10)
 
-Branch `quality-hardening` (local only, not pushed; hosted CI has not run on it) carries the
+Branch `quality-hardening` was fast-forwarded into `main` and pushed on 2026-12-10 (`3338417`,
+then the CI fix `afefbdb`). It carries the
 repository-wide remediation in D-075 to D-079: peer-administrator protection, proxy-aware client
 identity, `no-store` API responses, an enforced frontend CSP with eval-free response validation,
 algorithm and Admin-page decomposition, property tests, complexity gates and CI coverage, plus D-080 to D-083 (code-quality gates, the lazily loaded response contract, a frontend coverage gate and wider accessibility checks, and one complexity limit of 15 for both stacks). Local
 results with exact commands and commit context are in `docs/REPOSITORY_REMEDIATION_REPORT.md`:
-at `2cf8d0c` (2026-12-10) backend 609 passed in 671 s with 94% branch-inclusive coverage, frontend 312 passed in 39 files with coverage thresholds met, Ruff/Mypy/ESLint/TypeScript/Prettier clean, and Playwright 66 passed. The hosted evidence below describes `e816709` on `main`, not this branch.
+at `2cf8d0c` (2026-12-10) backend 609 passed in 671 s with 94% branch-inclusive coverage, frontend 312 passed in 39 files with coverage thresholds met, Ruff/Mypy/ESLint/TypeScript/Prettier clean, and Playwright 66 passed.
 
-## Current repository and CI evidence (`main`)
+Hosted [CI run 48497256363](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48497256363) on `afefbdb` (push to `main`, 2026-12-10 UTC) passed every applicable job:
+backend checks (OpenAPI freshness, Ruff, Mypy, tests with coverage) in 6 min 9 s, frontend
+checks in 1 min 35 s, Playwright workflows and accessibility in 8 min 10 s, and dependency and
+secret scans including Gitleaks in 32 s; the pull-request dependency review was skipped on a
+push. Per-test counts are in the job logs and were not copied here. The earlier
+[run 48494404475](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48494404475) on `3338417` passed backend, frontend (312 tests in 39 files) and Playwright, but the
+Gitleaks step exited with an error (code 1, not a leak finding): its shallow checkout lacked the
+25-commit push range. `afefbdb` fetches full history in that job.
+
+The section below is the earlier hosted evidence for `e816709`.
+
+## Earlier repository and CI evidence (`main` at `e816709`)
 
 The audit began on a clean `main` at
 [`e816709`](https://github.com/MohammedBilalTanveer/MediRelay/commit/e8167098819e47eb0c7236beffabb2cdeffb07d2),
 matching `origin/main`. The current reconciliation edits are uncommitted documentation-only changes;
 no application source, API, database or deployment behavior has changed.
 
-The latest hosted workflow is [CI run 48408059147](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48408059147),
+The hosted workflow for that commit was [CI run 48408059147](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48408059147),
 completed successfully on a `push` event for that exact commit on 2026-12-09 UTC.
 
 | Hosted job | Exact result |

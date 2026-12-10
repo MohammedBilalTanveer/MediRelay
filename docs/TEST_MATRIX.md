@@ -8,7 +8,7 @@ evidence of a pass.
 
 The audit started on 2026-12-10 from a clean `main` checkout at
 [`e816709`](https://github.com/MohammedBilalTanveer/MediRelay/commit/e8167098819e47eb0c7236beffabb2cdeffb07d2),
-matching `origin/main`. The latest hosted CI is
+matching `origin/main`. The hosted CI for that commit was
 [run 48408059147](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48408059147),
 which completed successfully for that exact commit on a push event on 2026-12-09 UTC.
 
@@ -27,10 +27,19 @@ that the live hosted smoke test and manual keyboard, screen-reader and contrast 
 complete. These are owner-reported results, separate from CI; detailed route/device notes were not
 retained and were not independently reproduced during this pass.
 
-## Local remediation branch (2026-12-10; `quality-hardening`, not pushed)
+## Remediation branch (2026-12-10; `quality-hardening`, pushed to `main` as `3338417`)
 
-Latest full run at `2cf8d0c` (2026-12-10): backend **609 passed**, 0 failed, 0 skipped in 671 s with 94% branch-inclusive coverage (test database on host port 5434); frontend **312 passed** in 39 files with the D-082 coverage gate met (statements 85.97%, branches 78.95%, functions 81.52%, lines 87.1%); Ruff, Ruff format, Mypy, the OpenAPI snapshot check, ESLint (complexity 15), TypeScript and Prettier clean; Playwright **66 passed** against a fresh disposable database and the production build. Earlier: backend 599 / frontend 298 / Playwright 66 at `43ad7eb`; backend 596 and Playwright 62 at `1d4b372`. Hosted CI has not run on this branch; the rows below cite `main` unless they say
-otherwise. Detail: `docs/REPOSITORY_REMEDIATION_REPORT.md`.
+Hosted [CI run 48497256363](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48497256363) on `afefbdb` (push to `main`, 2026-12-10 UTC) passed every applicable job:
+backend checks (OpenAPI freshness, Ruff, Mypy, tests with coverage) in 6 min 9 s, frontend
+checks in 1 min 35 s, Playwright workflows and accessibility in 8 min 10 s, and dependency and
+secret scans including Gitleaks in 32 s; the pull-request dependency review was skipped on a
+push. Per-test counts are in the job logs and were not copied here. The earlier
+[run 48494404475](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48494404475) on `3338417` passed backend, frontend (312 tests in 39 files) and Playwright, but the
+Gitleaks step exited with an error (code 1, not a leak finding): its shallow checkout lacked the
+25-commit push range. `afefbdb` fetches full history in that job.
+
+Latest full run at `2cf8d0c` (2026-12-10): backend **609 passed**, 0 failed, 0 skipped in 671 s with 94% branch-inclusive coverage (test database on host port 5434); frontend **312 passed** in 39 files with the D-082 coverage gate met (statements 85.97%, branches 78.95%, functions 81.52%, lines 87.1%); Ruff, Ruff format, Mypy, the OpenAPI snapshot check, ESLint (complexity 15), TypeScript and Prettier clean; Playwright **66 passed** against a fresh disposable database and the production build. Earlier: backend 599 / frontend 298 / Playwright 66 at `43ad7eb`; backend 596 and Playwright 62 at `1d4b372`. Rows below that cite run 48408059147 describe `e816709`; the hosted result for the pushed
+remediation is the run above. Detail: `docs/REPOSITORY_REMEDIATION_REPORT.md`.
 
 | Requirement | Branch evidence (local, 2026-12-10) |
 |---|---|
