@@ -27,8 +27,8 @@ from app.core.permissions import SYSTEM_ADMIN_ROLE
 from app.core.policy import get_policy
 from app.core.sessions import secure_hash
 from app.db.session import get_db
+from app.models.identity import AccountStatus, User
 from app.models.identity import Session as SessionModel
-from app.models.identity import User
 from app.models.reference import Facility
 from app.services.auth import effective_access
 
@@ -73,7 +73,7 @@ def _current_session_context(request: Request, db: DbSession) -> AuthenticatedCo
         db.commit()
         raise AuthenticationRequiredError("The session has expired.")
     user = db.get(User, record.user_id)
-    if user is None or user.status != "active":
+    if user is None or user.status != AccountStatus.ACTIVE:
         raise AuthenticationRequiredError("The account is not active.")
     if record.last_seen_at <= now - timedelta(seconds=SESSION_TOUCH_INTERVAL_SECONDS):
         record.last_seen_at = now
@@ -131,6 +131,21 @@ def require_api_access(request: Request, db: DbSession) -> AuthenticatedContext 
 
 
 ApiAccess = Annotated[AuthenticatedContext | None, Depends(require_api_access)]
+
+
+def require_signed_in(context: ApiAccess) -> AuthenticatedContext:
+    """The authenticated context for an operational route.
+
+    `require_api_access` returns None only for the public metadata endpoint, so operational
+    routes depend on this instead of repeating a None check. FastAPI caches the underlying
+    dependency per request, so the session is resolved once.
+    """
+    if context is None:
+        raise PermissionDeniedError("An authenticated account is required.")
+    return context
+
+
+SignedInAccess = Annotated[AuthenticatedContext, Depends(require_signed_in)]
 
 
 def require_permission(permission: str) -> DependsParam:

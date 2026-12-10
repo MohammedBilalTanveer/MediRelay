@@ -10,6 +10,7 @@ import pytest
 from app.api.rate_limit import SlidingWindowRateLimiter
 from app.schemas.refs import MedicineRef
 from app.services.assistant import fallback
+from app.services.assistant.llm import _client_factory_with_timeout
 from app.services.assistant.service import unverified_numbers
 from app.services.assistant.tools import TOOLS, ToolResult, medicine_label, tool_definitions
 
@@ -255,8 +256,6 @@ def test_list_answers_use_one_bullet_per_item() -> None:
 
 
 def test_provider_client_uses_configured_timeout() -> None:
-    from app.services.assistant.llm import _client_factory_with_timeout
-
     client = _client_factory_with_timeout(12.0)("placeholder-key-not-used")
     assert client.timeout == 12.0
     assert client.max_retries == 1

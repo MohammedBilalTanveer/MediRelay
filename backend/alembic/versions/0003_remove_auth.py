@@ -108,11 +108,15 @@ def downgrade() -> None:
         sa.Column("is_active", sa.Boolean(), server_default=sa.text("true"), nullable=False),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column(
-            "updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"),
+            "updated_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
             nullable=False,
         ),
         sa.Column(
-            "created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"),
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
             nullable=False,
         ),
         sa.CheckConstraint("email = lower(email)", name=op.f("ck_users_email_lowercase")),
@@ -136,7 +140,9 @@ def downgrade() -> None:
     op.drop_column("inventory_movements", "actor_label")
     add_user_fk("inventory_movements", "actor_user_id")
 
-    op.drop_constraint(op.f("ck_scenario_runs_created_source_valid"), "scenario_runs", type_="check")
+    op.drop_constraint(
+        op.f("ck_scenario_runs_created_source_valid"), "scenario_runs", type_="check"
+    )
     op.drop_column("scenario_runs", "created_source")
     add_user_fk("scenario_runs", "created_by")
 

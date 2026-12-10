@@ -72,7 +72,9 @@ def get_status(settings: Settings) -> AssistantStatus:
 # separators. Numbers inside tool-output strings are harvested after the same removals.
 
 _DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
-_UUID_RE = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I)
+_UUID_RE = re.compile(
+    r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.IGNORECASE
+)
 _IDENT_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*\b")
 _LIST_MARKER_RE = re.compile(r"(?m)^\s*\d+[.)]\s")
 _THOUSANDS_RE = re.compile(r"(?<=\d),(?=\d{3}\b)")

@@ -7,10 +7,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.api.deps import ApiAccess, ClockDep, DbSession, require_permission
+from app.api.deps import ClockDep, DbSession, SignedInAccess, require_permission
 from app.api.pagination import PageDep
-from app.core.actors import ActorContext
-from app.core.errors import PermissionDeniedError
+from app.models.identity import AccountStatus
 from app.schemas.admin_users import (
     AdminAccessOptions,
     AdminMembershipBody,
@@ -29,17 +28,11 @@ router = APIRouter(
 )
 
 
-def _actor(access: ApiAccess) -> ActorContext:
-    if access is None:
-        raise PermissionDeniedError("An authenticated administrator is required.")
-    return access.actor
-
-
 @router.get("", response_model=Page[AdminUserOut])
 def list_users(
     session: DbSession,
     paging: PageDep,
-    access: ApiAccess,
+    access: SignedInAccess,
     status: Annotated[
         str | None,
         Query(pattern="^(pending_approval|active|suspended|deactivated)$"),
@@ -47,7 +40,7 @@ def list_users(
 ) -> Page[AdminUserOut]:
     items, total = svc.list_users(
         session,
-        _actor(access),
+        access.actor,
         offset=paging.offset,
         page_size=paging.page_size,
         status=status,
@@ -61,8 +54,8 @@ def list_users(
 
 
 @router.get("/access-options", response_model=AdminAccessOptions)
-def get_access_options(session: DbSession, access: ApiAccess) -> AdminAccessOptions:
-    return svc.access_options(session, _actor(access))
+def get_access_options(session: DbSession, access: SignedInAccess) -> AdminAccessOptions:
+    return svc.access_options(session, access.actor)
 
 
 @router.post(
@@ -75,12 +68,12 @@ def activate_user(
     body: AdminRoleAssignment,
     session: DbSession,
     clock: ClockDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> AdminUserOut:
     user = svc.activate_user(
         session,
         clock,
-        _actor(access),
+        access.actor,
         user_id,
         role_code=body.role_code,
         organization_id=body.organization_id,
@@ -101,9 +94,9 @@ def reject_user(
     body: AdminReason,
     session: DbSession,
     clock: ClockDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> AdminUserOut:
-    user = svc.reject_user(session, clock, _actor(access), user_id, body.reason)
+    user = svc.reject_user(session, clock, access.actor, user_id, body.reason)
     return svc.admin_user_out(session, user)
 
 
@@ -117,12 +110,12 @@ def set_user_role(
     body: AdminRoleAssignment,
     session: DbSession,
     clock: ClockDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> AdminUserOut:
     user = svc.set_user_role(
         session,
         clock,
-        _actor(access),
+        access.actor,
         user_id,
         role_code=body.role_code,
         organization_id=body.organization_id,
@@ -143,9 +136,9 @@ def revoke_user_role(
     body: AdminReason,
     session: DbSession,
     clock: ClockDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> AdminUserOut:
-    user = svc.revoke_user_role(session, clock, _actor(access), user_id, body.reason)
+    user = svc.revoke_user_role(session, clock, access.actor, user_id, body.reason)
     return svc.admin_user_out(session, user)
 
 
@@ -159,10 +152,10 @@ def suspend_user(
     body: AdminReason,
     session: DbSession,
     clock: ClockDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> AdminUserOut:
     user = svc.set_user_status(
-        session, clock, _actor(access), user_id, status="suspended", reason=body.reason
+        session, clock, access.actor, user_id, status=AccountStatus.SUSPENDED, reason=body.reason
     )
     return svc.admin_user_out(session, user)
 
@@ -177,10 +170,10 @@ def deactivate_user(
     body: AdminReason,
     session: DbSession,
     clock: ClockDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> AdminUserOut:
     user = svc.set_user_status(
-        session, clock, _actor(access), user_id, status="deactivated", reason=body.reason
+        session, clock, access.actor, user_id, status=AccountStatus.DEACTIVATED, reason=body.reason
     )
     return svc.admin_user_out(session, user)
 
@@ -195,11 +188,9 @@ def reset_password(
     body: AdminReason,
     session: DbSession,
     clock: ClockDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> AdminPasswordResetOut:
-    temporary_password = svc.reset_user_password(
-        session, clock, _actor(access), user_id, body.reason
-    )
+    temporary_password = svc.reset_user_password(session, clock, access.actor, user_id, body.reason)
     return AdminPasswordResetOut(
         temporary_password=temporary_password,
         must_change_password=True,
@@ -216,11 +207,9 @@ def add_membership(
     body: AdminMembershipBody,
     session: DbSession,
     clock: ClockDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> AdminUserOut:
-    user = svc.add_membership(
-        session, clock, _actor(access), user_id, body.facility_id, body.reason
-    )
+    user = svc.add_membership(session, clock, access.actor, user_id, body.facility_id, body.reason)
     return svc.admin_user_out(session, user)
 
 
@@ -235,13 +224,13 @@ def remove_membership(
     body: AdminReason,
     session: DbSession,
     clock: ClockDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> AdminUserOut:
-    user = svc.remove_membership(session, clock, _actor(access), user_id, facility_id, body.reason)
+    user = svc.remove_membership(session, clock, access.actor, user_id, facility_id, body.reason)
     return svc.admin_user_out(session, user)
 
 
 @router.get("/{user_id}", response_model=AdminUserOut)
-def get_user(user_id: uuid.UUID, session: DbSession, access: ApiAccess) -> AdminUserOut:
-    user = svc.get_user(session, _actor(access), user_id)
+def get_user(user_id: uuid.UUID, session: DbSession, access: SignedInAccess) -> AdminUserOut:
+    user = svc.get_user(session, access.actor, user_id)
     return svc.admin_user_out(session, user)

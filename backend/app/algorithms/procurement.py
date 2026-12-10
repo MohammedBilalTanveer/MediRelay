@@ -86,7 +86,6 @@ def recommend_procurement(
     return recommend_procurement_from_forecast(
         as_of=as_of,
         batches=batches,
-        inbound=inbound,
         supplier_options=supplier_options,
         policy=policy,
         forecast=forecast,
@@ -97,12 +96,14 @@ def recommend_procurement_from_forecast(
     *,
     as_of: date,
     batches: Sequence[BatchState],
-    inbound: Sequence[InboundEvent],
     supplier_options: Sequence[SupplierOption],
     policy: Policy,
     forecast: StockoutForecast,
 ) -> ProcurementRecommendation:
-    """Procurement-specific work that reuses an already-computed compatible stockout forecast."""
+    """Procurement-specific work that reuses an already-computed compatible stockout forecast.
+
+    Inbound stock comes from `forecast.inbound`, so it is classified exactly once.
+    """
     demand = forecast.demand
     adc = demand.adjusted_adc
     usable_available = forecast.quantities.usable_available_quantity

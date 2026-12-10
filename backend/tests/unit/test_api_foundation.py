@@ -10,7 +10,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from app.api.deps import DemoActions, require_api_access, require_permission
+from app.api.deps import DemoActions, SignedInAccess, require_api_access, require_permission
 from app.api.rate_limit import (
     PUBLIC_MUTATION_LIMIT,
     TEST_PUBLIC_MUTATION_LIMIT,
@@ -253,6 +253,27 @@ def test_permission_dependency_allows_granted_and_blocks_missing_permission() ->
     denied = TestClient(app).get("/__test/permission")
     assert denied.status_code == 403
     assert denied.json()["error"]["code"] == "PERMISSION_DENIED"
+
+
+def test_signed_in_access_rejects_a_missing_context_and_passes_a_present_one() -> None:
+    router = APIRouter()
+
+    @router.get("/__test/signed-in")
+    def signed_in_route(access: SignedInAccess) -> dict[str, str]:
+        return {"user": str(access.user.id)}
+
+    app = FastAPI()
+    register_error_handlers(app)
+    app.include_router(router)
+    app.dependency_overrides[require_api_access] = lambda: None
+    denied = TestClient(app).get("/__test/signed-in")
+    assert denied.status_code == 403
+    assert denied.json()["error"]["code"] == "PERMISSION_DENIED"
+
+    app.dependency_overrides[require_api_access] = lambda: SimpleNamespace(
+        user=SimpleNamespace(id="test-user")
+    )
+    assert TestClient(app).get("/__test/signed-in").json() == {"user": "test-user"}
 
 
 def test_security_headers_present(client: TestClient) -> None:

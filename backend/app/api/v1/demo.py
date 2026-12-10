@@ -5,7 +5,14 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 
 from app.algorithms.enums import ActorType
-from app.api.deps import ApiAccess, ClockDep, DbSession, DemoActions, PolicyDep, require_permission
+from app.api.deps import (
+    ClockDep,
+    DbSession,
+    DemoActions,
+    PolicyDep,
+    SignedInAccess,
+    require_permission,
+)
 from app.core.config import Settings
 from app.core.demo import DemoActionsDisabledError
 from app.schemas.workflow import ResetBody, ResetResponse
@@ -22,19 +29,17 @@ router = APIRouter(prefix="/demo", tags=["demo"])
     dependencies=[DemoActions, require_permission("demo.reset")],
 )
 def reset_demo_data(
-    body: ResetBody,
+    body: ResetBody,  # noqa: ARG001 - validates the required reset confirmation
     request: Request,
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> ResetResponse:
     """Delete every demo row and re-run the deterministic seed in one transaction."""
     settings: Settings = request.app.state.settings
     if settings.is_production:
         raise DemoActionsDisabledError("Demo reset is disabled when APP_ENV=production.")
-    if access is None:
-        raise DemoActionsDisabledError("An authenticated administrator is required.")
     business_date = clock.today()
     reset_at = clock.now()
     with write_transaction(session, policy):

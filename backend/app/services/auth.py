@@ -19,7 +19,10 @@ from app.core.passwords import (
 )
 from app.core.permissions import ROLE_PERMISSIONS, SYSTEM_ADMIN_ROLE
 from app.models.identity import (
+    AccountStatus,
+    MembershipStatus,
     Organization,
+    OrganizationStatus,
     Role,
     User,
     UserFacilityMembership,
@@ -57,7 +60,7 @@ def signup(
         email=normalized,
         display_name=display_name.strip(),
         password_hash=password_hash,
-        status="pending_approval",
+        status=AccountStatus.PENDING_APPROVAL,
         password_changed_at=datetime.now(UTC),
         must_change_password=False,
     )
@@ -81,7 +84,7 @@ def authenticate(
     if not verify_password(user.password_hash, password):
         logger.info("login_denied reason=invalid_password")
         return None
-    if user.status != "active":
+    if user.status != AccountStatus.ACTIVE:
         logger.info("login_denied reason=inactive_account user_id=%s", user.id)
         return None
     user.last_login_at = datetime.now(UTC)
@@ -139,7 +142,7 @@ def effective_access(
         return [], [], roles, []
 
     organization = session.get(Organization, scope_organization_id)
-    if organization is None or organization.status != "active":
+    if organization is None or organization.status != OrganizationStatus.ACTIVE:
         permissions.clear()
         return [], [], roles, []
 
@@ -151,7 +154,7 @@ def effective_access(
         .where(
             UserFacilityMembership.user_id == user.id,
             UserFacilityMembership.organization_id == organization.id,
-            UserFacilityMembership.status == "active",
+            UserFacilityMembership.status == MembershipStatus.ACTIVE,
             Facility.organization_id == organization.id,
         )
     )
@@ -214,7 +217,6 @@ def session_items(
 
 
 def change_password(
-    session: Session,
     user: User,
     current_password: str,
     new_password: str,

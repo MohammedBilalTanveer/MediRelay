@@ -88,7 +88,7 @@ def _require_password_changed(context: AuthenticatedContextDep) -> None:
 
 
 @router.post("/signup", status_code=202)
-def signup_account(body: SignupRequest, db: DbSession, request: Request) -> dict[str, str]:
+def signup_account(body: SignupRequest, db: DbSession) -> dict[str, str]:
     try:
         user = signup(
             db,
@@ -170,7 +170,7 @@ def logout(
     response: Response,
 ) -> dict[str, bool]:
     validate_csrf(request, _settings(request), context.session)
-    revoke_session(db, context.session)
+    revoke_session(context.session)
     db.commit()
     logger.info("logout user_id=%s session_id=%s", context.user.id, context.session.id)
     settings = _settings(request)
@@ -226,7 +226,6 @@ def change_account_password(
     validate_csrf(request, _settings(request), context.session)
     try:
         change_password(
-            db,
             context.user,
             body.current_password,
             body.new_password,
@@ -235,7 +234,7 @@ def change_account_password(
         raise ConflictError(str(exc), code="VALIDATION_ERROR") from exc
 
     for record in db.scalars(select(SessionModel).where(SessionModel.user_id == context.user.id)):
-        revoke_session(db, record)
+        revoke_session(record)
     settings = _settings(request)
     ip_metadata = _session_ip(request)
     user_agent = request.headers.get("user-agent")
@@ -288,7 +287,7 @@ def revoke_account_session(
     if record is None or record.user_id != context.user.id:
         raise ForbiddenError("This session cannot be revoked.")
     if record.revoked_at is None:
-        revoke_session(db, record)
+        revoke_session(record)
     db.commit()
     logger.info("session_revoked user_id=%s session_id=%s", context.user.id, record.id)
     return {"ok": True}

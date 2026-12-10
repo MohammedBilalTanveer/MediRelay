@@ -128,7 +128,6 @@ def evaluate_snapshot(
         procurement = recommend_procurement_from_forecast(
             as_of=snapshot.as_of,
             batches=data.batches,
-            inbound=data.inbound,
             supplier_options=data.supplier_options,
             policy=policy,
             forecast=forecast,

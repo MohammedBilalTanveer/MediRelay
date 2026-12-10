@@ -15,13 +15,13 @@ from app.api.deps import (
     DbSession,
     DemoActions,
     PolicyDep,
+    SignedInAccess,
     accessible_facility_ids,
     ensure_facility_access,
     require_permission,
 )
 from app.api.pagination import PageDep, count_rows
-from app.core.actors import ActorContext
-from app.core.errors import NotFoundError, PermissionDeniedError
+from app.core.errors import NotFoundError
 from app.models import TransferProposal
 from app.schemas.refs import Page
 from app.schemas.workflow import (
@@ -40,12 +40,6 @@ router = APIRouter(
     tags=["transfers"],
     dependencies=[require_permission("transfer.proposal.read")],
 )
-
-
-def _actor(access: ApiAccess) -> ActorContext:
-    if access is None:
-        raise PermissionDeniedError("An authenticated account is required.")
-    return access.actor
 
 
 def _detail(
@@ -75,13 +69,13 @@ def create_transfer(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> TransferDetail:
     """Validate on live data (T2) and store a `proposed` transfer; nothing is reserved."""
     allowed_facility_ids = accessible_facility_ids(session, access)
     ensure_facility_access(body.donor_facility_id, allowed_facility_ids)
     ensure_facility_access(body.recipient_facility_id, allowed_facility_ids)
-    proposal_id = svc.create_transfer(session, clock, policy, body, _actor(access))
+    proposal_id = svc.create_transfer(session, clock, policy, body, access.actor)
     return _detail(session, clock, policy, proposal_id, allowed_facility_ids)
 
 
@@ -152,7 +146,7 @@ def approve(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
     body: CommentBody | None = None,
 ) -> TransferDetail:
     allowed_facility_ids = accessible_facility_ids(session, access)
@@ -163,7 +157,7 @@ def approve(
         policy,
         proposal_id,
         body.comment if body else None,
-        _actor(access),
+        access.actor,
     )
     return _detail(session, clock, policy, proposal_id, allowed_facility_ids)
 
@@ -179,11 +173,11 @@ def reject(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> TransferDetail:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _detail(session, clock, policy, proposal_id, allowed_facility_ids)
-    svc.reject_transfer(session, clock, policy, proposal_id, body.reason, _actor(access))
+    svc.reject_transfer(session, clock, policy, proposal_id, body.reason, access.actor)
     return _detail(session, clock, policy, proposal_id, allowed_facility_ids)
 
 
@@ -198,11 +192,11 @@ def cancel(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> TransferDetail:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _detail(session, clock, policy, proposal_id, allowed_facility_ids)
-    svc.cancel_transfer(session, clock, policy, proposal_id, body.reason, _actor(access))
+    svc.cancel_transfer(session, clock, policy, proposal_id, body.reason, access.actor)
     return _detail(session, clock, policy, proposal_id, allowed_facility_ids)
 
 
@@ -216,12 +210,12 @@ def dispatch(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
-    body: EmptyBody | None = None,
+    access: SignedInAccess,
+    body: EmptyBody | None = None,  # noqa: ARG001 - validates the documented empty JSON body
 ) -> TransferDetail:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _detail(session, clock, policy, proposal_id, allowed_facility_ids)
-    svc.dispatch_transfer(session, clock, policy, proposal_id, _actor(access))
+    svc.dispatch_transfer(session, clock, policy, proposal_id, access.actor)
     return _detail(session, clock, policy, proposal_id, allowed_facility_ids)
 
 
@@ -235,10 +229,10 @@ def receive(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
-    body: EmptyBody | None = None,
+    access: SignedInAccess,
+    body: EmptyBody | None = None,  # noqa: ARG001 - validates the documented empty JSON body
 ) -> TransferDetail:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _detail(session, clock, policy, proposal_id, allowed_facility_ids)
-    svc.receive_transfer(session, clock, policy, proposal_id, _actor(access))
+    svc.receive_transfer(session, clock, policy, proposal_id, access.actor)
     return _detail(session, clock, policy, proposal_id, allowed_facility_ids)

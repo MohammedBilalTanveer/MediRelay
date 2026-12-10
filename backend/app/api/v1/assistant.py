@@ -6,16 +6,16 @@ from fastapi import APIRouter, Request
 
 from app.api.client_identity import request_client_ip
 from app.api.deps import (
-    ApiAccess,
     ClockDep,
     DbSession,
     PolicyDep,
+    SignedInAccess,
     accessible_facility_ids,
     require_permission,
 )
 from app.api.rate_limit import app_rate_limiter
 from app.core.config import Settings
-from app.core.errors import PermissionDeniedError, RateLimitedError
+from app.core.errors import RateLimitedError
 from app.schemas.assistant import AssistantChatRequest, AssistantChatResponse, AssistantStatus
 from app.services.assistant import service
 
@@ -39,7 +39,7 @@ def assistant_chat(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> AssistantChatResponse:
     limiter = app_rate_limiter(request, "assistant_rate_limiter")
     if not limiter.allow(request_client_ip(request)):
@@ -52,8 +52,6 @@ def assistant_chat(
         )
     settings: Settings = request.app.state.settings
     factory = getattr(request.app.state, "assistant_client_factory", None)
-    if access is None:
-        raise PermissionDeniedError("An authenticated account is required.")
     allowed_facility_ids = accessible_facility_ids(session, access)
     return service.chat(
         session,

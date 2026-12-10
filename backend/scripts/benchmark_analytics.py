@@ -305,13 +305,14 @@ def benchmark_api(repeats: int) -> list[dict[str, int | float | str]]:
     if not database_url:
         raise RuntimeError("--include-api requires TEST_DATABASE_URL.")
 
-    from fastapi.testclient import TestClient
-    from sqlalchemy import event
-    from sqlalchemy.engine import make_url
+    # API mode only: the default run stays database-free and does not import the web app.
+    from fastapi.testclient import TestClient  # noqa: PLC0415
+    from sqlalchemy import event  # noqa: PLC0415
+    from sqlalchemy.engine import make_url  # noqa: PLC0415
 
-    from app.core.config import Settings
-    from app.db.session import Database
-    from app.main import create_app
+    from app.core.config import Settings  # noqa: PLC0415
+    from app.db.session import Database  # noqa: PLC0415
+    from app.main import create_app  # noqa: PLC0415
 
     parsed_url = make_url(database_url)
     if (

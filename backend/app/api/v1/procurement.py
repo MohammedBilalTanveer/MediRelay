@@ -20,13 +20,13 @@ from app.api.deps import (
     DbSession,
     DemoActions,
     PolicyDep,
+    SignedInAccess,
     accessible_facility_ids,
     ensure_facility_access,
     require_permission,
 )
 from app.api.pagination import PageDep, count_rows
-from app.core.actors import ActorContext
-from app.core.errors import NotFoundError, PermissionDeniedError
+from app.core.errors import NotFoundError
 from app.models import Facility, ProcurementProposal
 from app.schemas.procurement import ProcurementRecommendationPage
 from app.schemas.refs import Page
@@ -50,12 +50,6 @@ router = APIRouter(
 )
 
 
-def _actor(access: ApiAccess) -> ActorContext:
-    if access is None:
-        raise PermissionDeniedError("An authenticated account is required.")
-    return access.actor
-
-
 @router.get("/recommendations", response_model=ProcurementRecommendationPage)
 def list_recommendations(
     session: DbSession,
@@ -76,27 +70,24 @@ def list_recommendations(
     if facility_id is not None:
         ensure_facility_access(facility_id, allowed_facility_ids)
     facilities, medicines = load_refs(session)
-    region_by_facility = (
-        {
-            facility_id: region
-            for facility_id, region in session.execute(select(Facility.id, Facility.region))
-        }
+    region_by_facility: dict[uuid.UUID, str] = (
+        dict(session.execute(select(Facility.id, Facility.region)).tuples().all())
         if region or search
         else {}
     )
+    if facility_id is not None:
+        scoped_facility_ids: list[uuid.UUID] | None = [facility_id]
+    elif allowed_facility_ids is not None:
+        scoped_facility_ids = list(allowed_facility_ids)
+    else:
+        scoped_facility_ids = None
     rows, warnings = procurement_rows(
         session,
         as_of,
         policy,
         facilities,
         medicines,
-        facility_ids=(
-            [facility_id]
-            if facility_id
-            else list(allowed_facility_ids)
-            if allowed_facility_ids is not None
-            else None
-        ),
+        facility_ids=scoped_facility_ids,
         medicine_ids=[medicine_id] if medicine_id else None,
         recommendation_status=recommendation_status,
         supplier=supplier,
@@ -145,13 +136,13 @@ def create_proposal(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> ProcurementProposalOut:
     """Store a `proposed` request with the current engine recommendation as evidence (PW2)."""
     allowed_facility_ids = accessible_facility_ids(session, access)
     ensure_facility_access(body.facility_id, allowed_facility_ids)
     facilities, medicines = load_refs(session)
-    pid = wf.create_proposal(session, clock, policy, body, facilities, medicines, _actor(access))
+    pid = wf.create_proposal(session, clock, policy, body, facilities, medicines, access.actor)
     return _detail(session, pid, allowed_facility_ids)
 
 
@@ -206,7 +197,7 @@ def approve(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
     body: CommentBody | None = None,
 ) -> ProcurementProposalOut:
     allowed_facility_ids = accessible_facility_ids(session, access)
@@ -217,7 +208,7 @@ def approve(
         policy,
         proposal_id,
         body.comment if body else None,
-        _actor(access),
+        access.actor,
     )
     return _detail(session, proposal_id, allowed_facility_ids)
 
@@ -233,11 +224,11 @@ def reject(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> ProcurementProposalOut:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
-    wf.reject(session, clock, policy, proposal_id, body.reason, _actor(access))
+    wf.reject(session, clock, policy, proposal_id, body.reason, access.actor)
     return _detail(session, proposal_id, allowed_facility_ids)
 
 
@@ -252,11 +243,11 @@ def cancel(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> ProcurementProposalOut:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
-    wf.cancel(session, clock, policy, proposal_id, body.reason, _actor(access))
+    wf.cancel(session, clock, policy, proposal_id, body.reason, access.actor)
     return _detail(session, proposal_id, allowed_facility_ids)
 
 
@@ -270,12 +261,12 @@ def order_simulated(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
-    body: EmptyBody | None = None,
+    access: SignedInAccess,
+    body: EmptyBody | None = None,  # noqa: ARG001 - validates the documented empty JSON body
 ) -> ProcurementProposalOut:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
-    wf.order_simulated(session, clock, policy, proposal_id, _actor(access))
+    wf.order_simulated(session, clock, policy, proposal_id, access.actor)
     return _detail(session, proposal_id, allowed_facility_ids)
 
 
@@ -290,9 +281,9 @@ def receive_simulated(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> ProcurementProposalOut:
     allowed_facility_ids = accessible_facility_ids(session, access)
     _ensure_proposal_access(session, proposal_id, allowed_facility_ids)
-    wf.receive_simulated(session, clock, policy, proposal_id, body, _actor(access))
+    wf.receive_simulated(session, clock, policy, proposal_id, body, access.actor)
     return _detail(session, proposal_id, allowed_facility_ids)

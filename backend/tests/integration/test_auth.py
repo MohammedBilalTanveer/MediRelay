@@ -5,6 +5,8 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
+from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from alembic import command
@@ -534,10 +536,6 @@ def test_facility_reads_are_limited_to_assigned_scope(
     auth_database: Database,
     test_database_url: str,
 ) -> None:
-    import uuid
-    from decimal import Decimal
-    from types import SimpleNamespace
-
     allowed_id, other_id = uuid.uuid4(), uuid.uuid4()
     organization_id = uuid.UUID("6f0d54a7-5a11-4a78-a8c5-1ec1bb9b5d31")
     with auth_database.session() as session:

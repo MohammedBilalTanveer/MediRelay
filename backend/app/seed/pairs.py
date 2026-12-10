@@ -12,7 +12,7 @@ def _half_up(value: Decimal) -> int:
     return int(value.quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
-def build_pairs(context: SeedContext) -> list[tuple[str, str]]:
+def build_pairs(context: SeedContext) -> list[tuple[str, str]]:  # noqa: ARG001 - phase signature
     """Every seeded pair, sorted by facility code then medicine code."""
     result: set[tuple[str, str]] = {
         (pair.facility, pair.medicine) for pair in scenarios.EXPLICIT_PAIRS
@@ -41,7 +41,7 @@ def is_generic(facility_code: str, medicine_code: str) -> bool:
     )
 
 
-def generic_adc(context: SeedContext, facility_code: str, medicine_code: str) -> int:
+def generic_adc(facility_code: str, medicine_code: str) -> int:
     facility = next(f for f in catalog.FACILITIES if f.code == facility_code)
     medicine = next(m for m in catalog.MEDICINES if m.code == medicine_code)
     scale = Decimal(str(facility.demand_scale))

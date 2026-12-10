@@ -7,10 +7,16 @@ requires-python = ">=3.12,<3.13"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["alembic/versions"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "N", "S", "SIM", "RUF", "DTZ", "C90"]
+# Migrations are formatted but not linted: they are historical, applied DDL.
+exclude = ["alembic/versions/*"]
+select = [
+    "E", "F", "W", "I", "B", "UP", "N", "S", "SIM", "RUF", "DTZ", "C90",
+    # Hygiene gates (2026-12-10 review): unused arguments, needless comprehensions and
+    # returns, logging misuse, stray prints and function-level imports.
+    "ARG", "C4", "RET", "PIE", "LOG", "T20", "PLC0415", "PLR1714", "FURB167",
+]
 ignore = []
 
 # Complexity gate (D-079). Two documented exceptions carry `noqa: C901` with a reason.
@@ -22,7 +28,9 @@ known-first-party = ["app"]
 known-third-party = ["alembic"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106"]
+# Tests request pytest fixtures for their side effects; CLIs report through stdout.
+"tests/**" = ["S101", "S105", "S106", "ARG001"]
+"scripts/**" = ["T201"]
 
 [tool.mypy]
 python_version = "3.12"

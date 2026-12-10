@@ -37,7 +37,7 @@ def series(
 
 
 def flat(days: int, qty: int) -> dict[int, int | None]:
-    return {ago: qty for ago in range(days, 0, -1)}
+    return dict.fromkeys(range(days, 0, -1), qty)
 
 
 # ---------------------------------------------------------------- anomaly

@@ -51,7 +51,8 @@ def create_session(
     return raw_session_id, raw_csrf_token, record
 
 
-def revoke_session(session: Session, record: SessionModel) -> None:
+def revoke_session(record: SessionModel) -> None:
+    """Mark the session revoked; the caller commits."""
     record.revoked_at = datetime.now(UTC)
 
 

@@ -100,7 +100,7 @@ def test_lot_already_expired_at_as_of_is_removed_on_first_day() -> None:
 
 
 def test_inbound_before_stockout_shifts_stockout() -> None:
-    base = dict(as_of=D, horizon_days=10, daily_demand=Decimal(5))
+    base = {"as_of": D, "horizon_days": 10, "daily_demand": Decimal(5)}
     lots = [Lot("A", 10, day(100))]
     none = project_inventory(lots=lots, arrivals=[], **base)  # type: ignore[arg-type]
     assert none.stockout_date == day(2)

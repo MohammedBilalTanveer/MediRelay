@@ -28,7 +28,6 @@ def build_consumption(context: SeedContext, pairs: list[tuple[str, str]]) -> Non
         spec = explicit.get(pair_key(facility_code, medicine_code))
         values = {
             days_ago: _consumption_value(
-                context,
                 spec,
                 facility_code,
                 medicine_code,
@@ -67,7 +66,6 @@ def build_consumption(context: SeedContext, pairs: list[tuple[str, str]]) -> Non
 
 
 def _consumption_value(
-    context: SeedContext,
     spec: PairSpec | None,
     facility_code: str,
     medicine_code: str,
@@ -75,7 +73,7 @@ def _consumption_value(
     rng: random.Random,
 ) -> tuple[ConsumptionDataStatus | None, int | None]:
     if spec is None:
-        adc = generic_adc(context, facility_code, medicine_code)
+        adc = generic_adc(facility_code, medicine_code)
         noise = rng.randint(-15, 15)
         return (
             ConsumptionDataStatus.OBSERVED,

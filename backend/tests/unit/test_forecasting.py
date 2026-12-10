@@ -14,6 +14,11 @@ from pathlib import Path
 
 import pytest
 
+import app.algorithms.demand as demand_mod
+import app.algorithms.expiry as expiry_mod
+import app.algorithms.forecasting as forecasting_mod
+import app.algorithms.inventory as inventory_mod
+import app.algorithms.projection as projection_mod
 from app.algorithms.enums import (
     AdcMethod,
     BatchStatus,
@@ -565,12 +570,6 @@ def test_no_probability_or_confidence_fields_on_forecast() -> None:
 
 
 def test_algorithm_modules_never_read_the_clock() -> None:
-    import app.algorithms.demand as demand_mod
-    import app.algorithms.expiry as expiry_mod
-    import app.algorithms.forecasting as forecasting_mod
-    import app.algorithms.inventory as inventory_mod
-    import app.algorithms.projection as projection_mod
-
     for mod in (demand_mod, expiry_mod, forecasting_mod, inventory_mod, projection_mod):
         source = Path(str(mod.__file__)).read_text(encoding="utf-8")
         for forbidden in ("today(", ".now(", "utcnow", "import time", "import random", "uuid"):

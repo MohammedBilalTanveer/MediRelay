@@ -71,7 +71,7 @@ DEFAULT_TIMEOUT_SECONDS = 30.0
 
 def _client_factory_with_timeout(timeout_seconds: float) -> ClientFactory:
     def factory(api_key: str) -> Any:
-        import anthropic
+        import anthropic  # noqa: PLC0415 - optional provider SDK, loaded only when configured
 
         return anthropic.Anthropic(api_key=api_key, timeout=timeout_seconds, max_retries=1)
 
@@ -94,7 +94,7 @@ class AnthropicProvider:
         self, user_message: str, tools: list[dict[str, Any]], execute: ToolExecutor
     ) -> LlmOutcome:
         try:
-            import anthropic
+            import anthropic  # noqa: PLC0415 - optional provider SDK, loaded only when configured
         except ImportError as exc:
             raise LlmDegradedError(
                 "LLM_PROVIDER_ERROR", "The AI provider SDK is not installed."
@@ -137,7 +137,7 @@ class AnthropicProvider:
                 raise LlmDegradedError("LLM_REFUSAL", "The AI provider declined to answer.")
             if stop == "max_tokens":
                 raise LlmDegradedError("LLM_MAX_TOKENS", "The AI answer was cut off.")
-            if stop == "end_turn" or stop == "stop_sequence":
+            if stop in {"end_turn", "stop_sequence"}:
                 text = "\n".join(
                     b.text for b in response.content if getattr(b, "type", None) == "text"
                 ).strip()

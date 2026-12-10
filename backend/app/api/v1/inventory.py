@@ -18,12 +18,13 @@ from app.api.deps import (
     DbSession,
     DemoActions,
     PolicyDep,
+    SignedInAccess,
     accessible_facility_ids,
     ensure_facility_access,
     require_permission,
 )
 from app.api.pagination import PageDep, count_rows
-from app.core.errors import NotFoundError, PermissionDeniedError
+from app.core.errors import NotFoundError
 from app.models import (
     Facility,
     InventoryBatch,
@@ -236,7 +237,7 @@ def set_batch_status(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> BatchRow:
     """Audited status change (I4); recalled batches cannot return to available (D-045)."""
     batch = session.get(InventoryBatch, batch_id)
@@ -246,8 +247,6 @@ def set_batch_status(
         batch.facility_id,
         accessible_facility_ids(session, access),
     )
-    if access is None:
-        raise PermissionDeniedError("An authenticated account is required.")
     change_batch_status(
         session,
         clock,

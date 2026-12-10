@@ -102,7 +102,7 @@ def transfer_detail(
             {
                 reservation.inventory_batch_id: reservation.quantity
                 for reservation in reservations
-                if reservation.status == "active"
+                if reservation.status == ReservationStatus.ACTIVE
             }
             if proposal.status == TransferStatus.APPROVED.value
             else None

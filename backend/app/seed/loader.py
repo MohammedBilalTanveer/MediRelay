@@ -15,7 +15,7 @@ from app.algorithms.enums import ActorType
 from app.core.demo import SYSTEM_ACTOR_LABEL
 from app.models import Base
 from app.seed import scenarios
-from app.seed.builder import TABLE_ORDER, SeedPlan, build_seed_plan, seed_id
+from app.seed.builder import TABLE_ORDER, build_seed_plan, seed_id
 
 # Every table the seed owns; truncated together so the seed is idempotent.
 SEEDED_TABLES = (*TABLE_ORDER, "procurement_proposals", "scenario_runs")
@@ -79,7 +79,7 @@ def load_seed(session: Session, business_date: date, *, commit: bool = True) -> 
                 }
             ],
         )
-        counts = validate_seed(session, plan)
+        counts = validate_seed(session)
         if commit:
             session.commit()
     except Exception:
@@ -92,7 +92,7 @@ def _scalar_rows(session: Session, sql: str, **params: Any) -> list[Any]:
     return list(session.execute(text(sql), params).all())
 
 
-def validate_seed(session: Session, plan: SeedPlan) -> dict[str, int]:
+def validate_seed(session: Session) -> dict[str, int]:
     """Assert ledger and reservation invariants plus scenario presence; return table counts."""
     problems: list[str] = []
     ledger = _scalar_rows(
@@ -161,8 +161,7 @@ def validate_seed(session: Session, plan: SeedPlan) -> dict[str, int]:
 
     if problems:
         raise SeedValidationError(problems)
-    counts = {
+    return {
         table: int(_scalar_rows(session, f"SELECT count(*) FROM {table}")[0][0])  # noqa: S608
         for table in SEEDED_TABLES
     }
-    return counts

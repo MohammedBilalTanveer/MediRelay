@@ -101,7 +101,7 @@ def build_batches(context: SeedContext, pairs: list[tuple[str, str]]) -> None:
         if spec is not None:
             specs = spec.batches
         else:
-            adc = generic_adc(context, facility_code, medicine_code)
+            adc = generic_adc(facility_code, medicine_code)
             total = adc * rng.randint(60, 150)
             first = total * 2 // 5
             specs = (
@@ -125,7 +125,7 @@ def _batch_row(
         expires_on - timedelta(days=SHELF_LIFE_DAYS),
         context.business_date - timedelta(days=120),
     )
-    prefix = medicine_code.split("-")[0]
+    prefix = medicine_code.split("-", maxsplit=1)[0]
     row: dict[str, Any] = {
         "id": seed_id("batch", key),
         "facility_id": context.plan.facility_ids[facility_code],

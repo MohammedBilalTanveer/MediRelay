@@ -38,6 +38,13 @@ class MembershipStatus(StrEnum):
     REVOKED = "revoked"
 
 
+class OrganizationStatus(StrEnum):
+    """`organizations.status` values (`organization_status_valid`)."""
+
+    ACTIVE = "active"
+    SUSPENDED = "suspended"
+
+
 class Organization(UuidPrimaryKey, Timestamps, Base):
     __tablename__ = "organizations"
     __table_args__ = (

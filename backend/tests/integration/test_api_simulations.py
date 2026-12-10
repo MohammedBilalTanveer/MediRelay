@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 
 from app.db.session import Database
+from app.main import create_app
 from app.models import IncomingShipment, TransportRoute
 from tests.integration.conftest import CREATOR_LABEL, authenticated_test_client
 from tests.integration.workflow_support import (
@@ -289,8 +290,6 @@ def test_readonly_mode_blocks_runs_and_proposals_but_allows_reads(
     fid: dict[str, uuid.UUID],
     mid: dict[str, uuid.UUID],
 ) -> None:
-    from app.main import create_app
-
     created = run(client, [surge(fid, mid)]).json()
     readonly = authenticated_test_client(
         TestClient(

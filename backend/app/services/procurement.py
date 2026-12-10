@@ -168,7 +168,6 @@ def procurement_rows_from_inputs(
             result = recommend_procurement_from_forecast(
                 as_of=as_of,
                 batches=pair.batches,
-                inbound=pair.inbound,
                 supplier_options=pair.supplier_options,
                 policy=policy,
                 forecast=stockout_forecasts[(facility_id, medicine_id)],

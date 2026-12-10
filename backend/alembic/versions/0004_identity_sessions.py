@@ -495,6 +495,7 @@ def upgrade() -> None:
             ["id"],
         )
 
+
 def downgrade() -> None:
     for table, column in (
         ("transfer_proposals", "created_by"),

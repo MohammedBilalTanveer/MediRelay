@@ -36,25 +36,27 @@ CAVEAT = (
 _ACTION = re.compile(
     r"\b(approve|reject|dispatch|cancel|receive|execute|delete|drop|update|modify|"
     r"create (?:a )?(?:transfer|order|proposal)|place (?:an )?order)\b",
-    re.I,
+    re.IGNORECASE,
 )
 _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "scenario",
-        re.compile(r"what[- ]?if|scenario|simulat|surge|outage|double|triple|spike", re.I),
+        re.compile(r"what[- ]?if|scenario|simulat|surge|outage|double|triple|spike", re.IGNORECASE),
     ),
     (
         "redistribution",
-        re.compile(r"redistribut|transfer|donor|donat|rebalanc|move stock|surplus", re.I),
+        re.compile(r"redistribut|transfer|donor|donat|rebalanc|move stock|surplus", re.IGNORECASE),
     ),
-    ("procurement", re.compile(r"procure|reorder|re-order|supplier|purchase|order", re.I)),
-    ("expiry", re.compile(r"expir|shelf|wastage|waste|residual", re.I)),
-    ("explain", re.compile(r"explain|why|reason|recommend", re.I)),
+    ("procurement", re.compile(r"procure|reorder|re-order|supplier|purchase|order", re.IGNORECASE)),
+    ("expiry", re.compile(r"expir|shelf|wastage|waste|residual", re.IGNORECASE)),
+    ("explain", re.compile(r"explain|why|reason|recommend", re.IGNORECASE)),
     (
         "stockout",
-        re.compile(r"stock-?out|run out|shortage|low stock|days of cover|critical|risk", re.I),
+        re.compile(
+            r"stock-?out|run out|shortage|low stock|days of cover|critical|risk", re.IGNORECASE
+        ),
     ),
-    ("network_summary", re.compile(r"summary|overview|network|status|how are we", re.I)),
+    ("network_summary", re.compile(r"summary|overview|network|status|how are we", re.IGNORECASE)),
 )
 
 
@@ -68,10 +70,10 @@ def classify_intent(message: str) -> str:
 
 
 def _multiplier(message: str) -> float:
-    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:x|times)\b", message, re.I)
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:x|times)\b", message, re.IGNORECASE)
     if m:
         return min(5.0, max(1.1, float(m.group(1))))
-    if re.search(r"triple", message, re.I):
+    if re.search(r"triple", message, re.IGNORECASE):
         return 3.0
     return 2.0
 
@@ -263,7 +265,7 @@ def _explain(run: ToolRunner, fid: uuid.UUID | None, mid: uuid.UUID | None) -> s
 
 
 def _scenario(run: ToolRunner, message: str, fid: uuid.UUID | None, mid: uuid.UUID | None) -> str:
-    if re.search(r"outage|closed|closure|shut", message, re.I) and fid:
+    if re.search(r"outage|closed|closure|shut", message, re.IGNORECASE) and fid:
         args: dict[str, Any] = {"scenario_type": "facility_outage", "facility_id": str(fid)}
         note = ""
     else:
@@ -282,13 +284,12 @@ def _scenario(run: ToolRunner, message: str, fid: uuid.UUID | None, mid: uuid.UU
         return _failed(res)
     o = res.output
     b, s = o["risk_counts_baseline"], o["risk_counts_scenario"]
-    text = (
+    return (
         f"{note}Simulation only, nothing was saved or changed. Event: {o['event_summary']}. "
         f"{o['changed_pairs']} of {o['pairs_evaluated']} pairs change risk and "
         f"{o['newly_critical_or_high']} become newly critical or high. Critical pairs: "
         f"{b['critical']} baseline vs {s['critical']} scenario; high: {b['high']} vs {s['high']}."
     )
-    return text
 
 
 def run_fallback(

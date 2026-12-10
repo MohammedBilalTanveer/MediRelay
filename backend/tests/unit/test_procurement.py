@@ -285,7 +285,6 @@ def test_forecast_based_helper_matches_compatible_wrapper() -> None:
     reused = recommend_procurement_from_forecast(
         as_of=D,
         batches=batches,
-        inbound=[],
         supplier_options=options,
         policy=policy,
         forecast=forecast,

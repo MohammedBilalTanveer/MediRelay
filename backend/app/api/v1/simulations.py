@@ -8,17 +8,16 @@ from fastapi import APIRouter
 from fastapi import status as http_status
 
 from app.api.deps import (
-    ApiAccess,
     ClockDep,
     DbSession,
     DemoActions,
     PolicyDep,
+    SignedInAccess,
     accessible_facility_ids,
     ensure_facility_access,
     require_permission,
 )
 from app.api.pagination import PageDep
-from app.core.errors import PermissionDeniedError
 from app.schemas import simulations as sch
 from app.schemas.refs import Page
 from app.schemas.workflow import TransferDetail
@@ -42,11 +41,9 @@ def run_simulation(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> sch.ScenarioRun:
     """Run 1-5 events on an isolated snapshot; live inventory is never modified."""
-    if access is None:
-        raise PermissionDeniedError("An authenticated account is required.")
     allowed_facility_ids = accessible_facility_ids(session, access)
     run_id = svc.run_scenario(
         session,
@@ -61,29 +58,23 @@ def run_simulation(
 
 @router.get("", response_model=Page[sch.ScenarioRunSummary])
 def list_simulations(
-    session: DbSession, paging: PageDep, access: ApiAccess
+    session: DbSession, paging: PageDep, access: SignedInAccess
 ) -> Page[sch.ScenarioRunSummary]:
-    if access is None:
-        raise PermissionDeniedError("An authenticated account is required.")
     return svc.list_runs(session, paging.offset, paging.page_size, paging.page, access.actor)
 
 
 @router.get("/{scenario_id}", response_model=sch.ScenarioRun)
 def get_simulation(
-    scenario_id: uuid.UUID, session: DbSession, access: ApiAccess
+    scenario_id: uuid.UUID, session: DbSession, access: SignedInAccess
 ) -> sch.ScenarioRun:
-    if access is None:
-        raise PermissionDeniedError("An authenticated account is required.")
     allowed_facility_ids = accessible_facility_ids(session, access)
     return svc.run_detail(svc.get_run(session, scenario_id, access.actor, allowed_facility_ids))
 
 
 @router.get("/{scenario_id}/comparison", response_model=sch.ScenarioComparison)
 def get_comparison(
-    scenario_id: uuid.UUID, session: DbSession, policy: PolicyDep, access: ApiAccess
+    scenario_id: uuid.UUID, session: DbSession, policy: PolicyDep, access: SignedInAccess
 ) -> sch.ScenarioComparison:
-    if access is None:
-        raise PermissionDeniedError("An authenticated account is required.")
     allowed_facility_ids = accessible_facility_ids(session, access)
     return svc.comparison(
         session,
@@ -106,11 +97,9 @@ def create_proposal_from_scenario(
     session: DbSession,
     clock: ClockDep,
     policy: PolicyDep,
-    access: ApiAccess,
+    access: SignedInAccess,
 ) -> TransferDetail:
     """SC7: re-run T2 on live data; 422 if live data no longer supports the transfer."""
-    if access is None:
-        raise PermissionDeniedError("An authenticated account is required.")
     allowed_facility_ids = accessible_facility_ids(session, access)
     ensure_facility_access(body.recipient_facility_id, allowed_facility_ids)
     ensure_facility_access(body.donor_facility_id, allowed_facility_ids)

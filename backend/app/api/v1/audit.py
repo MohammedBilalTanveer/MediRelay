@@ -11,9 +11,8 @@ from sqlalchemy import false, or_, select
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.algorithms.enums import ActorType
-from app.api.deps import ApiAccess, DbSession, require_permission
+from app.api.deps import DbSession, SignedInAccess, require_permission
 from app.api.pagination import PageDep, count_rows
-from app.core.errors import PermissionDeniedError
 from app.core.permissions import SYSTEM_ADMIN_ROLE
 from app.models import AuditLog
 from app.schemas.dashboard import AuditLogEntry
@@ -37,7 +36,7 @@ def _lower(value: date | datetime) -> datetime:
 def list_audit_logs(
     session: DbSession,
     paging: PageDep,
-    access: ApiAccess,
+    access: SignedInAccess,
     entity_type: Annotated[str | None, Query(max_length=32)] = None,
     entity_id: uuid.UUID | None = None,
     action: Annotated[str | None, Query(max_length=64)] = None,
@@ -47,8 +46,6 @@ def list_audit_logs(
 ) -> Page[AuditLogEntry]:
     """`from`/`to` accept a date (whole UTC day, `to` inclusive) or a timestamp."""
     stmt = select(AuditLog)
-    if access is None:
-        raise PermissionDeniedError("An authenticated account is required.")
     if SYSTEM_ADMIN_ROLE not in access.roles:
         scope_filters: list[ColumnElement[bool]] = []
         scope_filters.extend(
