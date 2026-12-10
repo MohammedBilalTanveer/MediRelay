@@ -224,6 +224,12 @@ jobs:
           fi
           git ls-files --error-unmatch .env.example >/dev/null
       - uses: gitleaks/gitleaks-action@v2.3.9
+        env:
+          # The action looks up the repository owner to decide whether a licence is needed;
+          # unauthenticated, that lookup hits the shared runner's API rate limit and fails.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The job has read-only permissions, so it cannot post PR comments.
+          GITLEAKS_ENABLE_COMMENTS: false
 
   dependency-review:
     name: Pull request dependency review

@@ -153,7 +153,10 @@ secret scans including Gitleaks in 32 s; the pull-request dependency review was 
 push. Per-test counts are in the job logs and were not copied here. The earlier
 [run 48494404475](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48494404475) on `3338417` passed backend, frontend (312 tests in 39 files) and Playwright, but the
 Gitleaks step exited with an error (code 1, not a leak finding): its shallow checkout lacked the
-25-commit push range. `afefbdb` fetches full history in that job.
+25-commit push range. `afefbdb` fetches full history in that job. The next run
+([48498623715](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48498623715), `95d04f2`)
+passed backend, frontend and Playwright, but the Gitleaks action's unauthenticated owner lookup hit
+the runner's API rate limit and it then demanded a licence; the job now passes `GITHUB_TOKEN` to it.
 
 ## 5. Safety constraints kept
 

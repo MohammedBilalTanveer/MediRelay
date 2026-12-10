@@ -36,7 +36,10 @@ secret scans including Gitleaks in 32 s; the pull-request dependency review was 
 push. Per-test counts are in the job logs and were not copied here. The earlier
 [run 48494404475](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48494404475) on `3338417` passed backend, frontend (312 tests in 39 files) and Playwright, but the
 Gitleaks step exited with an error (code 1, not a leak finding): its shallow checkout lacked the
-25-commit push range. `afefbdb` fetches full history in that job.
+25-commit push range. `afefbdb` fetches full history in that job. The next run
+([48498623715](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48498623715), `95d04f2`)
+passed backend, frontend and Playwright, but the Gitleaks action's unauthenticated owner lookup hit
+the runner's API rate limit and it then demanded a licence; the job now passes `GITHUB_TOKEN` to it.
 
 Latest full run at `2cf8d0c` (2026-12-10): backend **609 passed**, 0 failed, 0 skipped in 671 s with 94% branch-inclusive coverage (test database on host port 5434); frontend **312 passed** in 39 files with the D-082 coverage gate met (statements 85.97%, branches 78.95%, functions 81.52%, lines 87.1%); Ruff, Ruff format, Mypy, the OpenAPI snapshot check, ESLint (complexity 15), TypeScript and Prettier clean; Playwright **66 passed** against a fresh disposable database and the production build. Earlier: backend 599 / frontend 298 / Playwright 66 at `43ad7eb`; backend 596 and Playwright 62 at `1d4b372`. Rows below that cite run 48408059147 describe `e816709`; the hosted result for the pushed
 remediation is the run above. Detail: `docs/REPOSITORY_REMEDIATION_REPORT.md`.
