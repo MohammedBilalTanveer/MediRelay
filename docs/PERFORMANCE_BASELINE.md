@@ -238,8 +238,8 @@ dependencies.
 Validation cost moved from compile-once code to interpretation per response; no runtime latency
 was measured. A differential check over 39,277 generated response bodies found no validity
 difference from Ajv before removal. Vite still warns that `index` and `TwinScene` exceed 500 kB.
-These are build-artifact sizes, not network or runtime measurements. The final verification table
-in `docs/REPOSITORY_REMEDIATION_REPORT.md` records the build of the final commit.
+These are build-artifact sizes, not network or runtime measurements. The latest build is recorded
+in `docs/PROJECT_STATE.md`.
 
 ## Entry bundle after the lazy response contract (D-081, 2026-12-10)
 

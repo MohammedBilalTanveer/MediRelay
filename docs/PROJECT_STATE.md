@@ -18,7 +18,7 @@ then the CI fix `afefbdb`). It carries the
 repository-wide remediation in D-075 to D-079: peer-administrator protection, proxy-aware client
 identity, `no-store` API responses, an enforced frontend CSP with eval-free response validation,
 algorithm and Admin-page decomposition, property tests, complexity gates and CI coverage, plus D-080 to D-083 (code-quality gates, the lazily loaded response contract, a frontend coverage gate and wider accessibility checks, and one complexity limit of 15 for both stacks). Local
-results with exact commands and commit context are in `docs/REPOSITORY_REMEDIATION_REPORT.md`:
+results with commit context:
 at `2cf8d0c` (2026-12-10) backend 609 passed in 671 s with 94% branch-inclusive coverage, frontend 312 passed in 39 files with coverage thresholds met, Ruff/Mypy/ESLint/TypeScript/Prettier clean, and Playwright 66 passed.
 
 Hosted [CI run 48497256363](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48497256363) on `afefbdb` (push to `main`, 2026-12-10 UTC) passed every applicable job:

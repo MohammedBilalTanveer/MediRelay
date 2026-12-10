@@ -43,9 +43,8 @@ was accessed or reset in this audit.
 
 ## Repository-wide remediation (2026-12-10, branch `quality-hardening`, pushed to `main`)
 
-Findings S1-S7, C1-C8, T1-T2, A1, P1 and E1 from `docs/ENGINEERING_AUDIT_REPORT.md` were addressed
-in small commits (D-075 to D-079). Exact command results, commit context and deferred items are in
-`docs/REPOSITORY_REMEDIATION_REPORT.md`. D-080 to D-087 followed. The latest push (`a3c3e9f`) passed
+Audit findings were addressed in small commits (D-075 to D-087 in `docs/DECISIONS.md`). Verified
+results with commit context are in `docs/PROJECT_STATE.md` and `docs/TEST_MATRIX.md`. The latest push (`a3c3e9f`) passed
 hosted CI run 48530791374.
 
 ## Code-quality remediation status (2026-12-09)

@@ -1,7 +1,7 @@
 # Evaluator evidence map
 
 Where to find the evidence for each evaluation dimension. Every result cited elsewhere names its
-date and commit; see [REPOSITORY_REMEDIATION_REPORT.md](./REPOSITORY_REMEDIATION_REPORT.md) for the
+date and commit; see [PROJECT_STATE.md](./PROJECT_STATE.md) for the
 2026-12-10 remediation results and [TEST_MATRIX.md](./TEST_MATRIX.md) for requirement-level status.
 Nothing here is a certification.
 
@@ -11,7 +11,7 @@ Nothing here is a certification.
 |---|---|
 | Domain calculations live in a pure algorithms layer | `backend/app/algorithms/` (no database imports); `docs/ARCHITECTURE.md` §1-2 |
 | Complexity and size are gated | `backend/pyproject.toml` (`C90`, max 10, no exceptions); `frontend/eslint.config.js` (`complexity` 10, `max-lines` 400); `backend/tests/unit/test_module_size.py` (every `app/` and `scripts/` module within 400 lines); D-079, D-083, D-084 |
-| Large functions were decomposed with proof of equivalence | `redistribution_candidate.py`, `strategy.py`, `transfer_checks.py`: differential snapshot of 2,976 decisions byte-identical; `forecasting.py`, `projection.py`: 60,000 generated cases with 0 differences (D-083); scenario events, demand baseline, strategy comparison, facade textures and the JSON-schema validator: 0 differences over generated inputs with a planted change detected in each (D-084; remediation report §4) |
+| Large functions were decomposed with proof of equivalence | `redistribution_candidate.py`, `strategy.py`, `transfer_checks.py`: differential snapshot of 2,976 decisions byte-identical; `forecasting.py`, `projection.py`: 60,000 generated cases with 0 differences (D-083); scenario events, demand baseline, strategy comparison, facade textures and the JSON-schema validator: 0 differences over generated inputs with a planted change detected in each (D-084) |
 | Shared building blocks instead of copies | `frontend/src/lib/useUpdateParams.ts` used by every filtered list page; `components/common/FacilityMedicineFilters.tsx` and `FilterFields.tsx` (D-084) |
 | Admin UI is split into focused, tested parts | `frontend/src/features/admin/` (`adminAccess.ts`, `adminActions.ts`, `AccessForm`, `AccountsTable`, `MembershipPanel`, `LifecycleActions`) and their tests |
 | Static checks | Ruff, Ruff format, Mypy strict (`backend/`); ESLint, TypeScript, Prettier (`frontend/`) |
