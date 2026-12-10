@@ -11,7 +11,7 @@ inspected and how deeply. It does not claim that every line of every file was re
 | HEAD at start | `0070933e12c6c46c95cf5197c04a603cb7fbe850` (`0070933`; a docs-only commit on top of `e816709`) |
 | Remote | `origin` → `https://github.com/MohammedBilalTanveer/MediRelay.git` |
 | Worktrees | One (the main checkout); no other worktrees existed |
-| Working branch for this pass | Local branch `quality-hardening`, created from `0070933` and not pushed |
+| Working branch for this pass | Local branch `quality-hardening`, created from `0070933`; not pushed during this audit (later fast-forwarded into `main` with the owner's approval) |
 | Tracked files | 405 (`git ls-files`) |
 | Toolchain observed | Python 3.12 venv at `backend/.venv`; Node with `frontend/node_modules`; Docker PostgreSQL 17 on `127.0.0.1:5433` |
 

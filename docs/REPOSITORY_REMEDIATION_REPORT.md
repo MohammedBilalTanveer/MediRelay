@@ -144,7 +144,9 @@ Latest run at `2cf8d0c` (2026-12-10, after the D-083 refactor; same machine and 
 | `npm run test:coverage -- --maxWorkers=2` | `frontend/` | 312 passed in 39 files; statements 85.97%, branches 78.95%, functions 81.52%, lines 87.1% |
 | `npm run test:e2e` (fresh `medirelay_e2e_test`, build + `vite preview` with enforced CSP) | `frontend/` | 66 passed in 8.4 min; axe 0 violations |
 
-Latest run at `86933cf` (2026-12-10, after D-084 to D-087; same machine, test database on host port 5434):
+Hosted [CI run 48530791374](https://github.com/MohammedBilalTanveer/MediRelay/actions/runs/48530791374) on `a3c3e9f` (push to `main`, 2026-12-10 UTC) passed every applicable job: backend checks (OpenAPI freshness, Ruff, Mypy, tests with coverage) in 5 min 46 s, frontend checks in 1 min 17 s, Playwright workflows and accessibility in 10 min 42 s, and dependency and secret scans including Gitleaks in 42 s; the pull-request dependency review was skipped on a push. Per-test counts are in the job logs and were not copied here.
+
+Local run at `86933cf` (2026-12-10, after D-084 to D-087; same machine, test database on host port 5434):
 
 | Check | Directory | Result |
 |---|---|---|
@@ -192,4 +194,5 @@ Ajv. `ALLOW_ADMIN_BOOTSTRAP` stays `false`. No user database was reset.
 ## 7. Final repository state
 
 With the owner's approval, `quality-hardening` was fast-forwarded into `main` and pushed on
-2026-12-10; the remote still has only `main`. Hosted results are in §4.
+2026-12-10 (`3338417`, then `afefbdb` and `95d04f2`), and again after D-084 to D-087 (`a3c3e9f`); the
+remote still has only `main`. Hosted results are in §4.
