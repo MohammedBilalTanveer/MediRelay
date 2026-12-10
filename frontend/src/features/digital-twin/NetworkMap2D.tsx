@@ -138,7 +138,8 @@ export function NetworkMap2D({ data, selectedId, onSelect }: Props) {
             role="button"
             tabIndex={0}
             aria-pressed={selected}
-            aria-label={`${node.facility.name} (${node.facility.code}), ${FACILITY_TYPE_LABEL[node.facility.facility_type]}: ${HEALTH_LABEL[health]}`}
+            // Starts with the visible code and health (WCAG 2.5.3 Label in Name), then adds context.
+            aria-label={`${node.facility.code} ${HEALTH_LABEL[health]} — ${node.facility.name}, ${FACILITY_TYPE_LABEL[node.facility.facility_type]}`}
             onClick={() => onSelect(node.facility.id)}
             onKeyDown={(e) => onKey(e, node.facility.id)}
             className="cursor-pointer focus:outline-none [&:focus-visible>circle.focus]:opacity-100"
@@ -153,7 +154,14 @@ export function NetworkMap2D({ data, selectedId, onSelect }: Props) {
             />
             {selected ? <circle r={34} fill="none" stroke="#172b3a" strokeWidth={4} /> : null}
             <circle r={26} fill="#f8fafb" stroke={HEALTH_COLOR[health]} strokeWidth={7} />
-            <text textAnchor="middle" dy="0.35em" fontSize={13} fontWeight={600} fill="#1f2d36">
+            <text
+              aria-hidden="true"
+              textAnchor="middle"
+              dy="0.35em"
+              fontSize={13}
+              fontWeight={600}
+              fill="#1f2d36"
+            >
               {node.facility.code.split('-').pop()}
             </text>
             <text textAnchor="middle" y={50} fontSize={18} fontWeight={600} fill="#1f2d36">

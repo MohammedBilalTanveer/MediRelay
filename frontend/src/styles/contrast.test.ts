@@ -64,6 +64,7 @@ describe('design-token contrast', () => {
     ['warning-ink', 'warning'],
     ['info', 'info'],
   ])('status badge text %s on its 10%% %s tint is at least 4.5:1', (text, tone) => {
+    // StatusBadge mixes the tint with the surface colour, so this holds on any page background.
     const badge = over(token(tone), token('surface'), 0.1);
     expect(contrast(token(text), badge)).toBeGreaterThanOrEqual(4.5);
   });

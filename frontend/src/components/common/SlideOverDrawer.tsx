@@ -88,7 +88,13 @@ export function SlideOverDrawer({
             <X aria-hidden="true" className="size-5" />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+        {/* Focusable so keyboard users can scroll long content (axe scrollable-region-focusable). */}
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby={titleId}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        >
           {children}
         </div>
         {footer ? <div className="border-t border-line px-5 py-3">{footer}</div> : null}

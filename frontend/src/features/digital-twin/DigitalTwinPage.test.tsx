@@ -133,10 +133,10 @@ describe('DigitalTwinPage', () => {
     const user = userEvent.setup();
     renderPage();
     const node = await screen.findByRole('button', {
-      name: /Alpha Hospital \(NV-A\), Regional hospital: Critical stockout risk/,
+      name: 'NV-A Critical stockout risk — Alpha Hospital, Regional hospital',
     });
     expect(
-      screen.getByRole('button', { name: /Beta Clinic.*Temporarily closed/ }),
+      screen.getByRole('button', { name: /^NV-B Temporarily closed \/ inactive — Beta Clinic/ }),
     ).toBeInTheDocument();
     node.focus();
     await user.keyboard('{Enter}');
