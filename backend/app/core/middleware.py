@@ -38,48 +38,59 @@ class BodySizeLimitMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-
-        for name, value in scope.get("headers", []):
-            if name == b"content-length":
-                if value.isdigit() and int(value) > self.max_bytes:
-                    await _send_413(send)
-                    return
-                break
-
-        received = 0
-        response_started = False
-        exceeded = False
-
-        async def limited_receive() -> Message:
-            # Streamed bodies without Content-Length: answer 413 ourselves and tell the app the
-            # client disconnected. (Raising here would be converted to a 400 by FastAPI.)
-            nonlocal received, exceeded, response_started
-            if exceeded:
-                return {"type": "http.disconnect"}
-            message = await receive()
-            if message["type"] == "http.request":
-                received += len(message.get("body", b""))
-                if received > self.max_bytes:
-                    exceeded = True
-                    if not response_started:
-                        response_started = True
-                        await _send_413(send)
-                    return {"type": "http.disconnect"}
-            return message
-
-        async def tracking_send(message: Message) -> None:
-            nonlocal response_started
-            if exceeded:
-                return  # the 413 has already been sent; drop the app's output
-            if message["type"] == "http.response.start":
-                response_started = True
-            await send(message)
-
+        if _declared_length(scope) > self.max_bytes:
+            await _send_413(send)
+            return
+        body = _LimitedBody(self.max_bytes, receive, send)
         try:
-            await self.app(scope, limited_receive, tracking_send)
+            await self.app(scope, body.receive, body.send)
         except Exception:
-            if not exceeded:
+            if not body.exceeded:
                 raise
+
+
+def _declared_length(scope: Scope) -> int:
+    """The Content-Length header's value, or 0 when it is absent or not a plain number."""
+    for name, value in scope.get("headers", []):
+        if name == b"content-length":
+            return int(value) if value.isdigit() else 0
+    return 0
+
+
+class _LimitedBody:
+    """Counts streamed request bytes and answers 413 itself once the limit is passed."""
+
+    def __init__(self, max_bytes: int, receive: Receive, send: Send) -> None:
+        self.max_bytes = max_bytes
+        self._receive = receive
+        self._send = send
+        self.received = 0
+        self.response_started = False
+        self.exceeded = False
+
+    async def receive(self) -> Message:
+        # Streamed bodies without Content-Length: answer 413 ourselves and tell the app the
+        # client disconnected. (Raising here would be converted to a 400 by FastAPI.)
+        if self.exceeded:
+            return {"type": "http.disconnect"}
+        message = await self._receive()
+        if message["type"] != "http.request":
+            return message
+        self.received += len(message.get("body", b""))
+        if self.received <= self.max_bytes:
+            return message
+        self.exceeded = True
+        if not self.response_started:
+            self.response_started = True
+            await _send_413(self._send)
+        return {"type": "http.disconnect"}
+
+    async def send(self, message: Message) -> None:
+        if self.exceeded:
+            return  # the 413 has already been sent; drop the app's output
+        if message["type"] == "http.response.start":
+            self.response_started = True
+        await self._send(message)
 
 
 _SECURITY_HEADERS: list[tuple[bytes, bytes]] = [

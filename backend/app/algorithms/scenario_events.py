@@ -81,21 +81,26 @@ def validate_events(events: Sequence[ScenarioEvent], max_events: int) -> None:
     if len(set(keys)) != len(keys):
         raise ScenarioValidationError("two events target the same entity with the same type")
     for event in events:
-        if isinstance(event, DemandSurge) and not SURGE_MIN <= event.multiplier <= SURGE_MAX:
-            raise ScenarioValidationError("multiplier must be within 1.1-5.0")
-        if isinstance(event, SupplierDelay) and not DELAY_MIN <= event.delay_days <= DELAY_MAX:
-            raise ScenarioValidationError("delay_days must be within 1-90")
-        if isinstance(event, RouteDisruption):
-            if event.mode not in ROUTE_MODES:
-                raise ScenarioValidationError("route mode must be 'unavailable' or 'delay'")
-            if event.mode == "delay":
-                if (
-                    event.extra_days is None
-                    or not EXTRA_DAYS_MIN <= event.extra_days <= EXTRA_DAYS_MAX
-                ):
-                    raise ScenarioValidationError("extra_days must be within 1-30 for mode delay")
-            elif event.extra_days is not None:
-                raise ScenarioValidationError("extra_days applies only to mode delay")
+        _validate_event(event)
+
+
+def _validate_event(event: ScenarioEvent) -> None:
+    if isinstance(event, DemandSurge) and not SURGE_MIN <= event.multiplier <= SURGE_MAX:
+        raise ScenarioValidationError("multiplier must be within 1.1-5.0")
+    if isinstance(event, SupplierDelay) and not DELAY_MIN <= event.delay_days <= DELAY_MAX:
+        raise ScenarioValidationError("delay_days must be within 1-90")
+    if isinstance(event, RouteDisruption):
+        _validate_route_disruption(event)
+
+
+def _validate_route_disruption(event: RouteDisruption) -> None:
+    if event.mode not in ROUTE_MODES:
+        raise ScenarioValidationError("route mode must be 'unavailable' or 'delay'")
+    if event.mode == "delay":
+        if event.extra_days is None or not EXTRA_DAYS_MIN <= event.extra_days <= EXTRA_DAYS_MAX:
+            raise ScenarioValidationError("extra_days must be within 1-30 for mode delay")
+    elif event.extra_days is not None:
+        raise ScenarioValidationError("extra_days applies only to mode delay")
 
 
 def validate_horizon(horizon_days: int) -> None:

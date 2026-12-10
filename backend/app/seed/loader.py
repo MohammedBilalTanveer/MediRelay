@@ -92,8 +92,8 @@ def _scalar_rows(session: Session, sql: str, **params: Any) -> list[Any]:
     return list(session.execute(text(sql), params).all())
 
 
-def validate_seed(session: Session) -> dict[str, int]:
-    """Assert ledger and reservation invariants plus scenario presence; return table counts."""
+def _invariant_problems(session: Session) -> list[str]:
+    """I2/T8 ledger and reservation invariants, valid quantities and one record per day."""
     problems: list[str] = []
     ledger = _scalar_rows(
         session,
@@ -134,7 +134,12 @@ def validate_seed(session: Session) -> dict[str, int]:
     )
     if duplicates:
         problems.append(f"{len(duplicates)} duplicate consumption day(s)")
+    return problems
 
+
+def _scenario_problems(session: Session) -> list[str]:
+    """The hand-checked scenario batches, transfers and shipments are present."""
+    problems: list[str] = []
     for pair in scenarios.EXPLICIT_PAIRS:
         found = _scalar_rows(
             session,
@@ -158,7 +163,12 @@ def validate_seed(session: Session) -> dict[str, int]:
     shipments = _scalar_rows(session, "SELECT count(*) FROM incoming_shipments")[0][0]
     if shipments != len(scenarios.SHIPMENTS):
         problems.append("incoming shipments incomplete")
+    return problems
 
+
+def validate_seed(session: Session) -> dict[str, int]:
+    """Assert ledger and reservation invariants plus scenario presence; return table counts."""
+    problems = _invariant_problems(session) + _scenario_problems(session)
     if problems:
         raise SeedValidationError(problems)
     return {

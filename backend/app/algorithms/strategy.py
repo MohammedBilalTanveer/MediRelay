@@ -14,32 +14,47 @@ It composes the existing engines instead of re-deriving their rules:
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date
 
 from app.algorithms.enums import (
-    AlgorithmVersion,
     CandidateStatus,
-    InboundSourceType,
     ProcurementRecommendationStatus,
     ReasonCode,
-    ShipmentStatus,
     StrategyCode,
-    TransferStatus,
 )
 from app.algorithms.procurement import ProcurementRecommendation, recommend_procurement
 from app.algorithms.redistribution import (
-    BatchAllocation,
     DonorCandidate,
     DonorInput,
     FacilityInfo,
     MedicineInfo,
     PairData,
-    RecipientSummary,
     RedistributionResult,
     find_redistribution_options,
 )
-from app.algorithms.types import DomainWarning, InboundEvent, Policy, SupplierOption
+from app.algorithms.strategy_inbound import (
+    arrival_date,
+    order_event,
+    transfer_events,
+    with_inbound,
+)
+from app.algorithms.strategy_types import (
+    PlanProcurement,
+    PlanTransfer,
+    StrategyPlan,
+    StrategyResult,
+)
+from app.algorithms.types import InboundEvent, Policy
+
+__all__ = [
+    "PLAN_LABELS",
+    "PlanProcurement",
+    "PlanTransfer",
+    "StrategyPlan",
+    "StrategyResult",
+    "compare_strategies",
+]
 
 PLAN_LABELS: dict[StrategyCode, str] = {
     StrategyCode.A_SINGLE_DONOR: "Single donor transfer",
@@ -47,105 +62,6 @@ PLAN_LABELS: dict[StrategyCode, str] = {
     StrategyCode.C_TRANSFER_PLUS_PROCUREMENT: "Transfers + procurement",
     StrategyCode.D_PROCUREMENT_ONLY: "Procurement only",
 }
-
-
-# ---------------------------------------------------------------------------
-# Outputs
-# ---------------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class PlanTransfer:
-    donor: FacilityInfo
-    quantity: int
-    estimated_arrival_date: date
-    batches: tuple[BatchAllocation, ...]  # only batches with quantity > 0
-    units_rescued_from_expiry: int
-
-
-@dataclass(frozen=True, slots=True)
-class PlanProcurement:
-    raw_quantity: int
-    suggested_quantity: int
-    supplier: SupplierOption | None
-    estimated_arrival_date: date | None  # None when the lead time is unknown (PR1)
-
-
-@dataclass(frozen=True, slots=True)
-class StrategyPlan:
-    code: StrategyCode
-    label: str
-    feasible: bool
-    transfers: tuple[PlanTransfer, ...]
-    total_transfer_units: int
-    donors_used: int
-    latest_arrival_date: date | None  # latest transfer arrival; procurement has its own date
-    procurement: PlanProcurement | None
-    projected_unmet_units_after: int
-    expiry_units_rescued: int
-    is_preventive: bool
-    reason_codes: tuple[ReasonCode, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class StrategyResult:
-    as_of: date
-    recipient: RecipientSummary
-    plans: tuple[StrategyPlan, ...]  # always A, B, C, D
-    recommended_plan_code: StrategyCode | None  # None only when no plan is feasible
-    reason_codes: tuple[ReasonCode, ...]
-    warnings: tuple[DomainWarning, ...]
-    algorithm_version: AlgorithmVersion = AlgorithmVersion.STRATEGY
-
-
-# ---------------------------------------------------------------------------
-# Hypothetical inbound
-# ---------------------------------------------------------------------------
-
-
-def _arrival_date(candidate: DonorCandidate) -> date:
-    """Feasible candidates always have a route, so their arrival date is known (R4)."""
-    if candidate.estimated_arrival_date is None:
-        raise ValueError("a chosen donor candidate must have an estimated arrival date")
-    return candidate.estimated_arrival_date
-
-
-def _transfer_events(candidates: Sequence[DonorCandidate]) -> tuple[InboundEvent, ...]:
-    """Each chosen donor batch becomes a confirmed transfer line arriving on its arrival date."""
-    return tuple(
-        InboundEvent(
-            source_type=InboundSourceType.TRANSFER,
-            source_id=f"strategy:{c.donor.facility_id}",
-            reference_code=f"strategy:{c.donor.code}",
-            quantity=b.quantity,
-            expected_arrival_date=_arrival_date(c),
-            transfer_status=TransferStatus.DISPATCHED_SIMULATED,
-            expires_on=b.expires_on,
-            lot_key=b.batch_id,
-        )
-        for c in candidates
-        for b in c.batches
-        if b.quantity > 0
-    )
-
-
-def _order_event(proc: PlanProcurement) -> tuple[InboundEvent, ...]:
-    if proc.suggested_quantity <= 0 or proc.estimated_arrival_date is None:
-        return ()  # nothing ordered, or no arrival date to project (PR1)
-    return (
-        InboundEvent(
-            source_type=InboundSourceType.SUPPLIER_SHIPMENT,
-            source_id="strategy:procurement",
-            reference_code="strategy:procurement",
-            quantity=proc.suggested_quantity,
-            expected_arrival_date=proc.estimated_arrival_date,
-            shipment_status=ShipmentStatus.CONFIRMED,
-        ),
-    )
-
-
-def _with_inbound(data: PairData, events: Sequence[InboundEvent]) -> PairData:
-    return replace(data, inbound=(*data.inbound, *events))
 
 
 def _plan_procurement(rec: ProcurementRecommendation) -> PlanProcurement | None:
@@ -207,7 +123,7 @@ class _StrategyInputs:
             as_of=self.as_of,
             batches=data.batches,
             consumption=data.consumption,
-            inbound=(*data.inbound, *_transfer_events(candidates)),
+            inbound=(*data.inbound, *transfer_events(candidates)),
             supplier_options=data.supplier_options,
             policy=self.policy,
         )
@@ -247,7 +163,7 @@ def _greedy_donors(
             baseline.result
             if not chosen
             else inputs.redistribute(
-                _with_inbound(inputs.recipient_data, _transfer_events(chosen)), pool
+                with_inbound(inputs.recipient_data, transfer_events(chosen)), pool
             )
         )
         best = next(
@@ -266,7 +182,7 @@ def _outcome_after(
     """Recipient gap and stockout date once the plan's hypothetical inbound arrives (P4)."""
     if baseline.data_missing:
         return baseline.gap, baseline.stockout
-    after = inputs.redistribute(_with_inbound(inputs.recipient_data, events), ()).recipient
+    after = inputs.redistribute(with_inbound(inputs.recipient_data, events), ()).recipient
     return after.recipient_gap, after.projected_stockout_date
 
 
@@ -278,13 +194,13 @@ def _feasible_plan(
     procurement: PlanProcurement | None,
     procurement_codes: Sequence[ReasonCode] = (),
 ) -> StrategyPlan:
-    events = (*_transfer_events(candidates), *(_order_event(procurement) if procurement else ()))
+    events = (*transfer_events(candidates), *(order_event(procurement) if procurement else ()))
     unmet, stockout = _outcome_after(inputs, baseline, events)
     transfers = tuple(
         PlanTransfer(
             donor=c.donor,
             quantity=c.transfer_quantity,
-            estimated_arrival_date=_arrival_date(c),
+            estimated_arrival_date=arrival_date(c),
             batches=tuple(b for b in c.batches if b.quantity > 0),
             units_rescued_from_expiry=c.units_rescued_from_expiry,
         )

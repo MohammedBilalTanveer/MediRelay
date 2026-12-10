@@ -19,9 +19,9 @@ select = [
 ]
 ignore = []
 
-# Complexity gate (D-079). No exceptions since D-083 split the forecast and projection engines.
+# Complexity gate (D-079): McCabe 10, the same limit as the frontend ESLint rule (D-084).
 [tool.ruff.lint.mccabe]
-max-complexity = 15
+max-complexity = 10
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
