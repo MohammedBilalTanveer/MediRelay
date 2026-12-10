@@ -193,6 +193,10 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v4.2.2
+        with:
+          # Gitleaks scans every commit in the push range (first^..last); a shallow
+          # clone lacks that history and makes the scan exit with an error.
+          fetch-depth: 0
       - uses: actions/setup-python@v5.6.0
         with:
           python-version: "3.12"
