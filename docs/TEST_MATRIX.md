@@ -29,7 +29,7 @@ retained and were not independently reproduced during this pass.
 
 ## Local remediation branch (2026-12-10; `quality-hardening`, not pushed)
 
-backend 596 passed in 864.56 s with 93% branch-inclusive coverage, frontend 219 passed in 29 files, Ruff/Mypy/ESLint/TypeScript/Prettier/build clean, and Playwright 62 passed at `1d4b372`. Hosted CI has not run on this branch; the rows below cite `main` unless they say
+Latest full run at `43ad7eb` (2026-12-10): backend **599 passed**, 0 failed, 0 skipped in 1010 s with 94% branch-inclusive coverage (test database on host port 5434); frontend **298 passed** in 38 files with the D-082 coverage gate met (statements 85.66%, branches 78.8%, functions 80.48%, lines 86.86%); Ruff, Ruff format, Mypy, the OpenAPI snapshot check, ESLint, TypeScript and Prettier clean; Playwright **66 passed** against a fresh disposable database and the production build. Earlier: backend 596 and Playwright 62 at `1d4b372`. Hosted CI has not run on this branch; the rows below cite `main` unless they say
 otherwise. Detail: `docs/REPOSITORY_REMEDIATION_REPORT.md`.
 
 | Requirement | Branch evidence (local, 2026-12-10) |
@@ -40,6 +40,8 @@ otherwise. Detail: `docs/REPOSITORY_REMEDIATION_REPORT.md`.
 | D-078 API `no-store` and CSP headers | `tests/unit/test_api_foundation.py`; full backend run passed |
 | D-079 Gates and property tests | Ruff C901 and ESLint complexity clean; `tests/unit/test_properties.py` 7 passed; coverage in §4 of the report |
 | T8 dispatch reservation match (P1) | `test_api_m7.py::test_dispatch_rejects_a_reservation_that_no_longer_matches_the_item` |
+| D-082 Coverage gate and accessibility states | `vite.config.ts` thresholds; `src/styles/contrast.test.ts` (44 checks); `e2e/accessibility-states.spec.ts` (detail pages, drawer, dialog, skip link); frontend 298 and Playwright 66 passed at `43ad7eb` |
+| Copilot inventory tool reads, never writes | `test_assistant.py::test_inventory_tool_reports_usable_stock_from_the_ledger_and_writes_nothing`; full backend run passed |
 
 | Requirement | Implementation / test evidence | Latest evidence | Remaining gap |
 |---|---|---|---|

@@ -1,6 +1,42 @@
 # Accessibility audit — authenticated application
 
-## Latest local run (2026-12-10, quality-hardening branch)
+## Latest local run (2026-12-10, quality-hardening at `43ad7eb`)
+
+- **Runner/browser:** Windows 11 x64; installed Microsoft Edge (headless); Playwright 1.65.2;
+  axe-core 4.14.1.
+- **Stack:** API on `127.0.0.1:8001` against a freshly recreated, disposable `medirelay_e2e_test`
+  database (synthetic seed, temporary creator/reviewer identities); production build served by
+  `vite preview` on port 5174 with the `vercel.json` headers (enforced CSP).
+- **Result:** all **66 tests** passed in 10.3 minutes: the 62 earlier tests plus
+  `accessibility-states.spec.ts` (D-082).
+
+What the new spec covers that the top-level scan did not:
+
+| Check | Scope |
+|---|---|
+| axe WCAG 2.2 A/AA, any impact fails | Facility, batch, recipient-option, forecast, transfer and proposal detail pages; the open batch drawer; an open decision dialog |
+| Keyboard | "Skip to content" moves focus to `main`; Tab stays inside the drawer; Escape closes it and returns focus to its trigger; Escape cancels the decision dialog and returns focus |
+
+Its first run failed on two **serious** violations that had never been scanned before, both fixed:
+
+| Violation | Where | Fix |
+|---|---|---|
+| `color-contrast` | Risk/status badges on the grey canvas (for example the forecast detail header): success, critical and info text fell to 4.15–4.28:1 | Badge tints are mixed with the surface colour (opaque), so contrast is the same on any background |
+| `scrollable-region-focusable` | Batch drawer body | The scroll region is focusable and labelled by the drawer title |
+
+Design tokens are now checked directly by `src/styles/contrast.test.ts` (44 checks). It found and
+fixed three more gaps: form-control borders were 1.52:1 (now at least 3:1, WCAG 1.4.11),
+`secondary-ink` was 4.49:1 on the canvas, and three links used `text-primary` (4.09:1 on the canvas).
+Other fixes in the same pass: `main` takes focus from the skip link; Crisis Lab field hints are
+descriptions rather than part of each control's name; 2D map nodes start their accessible name with
+their visible code and health (WCAG 2.5.3).
+
+axe still reports `color-contrast` as **incomplete** on 22 top-level routes and
+`label-content-name-mismatch` on `/digital-twin`. Incomplete means axe could not decide (for
+example text over layered backgrounds), not a failure. The colours involved are covered by the token
+test above; a person should still review rendered pages, and the remaining Digital Twin item.
+
+## Earlier local run (2026-12-10, quality-hardening at `1d4b372`)
 
 - **Code:** branch `quality-hardening` at commit `1d4b372` (enforced CSP, eval-free validation and
   the stricter axe gate). The later admin-page split (`cceeb0e`) and AppShell refactor (`588e963`)

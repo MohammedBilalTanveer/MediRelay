@@ -67,6 +67,7 @@ rate-limit tests verify this boundary.
 | Lint | `npm run lint` |
 | Format check | `npm run format:check` (Prettier) |
 | Unit/component tests | `npm run test` (Vitest, single run) |
+| Unit/component tests with coverage thresholds (CI) | `npm run test:coverage` (D-082) |
 | Build | `npm run build` |
 | E2E + axe + layout (needs API on :8000, Vite on :5173, isolated `_test` DB, and temporary creator/reviewer credentials via `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` and `E2E_REVIEWER_EMAIL` / `E2E_REVIEWER_PASSWORD`; CI provisions both with `python -m scripts.provision_e2e_admin`; configured CI browser is Microsoft Edge) | `npm run test:e2e` (Playwright; persists authenticated state and resets demo data before/after the golden flow) |
 
@@ -133,6 +134,9 @@ Planned scenarios and where they are covered:
 Also: Copilot answers with an honest mode label (rule-based or AI) — `golden-flow.spec.ts`;
 axe WCAG 2.2 A/AA scan of 23 routes, failing on a violation of any impact and printing `incomplete`
 items for manual review — `accessibility.spec.ts`;
+axe scans of the facility, batch, recipient-option, forecast, transfer and proposal detail pages,
+of the open batch drawer and of an open decision dialog, plus skip-link focus, drawer focus trapping
+and focus return on Escape — `accessibility-states.spec.ts` (D-082);
 no Content-Security-Policy violation on 23 routes, with the preview server's policy checked against
 `vercel.json` — `csp.spec.ts` (D-077);
 no page-level horizontal overflow on 29 routes at 1920×1080, 1600×900, 1366×768, 1024×768,
@@ -156,7 +160,8 @@ projection unit conservation and per-day demand accounting, the Q1-Q5 quantity p
 usable-lot rules and FEFO ordering, B5-before-B1 batch checks, transfer truncation, the sliding-window
 rate limit and the D-076 client-address resolver. The eval-free JSON Schema validator has unit tests
 and a contract test that fails when the OpenAPI document uses an unsupported keyword
-(`src/lib/api/json-schema.test.ts`). Ruff enforces McCabe complexity 15 (two documented `noqa`
+(`src/lib/api/json-schema.test.ts`). `src/styles/contrast.test.ts` checks every text, focus,
+icon and form-control colour token against the WCAG 2.2 contrast minimums (D-082). Ruff enforces McCabe complexity 15 (two documented `noqa`
 exceptions) and ESLint enforces a complexity ratchet of 26. Backend CI reports branch coverage and
 uploads `coverage.xml`.
 
