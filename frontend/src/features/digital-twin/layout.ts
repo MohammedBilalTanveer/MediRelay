@@ -71,6 +71,40 @@ export const SITE_RADIUS: Record<FacilityType, number> = {
   central_store: 28,
 };
 
+type Point = { id: string; x: number; z: number };
+
+/** Pushes a pair apart symmetrically if closer than `required`; returns whether it moved. */
+function separatePair(a: Point, b: Point, pairIndex: number, required: number): boolean {
+  let dx = b.x - a.x;
+  let dz = b.z - a.z;
+  let dist = Math.hypot(dx, dz);
+  if (dist >= required) return false;
+  if (dist < 1e-6) {
+    // Coincident points: separate along a stable direction derived from the indices.
+    dx = Math.cos(pairIndex);
+    dz = Math.sin(pairIndex);
+    dist = 1;
+  }
+  const push = (required - dist) / 2 + 0.01;
+  const ux = dx / dist;
+  const uz = dz / dist;
+  a.x -= ux * push;
+  a.z -= uz * push;
+  b.x += ux * push;
+  b.z += uz * push;
+  return true;
+}
+
+function recentre(points: Point[]): void {
+  if (!points.length) return;
+  const cx = points.reduce((s, p) => s + p.x, 0) / points.length;
+  const cz = points.reduce((s, p) => s + p.z, 0) / points.length;
+  for (const p of points) {
+    p.x -= cx;
+    p.z -= cz;
+  }
+}
+
 /**
  * Normalised layout -> world positions, then a deterministic relaxation so no two sites are
  * closer than `minDistance`. Relative orientation is preserved; the result is re-centred.
@@ -90,49 +124,23 @@ export function layoutSites(
     minDistanceFor?: (i: number, j: number) => number;
   } = {},
 ): SitePosition[] {
-  const points = nodes.map((n) => ({
+  const points: Point[] = nodes.map((n) => ({
     id: n.facility.id,
     x: (n.layout.x - 0.5) * size,
     z: (n.layout.y - 0.5) * size,
   }));
+  const required = minDistanceFor ?? (() => minDistance);
   for (let iter = 0; iter < iterations; iter += 1) {
     let moved = false;
-    for (let i = 0; i < points.length; i += 1) {
-      for (let j = i + 1; j < points.length; j += 1) {
-        const a = points[i];
-        const b = points[j];
-        if (!a || !b) continue;
-        let dx = b.x - a.x;
-        let dz = b.z - a.z;
-        let dist = Math.hypot(dx, dz);
-        const required = minDistanceFor ? minDistanceFor(i, j) : minDistance;
-        if (dist >= required) continue;
-        if (dist < 1e-6) {
-          // Coincident points: separate along a stable direction derived from the index.
-          dx = Math.cos(i + j);
-          dz = Math.sin(i + j);
-          dist = 1;
-        }
-        const push = (required - dist) / 2 + 0.01;
-        const ux = dx / dist;
-        const uz = dz / dist;
-        a.x -= ux * push;
-        a.z -= uz * push;
-        b.x += ux * push;
-        b.z += uz * push;
-        moved = true;
-      }
-    }
+    points.forEach((a, i) => {
+      points.slice(i + 1).forEach((b, offset) => {
+        const j = i + 1 + offset;
+        moved = separatePair(a, b, i + j, required(i, j)) || moved;
+      });
+    });
     if (!moved) break;
   }
-  if (points.length) {
-    const cx = points.reduce((s, p) => s + p.x, 0) / points.length;
-    const cz = points.reduce((s, p) => s + p.z, 0) / points.length;
-    for (const p of points) {
-      p.x -= cx;
-      p.z -= cz;
-    }
-  }
+  recentre(points);
   return points;
 }
 
@@ -313,41 +321,30 @@ export function roadNetwork(sites: readonly SitePosition[]): RoadLink[] {
   return links.sort((x, y) => x.key.localeCompare(y.key));
 }
 
-/** Dijkstra over the road network; returns the site ids along the path (inclusive) or null. */
-export function shortestPath(
-  links: readonly RoadLink[],
-  from: string,
-  to: string,
-): string[] | null {
-  if (from === to) return [from];
-  const adj = new Map<string, { id: string; w: number }[]>();
+type Adjacency = Map<string, { id: string; w: number }[]>;
+
+function adjacency(links: readonly RoadLink[]): Adjacency {
+  const adj: Adjacency = new Map();
   for (const l of links) {
     adj.set(l.aId, [...(adj.get(l.aId) ?? []), { id: l.bId, w: l.length }]);
     adj.set(l.bId, [...(adj.get(l.bId) ?? []), { id: l.aId, w: l.length }]);
   }
-  const dist = new Map<string, number>([[from, 0]]);
-  const prev = new Map<string, string>();
-  const open = new Set<string>([from]);
-  while (open.size) {
-    let current: string | null = null;
-    for (const id of open) {
-      if (current === null || (dist.get(id) ?? Infinity) < (dist.get(current) ?? Infinity)) {
-        current = id;
-      }
-    }
-    if (current === null) break;
-    open.delete(current);
-    if (current === to) break;
-    for (const { id, w } of adj.get(current) ?? []) {
-      const alt = (dist.get(current) ?? Infinity) + w;
-      if (alt < (dist.get(id) ?? Infinity)) {
-        dist.set(id, alt);
-        prev.set(id, current);
-        open.add(id);
-      }
+  return adj;
+}
+
+/** The open node with the smallest known distance; the first one inserted wins a tie. */
+function nearestOpen(open: ReadonlySet<string>, dist: ReadonlyMap<string, number>): string | null {
+  let current: string | null = null;
+  for (const id of open) {
+    if (current === null || (dist.get(id) ?? Infinity) < (dist.get(current) ?? Infinity)) {
+      current = id;
     }
   }
-  if (!dist.has(to)) return null;
+  return current;
+}
+
+/** Walks `prev` back from `to`; null if the chain is broken. */
+function tracePath(prev: ReadonlyMap<string, string>, from: string, to: string): string[] | null {
   const path = [to];
   while (path[0] !== from) {
     const p = prev.get(path[0] ?? '');
@@ -355,4 +352,30 @@ export function shortestPath(
     path.unshift(p);
   }
   return path;
+}
+
+/** Dijkstra over the road network; returns the site ids along the path (inclusive) or null. */
+export function shortestPath(
+  links: readonly RoadLink[],
+  from: string,
+  to: string,
+): string[] | null {
+  if (from === to) return [from];
+  const adj = adjacency(links);
+  const dist = new Map<string, number>([[from, 0]]);
+  const prev = new Map<string, string>();
+  const open = new Set<string>([from]);
+  for (let current = nearestOpen(open, dist); current !== null; current = nearestOpen(open, dist)) {
+    open.delete(current);
+    if (current === to) break;
+    const base = dist.get(current) ?? Infinity;
+    for (const { id, w } of adj.get(current) ?? []) {
+      if (base + w < (dist.get(id) ?? Infinity)) {
+        dist.set(id, base + w);
+        prev.set(id, current);
+        open.add(id);
+      }
+    }
+  }
+  return dist.has(to) ? tracePath(prev, from, to) : null;
 }

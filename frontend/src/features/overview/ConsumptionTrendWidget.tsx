@@ -1,3 +1,4 @@
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import {
   CartesianGrid,
@@ -16,7 +17,7 @@ import {
 } from '../../components/charts/chartUtils';
 import { tdClass, tdNumClass, thClass, thNumClass } from '../../components/common/DataTable';
 import { medicineLabel } from '../../components/common/labels';
-import { EmptyState, ErrorState, LoadingState } from '../../components/common/QueryState';
+import { EmptyState, QueryContent } from '../../components/common/QueryState';
 import { WidgetPanel } from '../../components/common/WidgetPanel';
 import { useConsumptionTrend } from '../../lib/api/analytics';
 import { formatDate, formatQuantity } from '../../lib/format';
@@ -131,6 +132,52 @@ function TrendTable({ trend }: { trend: ConsumptionTrend }) {
   );
 }
 
+function TrendBody({
+  medicineId,
+  query,
+  asTable,
+}: {
+  medicineId: string;
+  query: UseQueryResult<ConsumptionTrend>;
+  asTable: boolean;
+}) {
+  if (medicineId === '') {
+    return <EmptyState title="No medicine selected." hint="Choose a trend medicine above." />;
+  }
+  return (
+    <QueryContent
+      query={query}
+      loadingLabel="Loading consumption trend…"
+      loadingVariant="panel"
+      isEmpty={(trend) => trend.points.every((p) => p.quantity === null)}
+      empty={
+        <EmptyState
+          title="No consumption reported in this period."
+          hint="No facility in scope reported consumption for this medicine."
+        />
+      }
+    >
+      {(trend) => (asTable ? <TrendTable trend={trend} /> : <TrendChart trend={trend} />)}
+    </QueryContent>
+  );
+}
+
+function trendToolbar(trend: ConsumptionTrend, scopeLabel: string): string {
+  const average =
+    trend.average_daily_quantity === null
+      ? ''
+      : ` · average ${formatQuantity(trend.average_daily_quantity)} ${trend.unit}/day on reported days`;
+  return `${medicineLabel(trend.medicine)} · ${scopeLabel} · last ${trend.window_days} days · unit: ${trend.unit}${average}`;
+}
+
+function coverageFooter(trend: ConsumptionTrend): string {
+  const cov = trendCoverage(trend);
+  if (cov.daysWithMissing === 0) {
+    return `All ${trend.facilities_in_scope} facilities in scope reported on every day.`;
+  }
+  return `Reporting coverage: on ${cov.daysWithMissing} of ${cov.totalDays} days at least one of ${trend.facilities_in_scope} facilities in scope did not report (up to ${cov.maxMissing} missing). ${cov.daysWithoutData} days have no data at all and are shown as gaps, not zero.`;
+}
+
 export function ConsumptionTrendWidget({
   filters,
   medicineId,
@@ -148,25 +195,6 @@ export function ConsumptionTrendWidget({
     window_days: filters.windowDays,
   });
   const trend = query.data;
-  const cov = trend ? trendCoverage(trend) : null;
-
-  let body;
-  if (medicineId === '') {
-    body = <EmptyState title="No medicine selected." hint="Choose a trend medicine above." />;
-  } else if (query.isPending) {
-    body = <LoadingState label="Loading consumption trend…" variant="panel" />;
-  } else if (query.isError) {
-    body = <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
-  } else if (trend && trend.points.every((p) => p.quantity === null)) {
-    body = (
-      <EmptyState
-        title="No consumption reported in this period."
-        hint="No facility in scope reported consumption for this medicine."
-      />
-    );
-  } else if (trend) {
-    body = asTable ? <TrendTable trend={trend} /> : <TrendChart trend={trend} />;
-  }
 
   return (
     <WidgetPanel
@@ -186,26 +214,14 @@ export function ConsumptionTrendWidget({
       }
       toolbar={
         trend ? (
-          <p className="text-xs text-ink-muted">
-            {medicineLabel(trend.medicine)} · {scopeLabel} · last {trend.window_days} days · unit:{' '}
-            {trend.unit}
-            {trend.average_daily_quantity !== null
-              ? ` · average ${formatQuantity(trend.average_daily_quantity)} ${trend.unit}/day on reported days`
-              : ''}
-          </p>
+          <p className="text-xs text-ink-muted">{trendToolbar(trend, scopeLabel)}</p>
         ) : undefined
       }
       maxBodyHeight="24rem"
       className="h-full"
-      footer={
-        cov && trend && cov.daysWithMissing > 0
-          ? `Reporting coverage: on ${cov.daysWithMissing} of ${cov.totalDays} days at least one of ${trend.facilities_in_scope} facilities in scope did not report (up to ${cov.maxMissing} missing). ${cov.daysWithoutData} days have no data at all and are shown as gaps, not zero.`
-          : trend
-            ? `All ${trend.facilities_in_scope} facilities in scope reported on every day.`
-            : undefined
-      }
+      footer={trend ? coverageFooter(trend) : undefined}
     >
-      {body}
+      <TrendBody medicineId={medicineId} query={query} asTable={asTable} />
     </WidgetPanel>
   );
 }

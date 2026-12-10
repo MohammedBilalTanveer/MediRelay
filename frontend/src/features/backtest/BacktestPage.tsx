@@ -13,17 +13,12 @@ import {
 import { FacilityMedicineFilters } from '../../components/common/FacilityMedicineFilters';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Pagination } from '../../components/common/Pagination';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  UpdatingIndicator,
-} from '../../components/common/QueryState';
+import { EmptyState, QueryContent, UpdatingIndicator } from '../../components/common/QueryState';
 import { useBacktest } from '../../lib/api/insights';
 import { formatDate } from '../../lib/format';
 import { parseBoundedIntegerParam } from '../../lib/url-params';
 import { useUpdateParams } from '../../lib/useUpdateParams';
-import type { BacktestMethod, BacktestMethodCode } from '../../types/api';
+import type { BacktestMethod, BacktestMethodCode, BacktestResponse } from '../../types/api';
 import { medicineLabel } from '../../components/common/labels';
 
 const PAGE_SIZE = 25;
@@ -80,6 +75,88 @@ function originRange(origins: string[]): string {
     : ` (${formatDate(first)} to ${formatDate(last)})`;
 }
 
+function MethodComparison({ data }: { data: BacktestResponse }) {
+  const maxMae = Math.max(0, ...data.methods.map((m) => m.mae ?? 0));
+  return (
+    <>
+      {data.excluded_pairs > 0 ? (
+        <Callout tone="warning" title="Excluded pairs">
+          {data.excluded_pairs} facility-medicine pair{data.excluded_pairs === 1 ? '' : 's'} could
+          not be evaluated (insufficient history) and are excluded from these figures.
+        </Callout>
+      ) : null}
+      <section aria-label="Method comparison">
+        <h2 className="mb-2 text-base font-semibold">Method comparison</h2>
+        {data.methods.length === 0 ? (
+          <EmptyState title="No methods were evaluated." />
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-3">
+            {data.methods.map((method) => (
+              <MethodCard key={method.method} method={method} maxMae={maxMae} />
+            ))}
+          </ul>
+        )}
+        <p className="mt-2 text-sm text-ink-muted">
+          {data.origins.length} forecast origin{data.origins.length === 1 ? '' : 's'}
+          {originRange(data.origins)}, {data.horizon_days}-day horizon. MAE is in units of the
+          medicine; WAPE is a percentage.
+        </p>
+      </section>
+    </>
+  );
+}
+
+function PairTable({ pairs }: { pairs: BacktestResponse['pairs'] }) {
+  return (
+    <DataTable caption="Per-pair accuracy of the weighted 30/7 method" tall>
+      <thead>
+        <tr>
+          <th scope="col" className={thClass}>
+            Facility
+          </th>
+          <th scope="col" className={thClass}>
+            Medicine
+          </th>
+          <th scope="col" className={thNumClass}>
+            MAE
+          </th>
+          <th scope="col" className={thNumClass}>
+            WAPE
+          </th>
+          <th scope="col" className={thNumClass}>
+            Points
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {pairs.map((pair) => (
+          <tr key={`${pair.facility.id}:${pair.medicine.id}`}>
+            <td className={tdClass}>
+              <Link
+                to={`/facilities/${encodeURIComponent(pair.facility.id)}`}
+                className={linkClass}
+              >
+                {pair.facility.name}
+              </Link>
+            </td>
+            <td className={tdClass}>
+              <Link
+                to={`/forecasts/${encodeURIComponent(pair.facility.id)}/${encodeURIComponent(pair.medicine.id)}`}
+                className={linkClass}
+              >
+                {medicineLabel(pair.medicine)}
+              </Link>
+            </td>
+            <td className={tdNumClass}>{fmt(pair.mae)}</td>
+            <td className={tdNumClass}>{fmt(pair.wape, '%')}</td>
+            <td className={tdNumClass}>{pair.evaluated_points}</td>
+          </tr>
+        ))}
+      </tbody>
+    </DataTable>
+  );
+}
+
 export function BacktestPage() {
   const [params, update] = useUpdateParams();
   const facilityId = params.get('facility_id') ?? '';
@@ -94,7 +171,6 @@ export function BacktestPage() {
   });
 
   const data = query.data;
-  const maxMae = data ? Math.max(0, ...data.methods.map((m) => m.mae ?? 0)) : 0;
 
   return (
     <div className="space-y-4">
@@ -107,39 +183,9 @@ export function BacktestPage() {
         evaluated and says nothing about real-world performance.
       </Callout>
 
-      {query.isPending ? (
-        <LoadingState label="Loading forecast accuracy…" variant="page" />
-      ) : query.isError ? (
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-      ) : (
-        <>
-          {data && data.excluded_pairs > 0 ? (
-            <Callout tone="warning" title="Excluded pairs">
-              {data.excluded_pairs} facility-medicine pair{data.excluded_pairs === 1 ? '' : 's'}{' '}
-              could not be evaluated (insufficient history) and are excluded from these figures.
-            </Callout>
-          ) : null}
-          {data ? (
-            <section aria-label="Method comparison">
-              <h2 className="mb-2 text-base font-semibold">Method comparison</h2>
-              {data.methods.length === 0 ? (
-                <EmptyState title="No methods were evaluated." />
-              ) : (
-                <ul className="grid gap-3 md:grid-cols-3">
-                  {data.methods.map((method) => (
-                    <MethodCard key={method.method} method={method} maxMae={maxMae} />
-                  ))}
-                </ul>
-              )}
-              <p className="mt-2 text-sm text-ink-muted">
-                {data.origins.length} forecast origin{data.origins.length === 1 ? '' : 's'}
-                {originRange(data.origins)}, {data.horizon_days}-day horizon. MAE is in units of the
-                medicine; WAPE is a percentage.
-              </p>
-            </section>
-          ) : null}
-        </>
-      )}
+      <QueryContent query={query} loadingLabel="Loading forecast accuracy…" loadingVariant="page">
+        {(result) => <MethodComparison data={result} />}
+      </QueryContent>
 
       <Card label="Per-pair accuracy">
         <form
@@ -160,52 +206,7 @@ export function BacktestPage() {
             <EmptyState title="No pairs match these filters." />
           ) : (
             <>
-              <DataTable caption="Per-pair accuracy of the weighted 30/7 method" tall>
-                <thead>
-                  <tr>
-                    <th scope="col" className={thClass}>
-                      Facility
-                    </th>
-                    <th scope="col" className={thClass}>
-                      Medicine
-                    </th>
-                    <th scope="col" className={thNumClass}>
-                      MAE
-                    </th>
-                    <th scope="col" className={thNumClass}>
-                      WAPE
-                    </th>
-                    <th scope="col" className={thNumClass}>
-                      Points
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.pairs.map((pair) => (
-                    <tr key={`${pair.facility.id}:${pair.medicine.id}`}>
-                      <td className={tdClass}>
-                        <Link
-                          to={`/facilities/${encodeURIComponent(pair.facility.id)}`}
-                          className={linkClass}
-                        >
-                          {pair.facility.name}
-                        </Link>
-                      </td>
-                      <td className={tdClass}>
-                        <Link
-                          to={`/forecasts/${encodeURIComponent(pair.facility.id)}/${encodeURIComponent(pair.medicine.id)}`}
-                          className={linkClass}
-                        >
-                          {medicineLabel(pair.medicine)}
-                        </Link>
-                      </td>
-                      <td className={tdNumClass}>{fmt(pair.mae)}</td>
-                      <td className={tdNumClass}>{fmt(pair.wape, '%')}</td>
-                      <td className={tdNumClass}>{pair.evaluated_points}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
+              <PairTable pairs={data.pairs} />
               <Pagination
                 page={data.page}
                 pageSize={data.page_size}

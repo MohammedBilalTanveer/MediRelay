@@ -63,6 +63,103 @@ function Notices({ error, feedback, temporaryPassword, onClearPassword }: Notice
   );
 }
 
+function AdminHeader({
+  status,
+  onStatusChange,
+}: {
+  status: string;
+  onStatusChange: (status: string) => void;
+}) {
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p className="text-xs font-semibold tracking-[0.12em] text-ink uppercase">
+          Access governance
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold text-ink">User administration</h1>
+        <p className="mt-1 max-w-2xl text-sm text-ink-muted">
+          Review account access, assign one active role, manage facility memberships, and revoke
+          credentials when needed.
+        </p>
+      </div>
+      <label className="grid gap-1 text-sm font-medium text-ink">
+        Account status
+        <select
+          value={status}
+          onChange={(event) => onStatusChange(event.target.value)}
+          className="min-h-10 rounded-md border border-control-border bg-surface px-3 text-sm"
+        >
+          {USER_STATUSES.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+    </header>
+  );
+}
+
+/** Lifecycle confirmation; every change needs a reason, which the audit log records. */
+function LifecycleConfirmDialog({
+  action,
+  user,
+  pending,
+  error,
+  onClose,
+  onConfirm,
+}: {
+  action: ConfirmedAction;
+  user: AdminUser;
+  pending: boolean;
+  error: unknown;
+  onClose: () => void;
+  onConfirm: (reason: string) => void;
+}) {
+  return (
+    <ConfirmDialog
+      open
+      title={CONFIRM_COPY[action.kind].title}
+      description={
+        <>
+          <p>{CONFIRM_COPY[action.kind].description}</p>
+          <p>
+            Account: <span className="font-medium text-ink">{user.display_name}</span>
+          </p>
+        </>
+      }
+      confirmLabel={CONFIRM_COPY[action.kind].confirmLabel}
+      reason="required"
+      reasonLabel="Reason for change"
+      simulated={false}
+      pending={pending}
+      error={error}
+      onClose={onClose}
+      onConfirm={(reason) => onConfirm(reason ?? '')}
+    />
+  );
+}
+
+/** One page of accounts in a status, plus the roles and facilities an administrator may assign. */
+function useAdminDirectory(status: string, page: number) {
+  const usersQuery = useQuery({
+    queryKey: ['admin-users', status, page],
+    queryFn: () => fetchAdminUsers(status, page),
+  });
+  const optionsQuery = useQuery({
+    queryKey: ['admin-user-access-options'],
+    queryFn: fetchAdminAccessOptions,
+  });
+  return {
+    usersQuery,
+    optionsQuery,
+    users: usersQuery.data?.items ?? [],
+    total: usersQuery.data?.total ?? 0,
+    options: optionsQuery.data,
+    loadError: usersQuery.error ?? optionsQuery.error,
+  };
+}
+
 export function AdminUsersPage() {
   const { auth } = useAuth();
   const queryClient = useQueryClient();
@@ -73,14 +170,10 @@ export function AdminUsersPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
 
-  const usersQuery = useQuery({
-    queryKey: ['admin-users', status, page],
-    queryFn: () => fetchAdminUsers(status, page),
-  });
-  const optionsQuery = useQuery({
-    queryKey: ['admin-user-access-options'],
-    queryFn: fetchAdminAccessOptions,
-  });
+  const { usersQuery, optionsQuery, users, total, options, loadError } = useAdminDirectory(
+    status,
+    page,
+  );
   const mutation = useMutation({
     mutationFn: runAdminAction,
     onSuccess: async (result, action: AdminAction) => {
@@ -96,11 +189,7 @@ export function AdminUsersPage() {
     },
   });
 
-  const users = usersQuery.data?.items ?? [];
-  const total = usersQuery.data?.total ?? 0;
   const selectedUser = users.find((user) => user.id === selectedId) ?? null;
-  const options = optionsQuery.data;
-  const loadError = usersQuery.error ?? optionsQuery.error;
 
   const retry = () => {
     mutation.reset();
@@ -150,36 +239,14 @@ export function AdminUsersPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold tracking-[0.12em] text-ink uppercase">
-            Access governance
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold text-ink">User administration</h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-            Review account access, assign one active role, manage facility memberships, and revoke
-            credentials when needed.
-          </p>
-        </div>
-        <label className="grid gap-1 text-sm font-medium text-ink">
-          Account status
-          <select
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value);
-              setPage(1);
-              setSelectedId(null);
-            }}
-            className="min-h-10 rounded-md border border-line bg-surface px-3 text-sm"
-          >
-            {USER_STATUSES.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
+      <AdminHeader
+        status={status}
+        onStatusChange={(next) => {
+          setStatus(next);
+          setPage(1);
+          setSelectedId(null);
+        }}
+      />
 
       <p className="rounded-lg border border-line bg-surface-subtle px-4 py-3 text-sm text-ink-muted">
         Pending signup requests are visible to system administrators. Organization administrators
@@ -217,26 +284,14 @@ export function AdminUsersPage() {
       </div>
 
       {confirming && selectedUser ? (
-        <ConfirmDialog
-          open
-          title={CONFIRM_COPY[confirming.kind].title}
-          description={
-            <>
-              <p>{CONFIRM_COPY[confirming.kind].description}</p>
-              <p>
-                Account: <span className="font-medium text-ink">{selectedUser.display_name}</span>
-              </p>
-            </>
-          }
-          confirmLabel={CONFIRM_COPY[confirming.kind].confirmLabel}
-          reason="required"
-          reasonLabel="Reason for change"
-          simulated={false}
+        <LifecycleConfirmDialog
+          action={confirming}
+          user={selectedUser}
           pending={mutation.isPending}
           error={mutation.error}
           onClose={closeConfirmation}
           onConfirm={(reason) =>
-            mutation.mutate({ ...confirming, userId: selectedUser.id, reason: reason ?? '' })
+            mutation.mutate({ ...confirming, userId: selectedUser.id, reason })
           }
         />
       ) : null}

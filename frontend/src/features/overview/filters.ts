@@ -103,3 +103,41 @@ export function trendCoverage(trend: ConsumptionTrend): TrendCoverage {
     maxMissing: trend.points.reduce((max, p) => Math.max(max, p.facilities_missing), 0),
   };
 }
+
+/** A facility outside the selected region is not a valid scope, so it is dropped. */
+export function scopeFilters(
+  parsed: OverviewFilterState,
+  facilities: readonly { id: string; region: string }[],
+): OverviewFilterState {
+  const valid =
+    parsed.facilityId === '' ||
+    facilities.length === 0 ||
+    facilities.some(
+      (f) => f.id === parsed.facilityId && (parsed.region === '' || f.region === parsed.region),
+    );
+  return valid ? parsed : { ...parsed, facilityId: '' };
+}
+
+/**
+ * Trend is per medicine (never "All"): the explicit choice, else the top critical item's medicine,
+ * else the first medicine. Empty until the summary has loaded.
+ */
+export function trendMedicineId(
+  filters: OverviewFilterState,
+  summary: { critical_items: readonly { medicine: { id: string } }[] } | undefined,
+  medicines: readonly { id: string }[],
+): string {
+  if (filters.trendMedicineId) return filters.trendMedicineId;
+  if (!summary) return '';
+  return summary.critical_items[0]?.medicine.id ?? medicines[0]?.id ?? '';
+}
+
+/** One-line description of the current scope, e.g. for screen readers and the filter bar. */
+export function scopeSummary(
+  filters: OverviewFilterState,
+  facilityName: string | undefined,
+  asOf: string | undefined,
+): string {
+  const asOfText = asOf ? ` · as of ${asOf}` : '';
+  return `Showing ${filters.region || 'all regions'} · ${facilityName ?? 'all facilities'} · last ${filters.windowDays} days${asOfText}`;
+}

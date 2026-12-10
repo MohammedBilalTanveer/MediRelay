@@ -37,35 +37,30 @@ function distToPolyline(x: number, z: number, line: Polyline): number {
   return best;
 }
 
-/** Deterministic landscape layout around the given facility plots and roads. */
-export function planLandscape(
-  sites: Obstacle[],
-  roads: Polyline[],
-  extent: number,
-  seed = 2026,
-): LandscapePlan {
-  const rand = seededRandom(seed);
-  const clearOfRoads = (x: number, z: number, margin: number) =>
-    roads.every((r) => distToPolyline(x, z, r) > r.halfWidth + margin);
-  const clearOfSites = (x: number, z: number, margin: number) =>
-    sites.every((s) => Math.hypot(x - s.x, z - s.z) > s.r + margin);
+type Random = () => number;
+type Lake = LandscapePlan['lake'];
 
-  // Lake: beyond the north-west-most site, pushed away from the network centre.
-  let lake: LandscapePlan['lake'] = null;
+/** Clearance tests against facility plots and roads, each with a caller-chosen margin. */
+interface Clearance {
+  ofSites(x: number, z: number, margin: number): boolean;
+  ofRoads(x: number, z: number, margin: number): boolean;
+}
+
+/** Lake: beyond the north-west-most site, pushed away from the network centre. */
+function planLake(sites: Obstacle[], clear: Clearance): Lake {
   const nw = [...sites].sort((a, b) => a.x + a.z - (b.x + b.z))[0];
-  if (nw) {
-    const len = Math.hypot(nw.x, nw.z) || 1;
-    const r = 46;
-    for (let push = nw.r + r + 12; push < nw.r + r + 160; push += 6) {
-      const x = nw.x + ((nw.x / len) * 0.8 - 0.35) * push;
-      const z = nw.z + ((nw.z / len) * 0.8 - 0.25) * push;
-      if (clearOfSites(x, z, r + 8) && clearOfRoads(x, z, r + 6)) {
-        lake = { x, z, r };
-        break;
-      }
-    }
+  if (!nw) return null;
+  const len = Math.hypot(nw.x, nw.z) || 1;
+  const r = 46;
+  for (let push = nw.r + r + 12; push < nw.r + r + 160; push += 6) {
+    const x = nw.x + ((nw.x / len) * 0.8 - 0.35) * push;
+    const z = nw.z + ((nw.z / len) * 0.8 - 0.25) * push;
+    if (clear.ofSites(x, z, r + 8) && clear.ofRoads(x, z, r + 6)) return { x, z, r };
   }
+  return null;
+}
 
+function planHills(rand: Random, extent: number): LandscapePlan['hills'] {
   const hills: LandscapePlan['hills'] = [];
   for (let i = 0; i < 9; i += 1) {
     const angle = (i / 9) * Math.PI * 2 + rand() * 0.4;
@@ -77,41 +72,68 @@ export function planLandscape(
       h: 12 + rand() * 12,
     });
   }
+  return hills;
+}
 
+const MAX_FIELDS = 24;
+
+function planFields(
+  rand: Random,
+  extent: number,
+  lake: Lake,
+  clear: Clearance,
+): LandscapePlan['fields'] {
   const fields: LandscapePlan['fields'] = [];
-  const maxFields = 24;
-  for (let attempt = 0; attempt < 600 && fields.length < maxFields; attempt += 1) {
+  for (let attempt = 0; attempt < 600 && fields.length < MAX_FIELDS; attempt += 1) {
     const x = (rand() * 2 - 1) * extent * 1.1;
     const z = (rand() * 2 - 1) * extent * 1.1;
     const w = 40 + rand() * 50;
     const d = 30 + rand() * 40;
     const reach = Math.hypot(w, d) / 2;
-    const inLake = lake ? Math.hypot(x - lake.x, z - lake.z) < lake.r + reach : false;
-    const overlapsField = fields.some((f) => Math.hypot(f.x - x, f.z - z) < reach + 30);
-    if (inLake || overlapsField) continue;
-    if (!clearOfSites(x, z, reach + 12) || !clearOfRoads(x, z, reach * 0.6)) continue;
+    const blocked =
+      (lake !== null && Math.hypot(x - lake.x, z - lake.z) < lake.r + reach) ||
+      fields.some((f) => Math.hypot(f.x - x, f.z - z) < reach + 30) ||
+      !clear.ofSites(x, z, reach + 12) ||
+      !clear.ofRoads(x, z, reach * 0.6);
+    if (blocked) continue;
     fields.push({ x, z, w, d, rot: rand() * Math.PI, tex: Math.floor(rand() * 4) });
   }
+  return fields;
+}
 
-  const trees: LandscapePlan['trees'] = [];
-  const addTree = (x: number, z: number, scale: number) => {
-    trees.push({ x, z, s: scale, kind: rand() < 0.3 ? 1 : 0, tone: rand() });
-  };
-  // Landscaping belts around each plot.
+type Trees = LandscapePlan['trees'];
+
+function addTree(trees: Trees, rand: Random, x: number, z: number, scale: number): void {
+  trees.push({ x, z, s: scale, kind: rand() < 0.3 ? 1 : 0, tone: rand() });
+}
+
+/** Landscaping belts around each plot, leaving the entrance side (+z) open. */
+function plantSiteBelts(trees: Trees, rand: Random, sites: Obstacle[], clear: Clearance): void {
   for (const site of sites) {
     const count = Math.round(site.r * 0.9);
     for (let i = 0; i < count; i += 1) {
       const angle = (i / count) * Math.PI * 2 + rand() * 0.25;
-      // Keep the entrance side (+z, where parking and the approach are) open.
-      if (Math.sin(angle) > 0.55) continue;
+      if (Math.sin(angle) > 0.55) continue; // parking and the approach are on +z
       const dist = site.r + 5 + rand() * 7;
       const x = site.x + Math.cos(angle) * dist;
       const z = site.z + Math.sin(angle) * dist;
-      if (clearOfRoads(x, z, 3)) addTree(x, z, 0.8 + rand() * 0.5);
+      if (clear.ofRoads(x, z, 3)) addTree(trees, rand, x, z, 0.8 + rand() * 0.5);
     }
   }
-  // Woodland clusters and hedgerow trees in open country.
-  // Density scales with the world area so wider campus spacing does not leave bare country.
+}
+
+/**
+ * Woodland clusters and hedgerow trees in open country. Density scales with the world area so
+ * wider campus spacing does not leave bare country.
+ */
+function plantWoodland(
+  trees: Trees,
+  rand: Random,
+  extent: number,
+  lake: Lake,
+  fields: LandscapePlan['fields'],
+  clear: Clearance,
+): void {
   const clusters = Math.min(72, Math.round(34 * (extent / 260) ** 2));
   for (let cluster = 0; cluster < clusters; cluster += 1) {
     const cx = (rand() * 2 - 1) * extent * 1.25;
@@ -120,13 +142,36 @@ export function planLandscape(
     for (let i = 0; i < n; i += 1) {
       const x = cx + (rand() - 0.5) * 46;
       const z = cz + (rand() - 0.5) * 46;
-      const inLake = lake ? Math.hypot(x - lake.x, z - lake.z) < lake.r + 6 : false;
-      const inField = fields.some(
-        (f) => Math.abs(x - f.x) < f.w / 2 + 2 && Math.abs(z - f.z) < f.d / 2 + 2,
-      );
-      if (inLake || inField || !clearOfSites(x, z, 10) || !clearOfRoads(x, z, 4)) continue;
-      addTree(x, z, 0.9 + rand() * 0.8);
+      const blocked =
+        (lake !== null && Math.hypot(x - lake.x, z - lake.z) < lake.r + 6) ||
+        fields.some((f) => Math.abs(x - f.x) < f.w / 2 + 2 && Math.abs(z - f.z) < f.d / 2 + 2) ||
+        !clear.ofSites(x, z, 10) ||
+        !clear.ofRoads(x, z, 4);
+      if (!blocked) addTree(trees, rand, x, z, 0.9 + rand() * 0.8);
     }
   }
+}
+
+/**
+ * Deterministic landscape layout around the given facility plots and roads. Features are planned
+ * in a fixed order (lake, hills, fields, belts, woodland) because they share one random sequence.
+ */
+export function planLandscape(
+  sites: Obstacle[],
+  roads: Polyline[],
+  extent: number,
+  seed = 2026,
+): LandscapePlan {
+  const rand = seededRandom(seed);
+  const clear: Clearance = {
+    ofSites: (x, z, margin) => sites.every((s) => Math.hypot(x - s.x, z - s.z) > s.r + margin),
+    ofRoads: (x, z, margin) => roads.every((r) => distToPolyline(x, z, r) > r.halfWidth + margin),
+  };
+  const lake = planLake(sites, clear);
+  const hills = planHills(rand, extent);
+  const fields = planFields(rand, extent, lake, clear);
+  const trees: Trees = [];
+  plantSiteBelts(trees, rand, sites, clear);
+  plantWoodland(trees, rand, extent, lake, fields, clear);
   return { trees, fields, lake, hills };
 }

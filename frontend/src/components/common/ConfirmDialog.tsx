@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 import { ApiError } from '../../lib/api/client';
@@ -100,6 +108,129 @@ interface ConfirmDialogProps {
   simulated?: boolean;
 }
 
+type ReasonMode = NonNullable<ConfirmDialogProps['reason']>;
+
+// Same boundary token as every other form control (>= 3:1, WCAG 1.4.11).
+const dialogFieldClass =
+  'w-full rounded-md border border-control-border bg-white px-2.5 py-1.5 text-sm text-ink focus-visible:outline-2';
+
+function isReasonInvalid(mode: ReasonMode, trimmed: string): boolean {
+  if (mode === 'required') return trimmed.length < REASON_MIN || trimmed.length > REASON_MAX;
+  if (mode === 'optional') return trimmed.length > REASON_MAX;
+  return false;
+}
+
+/** Moves focus to the first field (or the dialog) on open and restores it on close. */
+function useDialogFocus(dialogRef: RefObject<HTMLDivElement | null>): void {
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    const first = dialog?.querySelector<HTMLElement>('textarea, input, select');
+    (first ?? dialog)?.focus();
+    return () => {
+      if (previous && document.contains(previous)) previous.focus();
+    };
+  }, [dialogRef]);
+}
+
+function ReasonField({
+  mode,
+  label,
+  value,
+  onChange,
+  showInvalid,
+  hintId,
+}: {
+  mode: 'required' | 'optional';
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  showInvalid: boolean;
+  hintId: string;
+}) {
+  return (
+    <div>
+      <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
+        {label}
+        {mode === 'optional' ? ' (optional)' : ''}
+        <textarea
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          rows={3}
+          maxLength={REASON_MAX}
+          aria-invalid={showInvalid}
+          aria-describedby={hintId}
+          className={dialogFieldClass}
+        />
+      </label>
+      <p
+        id={hintId}
+        className={`mt-1 text-xs ${showInvalid ? 'text-critical-ink' : 'text-ink-muted'}`}
+      >
+        {mode === 'required'
+          ? `A reason of ${REASON_MIN}–${REASON_MAX} characters is required.`
+          : `Up to ${REASON_MAX} characters.`}
+      </p>
+    </div>
+  );
+}
+
+function TypedConfirmationField({
+  expected,
+  value,
+  onChange,
+}: {
+  expected: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
+      Type {expected} to confirm
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete="off"
+        spellCheck={false}
+        className={dialogFieldClass}
+      />
+    </label>
+  );
+}
+
+function DialogHeading({
+  titleId,
+  descId,
+  title,
+  description,
+  simulated,
+}: {
+  titleId: string;
+  descId: string;
+  title: string;
+  description: ReactNode;
+  simulated: boolean;
+}) {
+  return (
+    <>
+      <div>
+        {simulated ? (
+          <p className="text-xs font-semibold uppercase tracking-wide text-warning-ink">
+            Simulated
+          </p>
+        ) : null}
+        <h2 id={titleId} className="text-lg font-semibold text-ink">
+          {title}
+        </h2>
+      </div>
+      <div id={descId} className="space-y-2 text-sm text-ink-muted">
+        {description}
+        {simulated ? <p>{SIMULATED_NOTE}</p> : null}
+      </div>
+    </>
+  );
+}
+
 function DialogBody({
   title,
   description,
@@ -121,25 +252,10 @@ function DialogBody({
   const [reasonValue, setReasonValue] = useState('');
   const [typed, setTyped] = useState('');
   const [touched, setTouched] = useState(false);
-
-  // Move focus in, restore it on close.
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    const dialog = dialogRef.current;
-    const first = dialog?.querySelector<HTMLElement>('textarea, input, select');
-    (first ?? dialog)?.focus();
-    return () => {
-      if (previous && document.contains(previous)) previous.focus();
-    };
-  }, []);
+  useDialogFocus(dialogRef);
 
   const trimmed = reasonValue.trim();
-  const reasonInvalid =
-    reason === 'required'
-      ? trimmed.length < REASON_MIN || trimmed.length > REASON_MAX
-      : reason === 'optional'
-        ? trimmed.length > REASON_MAX
-        : false;
+  const reasonInvalid = isReasonInvalid(reason, trimmed);
   const typedInvalid = typedConfirmation !== undefined && typed !== typedConfirmation;
   const canConfirm = !pending && !reasonInvalid && !typedInvalid && extraValid;
 
@@ -156,11 +272,8 @@ function DialogBody({
     event.preventDefault();
     setTouched(true);
     if (!canConfirm) return;
-    onConfirm(reason ? (trimmed === '' ? undefined : trimmed) : undefined);
+    onConfirm(reason && trimmed !== '' ? trimmed : undefined);
   }
-
-  const fieldClass =
-    'w-full rounded-md border border-line bg-white px-2.5 py-1.5 text-sm text-ink focus-visible:outline-2';
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-sidebar/60 p-4">
@@ -175,57 +288,30 @@ function DialogBody({
         className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-lg"
       >
         <form onSubmit={submit} className="space-y-4" noValidate>
-          <div>
-            {simulated ? (
-              <p className="text-xs font-semibold uppercase tracking-wide text-warning-ink">
-                Simulated
-              </p>
-            ) : null}
-            <h2 id={titleId} className="text-lg font-semibold text-ink">
-              {title}
-            </h2>
-          </div>
-          <div id={descId} className="space-y-2 text-sm text-ink-muted">
-            {description}
-            {simulated ? <p>{SIMULATED_NOTE}</p> : null}
-          </div>
+          <DialogHeading
+            titleId={titleId}
+            descId={descId}
+            title={title}
+            description={description}
+            simulated={simulated}
+          />
           {children}
           {reason ? (
-            <div>
-              <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
-                {reasonLabel}
-                {reason === 'optional' ? ' (optional)' : ''}
-                <textarea
-                  value={reasonValue}
-                  onChange={(e) => setReasonValue(e.target.value)}
-                  rows={3}
-                  maxLength={REASON_MAX}
-                  aria-invalid={touched && reasonInvalid}
-                  aria-describedby={`${descId}-reason`}
-                  className={fieldClass}
-                />
-              </label>
-              <p
-                id={`${descId}-reason`}
-                className={`mt-1 text-xs ${touched && reasonInvalid ? 'text-critical-ink' : 'text-ink-muted'}`}
-              >
-                {reason === 'required'
-                  ? `A reason of ${REASON_MIN}–${REASON_MAX} characters is required.`
-                  : `Up to ${REASON_MAX} characters.`}
-              </p>
-            </div>
+            <ReasonField
+              mode={reason}
+              label={reasonLabel}
+              value={reasonValue}
+              onChange={setReasonValue}
+              showInvalid={touched && reasonInvalid}
+              hintId={`${descId}-reason`}
+            />
           ) : null}
           {typedConfirmation !== undefined ? (
-            <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium">
-              Type {typedConfirmation} to confirm
-              <input
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                className={fieldClass}
-              />
-            </label>
+            <TypedConfirmationField
+              expected={typedConfirmation}
+              value={typed}
+              onChange={setTyped}
+            />
           ) : null}
           <ActionError error={error} />
           <div className="flex justify-end gap-2">

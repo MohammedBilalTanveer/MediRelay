@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { newDraft, toScenarioEvent } from './events';
+import { checkScenario, newDraft, toScenarioEvent } from './events';
 
 describe('toScenarioEvent', () => {
   it('builds a demand surge within 1.1–5.0', () => {
@@ -59,5 +59,38 @@ describe('toScenarioEvent', () => {
       batch_id: 'b1',
     });
     expect(toScenarioEvent(newDraft(1, 'batch_recall')).error).toMatch(/batch/);
+  });
+});
+
+describe('checkScenario', () => {
+  const valid = { ...newDraft(1), facility_id: 'f', medicine_id: 'm' };
+
+  it('accepts a named scenario with a valid horizon and valid events', () => {
+    const check = checkScenario('  Outbreak  ', '30', [valid]);
+    expect(check).toMatchObject({ name: 'Outbreak', horizonDays: 30, valid: true });
+    expect(check.nameError).toBeNull();
+    expect(check.horizonError).toBeNull();
+    expect(check.events).toHaveLength(1);
+  });
+
+  it.each([
+    ['ab', '30', 'Name must be 3–120 characters.', null],
+    ['x'.repeat(121), '30', 'Name must be 3–120 characters.', null],
+    ['Outbreak', '6', null, 'Horizon must be 7–90 days.'],
+    ['Outbreak', '91', null, 'Horizon must be 7–90 days.'],
+    ['Outbreak', '7.5', null, 'Horizon must be 7–90 days.'],
+    ['Outbreak', '', null, 'Horizon must be 7–90 days.'],
+  ])('rejects name %j with horizon %j', (name, horizon, nameError, horizonError) => {
+    const check = checkScenario(name, horizon, [valid]);
+    expect(check.nameError).toBe(nameError);
+    expect(check.horizonError).toBe(horizonError);
+    expect(check.valid).toBe(false);
+  });
+
+  it('is invalid while any event is incomplete, and reports which one', () => {
+    const check = checkScenario('Outbreak', '30', [valid, newDraft(2, 'batch_recall')]);
+    expect(check.valid).toBe(false);
+    expect(check.events).toHaveLength(1);
+    expect(check.results[1]?.error).toBe('Choose a batch.');
   });
 });
